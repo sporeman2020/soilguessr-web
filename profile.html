@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-soil-page="profile" data-soil-ingame>
+<head>
+<script src="js/route.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Soilguessr Profile</title>
+<script>try { var _t = localStorage.getItem("soilguessr-theme"); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="css/brobro-profile.css">
+<style>
+  /* the page around brobro's profile; the profile itself is brobro's own markup and styles */
+  :root { --page: #fcf5f0; color-scheme: light; }
+  :root[data-theme="dark"] { --page: #0b1147; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #0b1147; color-scheme: dark; } }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--page); }
+  #ppBody { max-width: 1100px; margin: 0 auto; padding: 64px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); color: var(--text); font: 15px/1.45 "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #ppBody .soil-made { margin-top: 18px; }
+  #ppBody .soil-made .pw-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 700px) { #ppBody .soil-made .pw-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main id="ppBody" aria-live="polite"><p class="muted">Loading&hellip;</p></main>
+<script src="js/vendor/topojson-client.min.js"></script>
+<script src="js/mode-art.js"></script>
+<script src="js/brobro.js"></script>
+<script src="js/toolbar.js" data-dark-tokens></script>
+<script src="js/brobro-profile.js"></script>
+</body>
+</html>

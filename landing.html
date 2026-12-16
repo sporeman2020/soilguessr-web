@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en" data-soil-page="landing">
+<head>
+<script src="js/route.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Soilguessr</title>
+<style>
+  :root { --card: #ffffff; --ink: #1b2a4e; --muted: #5d6685; --line: rgba(60,50,30,0.18); --field: #f3efe7; --red: #d93a3a; --red-fg: #ffffff; --online: #2f9e44; --offline: #b9bfcc; --error: #b3261e; color-scheme: light; }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--soil-bg, #e7dcc7); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; position: relative; overflow-x: hidden; }
+  #soil { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; height: 32px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); background: var(--card); border-bottom: 1px solid var(--line); }
+  .brand-space { flex: 0 0 180px; width: 180px; }
+  .mark { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 100%; transform: translateY(-50%); z-index: 6; width: 180px; height: auto; max-height: 76px; pointer-events: none; }
+  .search { position: relative; flex: 0 1 230px; min-width: 0; margin: 0 auto; }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 13px; height: 13px; color: var(--muted); pointer-events: none; }
+  .search input { width: 100%; font: inherit; font-size: 0.8rem; line-height: 1.2; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px 3px 32px; min-width: 0; }
+  .search input::placeholder { color: var(--muted); }
+  .search input:focus { outline: 2px solid var(--red); outline-offset: 1px; }
+  .menu-wrap { position: relative; flex: 0 0 auto; }
+  .me { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+  .me img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: var(--field); border: 1px solid var(--line); }
+  .me:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 8px; }
+  .menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 220px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.2); z-index: 10; }
+  .menu button, .menu a { display: block; width: 100%; font: inherit; font-size: 0.95rem; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 9px; padding: 10px 12px; cursor: pointer; text-decoration: none; }
+  .menu button:hover, .menu a:hover, .menu button:focus-visible, .menu a:focus-visible { background: var(--field); outline: none; }
+  .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+  .menu .danger { color: var(--error); }
+  .layout { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; padding: 18px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); align-items: start; }
+  .back { display: inline-block; color: var(--red); font-weight: 700; text-decoration: none; margin: 0 0 10px; }
+  .back:hover { text-decoration: underline; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 18px rgba(27,42,78,0.12); }
+  .map { position: relative; height: 560px; border-radius: 18px; background: #eef4fb; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; }
+  .world { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px 12px 120px; }
+  .world svg { width: 100%; height: 100%; display: block; }
+  .world path, .world circle { fill: #d5dbe4; stroke: #ffffff; stroke-width: 0.5; vector-effect: non-scaling-stroke; }
+  .world .lv1 { fill: #f2c4a2; } .world .lv2 { fill: #e39a6c; } .world .lv3 { fill: #c96f3e; } .world .lv4 { fill: #8f4a24; }
+  .world [data-country]:hover { stroke: var(--ink); }
+  .world .fail { margin: 0; color: var(--muted); }
+  .profile { position: absolute; left: 16px; bottom: 16px; width: min(360px, calc(100% - 32px)); padding: 16px 18px; }
+  .who { display: flex; gap: 14px; align-items: center; }
+  .who img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: var(--field); flex: 0 0 auto; }
+  .who h1 { margin: 0; font-size: 1.7rem; line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; }
+  .who .sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+  .profile .blurb { margin: 12px 0 0; }
+  .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 14px; overflow: hidden; }
+  .stat { padding: 14px 16px; border-left: 1px solid var(--line); min-width: 0; }
+  .stat:first-child { border-left: 0; }
+  .stat b { display: block; font-size: 1.35rem; font-weight: 800; }
+  .stat span { color: var(--muted); font-size: 0.85rem; }
+  .side { position: sticky; top: 80px; }
+  .find { position: relative; }
+  .find svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
+  .find input { width: 100%; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px 9px 36px; }
+  .find input:focus { outline: 2px solid var(--red); outline-offset: 1px; }
+  .label { margin: 18px 0 8px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+  .plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .prow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .prow:hover { background: var(--field); }
+  .prow.sel { background: var(--field); box-shadow: inset 3px 0 0 var(--red); }
+  .prow:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+  .prow img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--field); border: 2px solid var(--online); flex: 0 0 auto; }
+  .prow.off img { border-color: var(--offline); opacity: 0.7; }
+  .prow .txt { min-width: 0; }
+  .prow .n { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .s { font-size: 0.82rem; color: var(--muted); }
+  .toggle { width: 100%; text-align: left; font: inherit; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: none; border: 0; padding: 14px 0 6px; cursor: pointer; }
+  .note { margin: 10px 0 0; color: var(--ink); font-size: 0.9rem; font-weight: 600; text-shadow: 0 1px 2px rgba(255,255,255,0.5); }
+  .history { margin-top: 14px; padding: 14px 18px 16px; }
+  .history .label { margin: 12px 0 6px; }
+  .history .label:first-child { margin-top: 0; }
+  .history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .history li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+  .history li span:last-child { color: var(--muted); white-space: nowrap; }
+  .history .empty { color: var(--muted); font-size: 0.9rem; margin: 0; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { position: static; }
+    .map { height: 420px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat:nth-child(odd) { border-left: 0; }
+    .stat { border-top: 1px solid var(--line); }
+    .search { flex-basis: 160px; }
+  }
+
+  .home { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 56px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 18px rgba(27,42,78,0.12); padding: 18px 20px 22px; }
+  .home-head { display: flex; align-items: flex-end; gap: 16px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+  .tabs { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .tabs a { padding: 9px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--red); }
+  .tabs a:hover { color: var(--ink); }
+  .profile-card { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; flex: none; white-space: nowrap; text-decoration: none; color: var(--ink); }
+  .profile-card img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--field); border: 1px solid var(--line); }
+  .profile-name { font-weight: 700; font-size: 15px; }
+  .profile-stats { font-size: 12px; color: var(--muted); }
+  .section-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .section-head h2 { margin: 0 0 10px; font-size: 1.25rem; }
+  .section-head span { color: var(--muted); font-size: 0.9rem; }
+  .mode-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 4px; }
+  .mode-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; min-height: 170px; transition: transform 0.12s, box-shadow 0.12s; }
+  .mode-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(27,42,78,0.14); }
+  .mode-card:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .mode-card.soon { cursor: default; opacity: 0.75; }
+  .mode-card.soon:hover { transform: none; box-shadow: none; }
+  .bb-games { margin-top: 26px; }
+  .pick-head { margin-top: 26px; }
+  .bb-daily { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 18px; }
+  .daily-tile { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--field); display: grid; gap: 2px; justify-items: start; }
+  .daily-tile h4 { margin: 0; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .daily-tile .big { margin: 0; font-weight: 800; font-size: 1.05rem; }
+  .daily-tile p { margin: 0; }
+  .daily-tile button, #bb-games-more { margin-top: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--red); background: var(--red); color: var(--red-fg); font: 700 0.85rem system-ui, sans-serif; cursor: pointer; }
+  #bb-games-more { background: none; color: var(--red); }
+  .muted { color: var(--muted); }
+  .grid-group { margin-top: 18px; }
+  .gg-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .gg-head h3 { margin: 0; font-size: 1.05rem; }
+  .gg-count { font-size: 0.8rem; font-weight: 800; color: var(--muted); background: var(--field); border-radius: 999px; padding: 1px 8px; }
+  .gg-note { color: var(--muted); font-size: 0.85rem; }
+  .gg-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+  .chip-btn, .qtype-toggle button { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 0.82rem system-ui, sans-serif; cursor: pointer; }
+  .chip-btn.on, .qtype-toggle button.on { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .gg-sort { margin-left: auto; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; }
+  .map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .card-slot[hidden] { display: none; }
+  .map-card { position: relative; display: flex; flex-direction: column; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
+  .map-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(27,42,78,0.14); }
+  .map-card .pic { display: grid; place-items: center; width: 100%; height: 84px; object-fit: cover; background: var(--field); }
+  .map-card .quiz-pic { font-size: 2rem; font-weight: 800; color: var(--muted); }
+  .card-flag { position: absolute; top: 8px; left: 8px; width: 26px; height: auto; border-radius: 3px; box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+  .kind-tag { position: absolute; top: 8px; left: 8px; padding: 1px 7px; border-radius: 999px; background: rgba(11,17,71,0.8); color: #fff; font-size: 0.72rem; font-weight: 800; }
+  .card-main { display: grid; gap: 2px; padding: 8px 10px 10px; }
+  .card-main .title { font-weight: 800; font-size: 0.9rem; line-height: 1.2; }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); font-size: 0.75rem; }
+  .card-record { font-size: 0.75rem; font-weight: 700; color: var(--ink); }
+  .qtype-toggle { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .game-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .game-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .game-row .players { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); }
+  .table-scroll { overflow-x: auto; }
+  .player-link { color: var(--ink); font-weight: 700; text-decoration: none; }
+  .player-link:hover { color: var(--red); text-decoration: underline; }
+  .score-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .score-table th { text-align: left; font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .score-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  #bb-boards h3 { margin: 18px 0 8px; font-size: 1.05rem; }
+  #bb-boards h3:first-child { margin-top: 0; }
+  #bb-boards h4 { margin: 14px 0 6px; }
+  .board-pick select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; min-width: 240px; max-width: 100%; }
+  .bb-note { margin: 12px 0 0; color: var(--muted); font-size: 0.9rem; }
+  .bb-note a { color: var(--red); font-weight: 700; }
+  .bb-note:empty { display: none; }
+  .bb-maps { margin-top: 18px; }
+  .bb-map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .bb-map { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .bb-map:hover { border-color: var(--red); }
+  .bb-map small { color: var(--muted); white-space: nowrap; }
+  .mode-card.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+  .mc-art { display: block; align-self: stretch; margin: -14px -14px 8px; height: 76px; overflow: hidden; border-radius: 8px 8px 0 0; }
+  .mc-art svg { width: 100%; height: 100%; display: block; }
+  .mc-name { font-size: 16px; font-weight: 800; line-height: 1.2; }
+  .mc-desc { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+  .mc-soon { margin-top: auto; align-self: flex-end; padding: 1px 7px; border: 2px solid var(--red); border-radius: 5px; color: var(--red); font-size: 11px; font-weight: 800; letter-spacing: 0.03em; transform: rotate(-6deg); opacity: 0.85; }
+  .daily { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; margin-bottom: 22px; }
+  .tile { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--field); }
+  .tile h3 { margin: 0 0 4px; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .tile p { margin: 0; }
+  .tile .big { font-size: 1.35rem; font-weight: 800; text-transform: capitalize; }
+  .tile a { color: var(--red); font-weight: 700; text-decoration: none; }
+  .tile a:hover { text-decoration: underline; }
+  @media (max-width: 700px) { .daily { grid-template-columns: 1fr; } .profile-card .profile-stats { display: none; } }
+
+  /* brobro's home layout: flat page, 1040px content beside the sidebar, Outfit */
+  body { background: #fcf5f0 !important; font: 15px/1.45 "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #00073a; }
+  :root[data-theme="dark"] body { background: #0b1147 !important; color: #eef1f8; }
+  #soil { display: none !important; }
+  .home { max-width: 1040px; margin: 0; padding: 28px; }
+  .panel { background: none; border: 0; box-shadow: none; padding: 0; }
+  .home-head { align-items: center; border-bottom: 0; }
+  .grid-group { --gg: #18275f; border: 1.5px solid #e3c9bb; border-radius: 8px; padding: 18px 20px 22px; background: color-mix(in srgb, var(--card) 55%, transparent); box-shadow: inset 0 4px 0 var(--gg); }
+  .gg-quiz { --gg: #e0393e; } .gg-custom { --gg: #d81f60; }
+  .gg-head h3 { color: var(--gg); }
+  :root[data-theme="dark"] .gg-head h3 { color: #eef1f8; }
+  .map-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .mode-row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .mode-card { min-height: 0; border-radius: 8px; }
+  @media (max-width: 700px) { .home { padding: 18px 16px; } }
+</style>
+</head>
+<body>
+<script src="js/brobro.js"></script>
+<canvas id="soil" aria-hidden="true"></canvas>
+<header class="bar">
+  <span class="brand-space" aria-hidden="true"></span>
+  <a href="https://soilguessr.com" aria-label="Soilguessr home page" style="display:contents"><img class="mark" src="images/soilguessr-logo.svg" alt="Soilguessr"></a>
+  <form class="search" role="search" action="soil.html" method="get">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input type="search" name="q" placeholder="Search for Maps and Satellite Data" aria-label="Search for Maps and Satellite Data">
+  </form>
+</header>
+
+<main class="home">
+  <div class="panel">
+    <div class="home-head">
+      <nav class="tabs" aria-label="Soilguessr">
+        <a href="#home" data-tab="home" aria-current="page">Soil View</a>
+        <a href="soil.html">Soil Finder</a>
+        <a href="#games" data-tab="games">Past games</a>
+        <a href="#boards" data-tab="boards">Leaderboards</a>
+      </nav>
+      <a class="profile-card" href="profile.html">
+        <img id="pc-face" alt="">
+        <span><span class="profile-name" id="pc-name">You</span><br><span class="profile-stats">Your profile</span></span>
+      </a>
+    </div>
+
+    <div data-pane="home">
+    <div class="daily">
+      <section class="tile">
+        <h3>Today&rsquo;s soil</h3>
+        <p class="big" id="today-soil">&hellip;</p>
+        <p id="today-where"></p>
+      </section>
+      <section class="tile">
+        <h3>Soil Finder</h3>
+        <p>Paste coordinates or a GeoGuessr link and see the soil under it.</p>
+        <p><a href="soil.html">Open the Soil Finder &rarr;</a></p>
+      </section>
+    </div>
+
+    <section>
+      <div class="section-head"><h2>Soil games</h2><span>More games are on the way.</span></div>
+      <div class="mode-row">
+        <a class="mode-card" href="game.html"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#cfe0ee"/><path d="M0 30 Q50 20 100 32 T200 26 V76 H0Z" fill="#dcb55a"/><path d="M0 52 Q60 44 110 55 T200 50 V76 H0Z" fill="#b58b62"/></svg></span><span class="mc-name">Classic</span><span class="mc-desc">Street View, then place its soil on the texture triangle and pin where it is.</span></a>
+        <div class="mode-card soon" aria-disabled="true"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#e8d9c4"/><path d="M0 30 Q50 20 100 32 T200 26 V76 H0Z" fill="#c25f2e"/><path d="M0 52 Q60 44 110 55 T200 50 V76 H0Z" fill="#8e7b6d"/></svg></span><span class="mc-name">Soil Duels</span><span class="mc-desc">Head to head. The closer soil guess takes the round.</span><span class="mc-soon">SOON</span></div>
+        <div class="mode-card soon" aria-disabled="true"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#e3e6d6"/><path d="M0 30 Q50 20 100 32 T200 26 V76 H0Z" fill="#dcc39a"/><path d="M0 52 Q60 44 110 55 T200 50 V76 H0Z" fill="#cdb68a"/></svg></span><span class="mc-name">Streaks</span><span class="mc-desc">Name the soil texture, as many in a row as you can.</span><span class="mc-soon">SOON</span></div>
+        <a class="mode-card" href="#satsoil" data-satsoil><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#c9d4c0"/><path d="M0 30 Q50 20 100 32 T200 26 V76 H0Z" fill="#7d7a72"/><path d="M0 52 Q60 44 110 55 T200 50 V76 H0Z" fill="#4f5a63"/></svg></span><span class="mc-name">Satellite Soil</span><span class="mc-desc">A top-down map with SoilGrids over it. Place the soil on the triangle and pin where it is.</span></a>
+        <a class="mode-card" href="sentinel.html"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#1d4660"/><path d="M0 40 Q50 32 100 42 T200 38 V76 H0Z" fill="#245a7a"/><path d="M0 58 Q60 50 110 60 T200 56 V76 H0Z" fill="#2b6c8f"/><path d="M52 30 H80 L86 36 H46 Z" fill="#d9573b"/><path d="M118 46 H146 L152 52 H112 Z" fill="#e8e1d2"/><path d="M80 33 Q110 40 140 49" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.5" fill="none"/></svg></span><span class="mc-name">Sentinel</span><span class="mc-desc">Real satellite photos of busy shipping lanes. Pin where in the world they were taken.</span></a>
+        <a class="mode-card" href="voicememo.html"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#3a2f22"/><path d="M0 44 Q50 36 100 46 T200 42 V76 H0Z" fill="#54432f"/><path d="M0 60 Q60 52 110 62 T200 58 V76 H0Z" fill="#6b5640"/><rect x="88" y="10" width="24" height="34" rx="12" fill="#e0a23a"/><path d="M80 34 Q80 56 100 56 Q120 56 120 34" stroke="#e0a23a" stroke-width="4" fill="none"/><path d="M100 56 V66 M88 66 H112" stroke="#e0a23a" stroke-width="4" fill="none"/><path d="M140 28 Q152 38 140 48 M150 22 Q168 38 150 54" stroke="#f1e9d8" stroke-opacity=".6" stroke-width="2.5" fill="none"/></svg></span><span class="mc-name">Streetview Voice Memos</span><span class="mc-desc">Telephone with your voice. Describe a place, the next player pins it and describes their pin, and so on.</span></a>
+      </div>
+    </section>
+
+    <section class="bb-games">
+      <div class="section-head"><h2>Pick a game</h2><span>BroBro&rsquo;s games, played on BroBro with your party.</span></div>
+      <div class="mode-row">
+        <button type="button" class="mode-card" data-bb-game="classic"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 160 70" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="mcArt-classic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d9e75"/><stop offset="1" stop-color="#2f6fe0"/></linearGradient></defs><rect width="160" height="70" fill="url(#mcArt-classic)"/><g fill="none" stroke="rgba(255,255,255,.13)"><circle cx="22" cy="58" r="14"/><circle cx="22" cy="58" r="24"/><circle cx="22" cy="58" r="34"/><circle cx="22" cy="58" r="44"/><circle cx="22" cy="58" r="54"/></g><g transform="translate(78 -4) scale(1.75)"><path d="M4 12 18 8l12 4 14-4v28l-14 4-12-4-14 4z" fill="#f4efe1"/><path d="M18 8v28M30 12v28" stroke="#d3c9ad" stroke-width="1.2"/><path d="M7 30c5-6 9-2 13-8s9-6 12-1 7 3 10-3" fill="none" stroke="#7cc47f" stroke-width="2.5"/><path d="M27 22c0-6 10-6 10 0 0 5-5 10-5 10s-5-5-5-10z" fill="#e04646" stroke="#fff" stroke-width="1.4"/><circle cx="32" cy="22" r="1.8" fill="#fff"/></g></svg></span><span class="mc-name">Classic</span><span class="mc-desc">Drop a pin where you think you are. Closest wins.</span></button>
+        <button type="button" class="mode-card" data-bb-game="duel"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 160 70" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="mcArt-duel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e04646"/><stop offset="1" stop-color="#b62f8a"/></linearGradient></defs><rect width="160" height="70" fill="url(#mcArt-duel)"/><g fill="none" stroke="rgba(255,255,255,.13)"><circle cx="22" cy="58" r="14"/><circle cx="22" cy="58" r="24"/><circle cx="22" cy="58" r="34"/><circle cx="22" cy="58" r="44"/><circle cx="22" cy="58" r="54"/></g><g transform="translate(88 11) scale(.95)"><rect x="0" y="6" width="28" height="5" rx="2.5" fill="rgba(0,0,0,.25)"/><rect x="0" y="6" width="24" height="5" rx="2.5" fill="#7dffb0"/><rect x="34" y="6" width="28" height="5" rx="2.5" fill="rgba(0,0,0,.25)"/><rect x="34" y="6" width="11" height="5" rx="2.5" fill="#ffd23f"/><path d="M4 34c0-10 18-10 18 0 0 9-9 18-9 18s-9-9-9-18z" fill="#fff"/><circle cx="13" cy="34" r="3.5" fill="#e04646"/><path d="M40 34c0-10 18-10 18 0 0 9-9 18-9 18s-9-9-9-18z" fill="#ffd3e2"/><circle cx="49" cy="34" r="3.5" fill="#b62f8a"/><path d="M27 30l4 6-4 1 5 7" stroke="#ffe066" stroke-width="2.5" fill="none" stroke-linejoin="round"/></g></svg></span><span class="mc-name">Duels</span><span class="mc-desc">Head to head. Fall behind on a round and you lose health.</span></button>
+        <button type="button" class="mode-card" data-bb-game="wikipedia"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 160 70" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="mcArt-wikipedia" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b6478"/><stop offset="1" stop-color="#2a3350"/></linearGradient></defs><rect width="160" height="70" fill="url(#mcArt-wikipedia)"/><g fill="none" stroke="rgba(255,255,255,.13)"><circle cx="22" cy="58" r="14"/><circle cx="22" cy="58" r="24"/><circle cx="22" cy="58" r="34"/><circle cx="22" cy="58" r="44"/><circle cx="22" cy="58" r="54"/></g><g transform="translate(78 -4) scale(1.75)"><path d="M24 12C16 8 8 9 3 12v26c5-3 13-4 21 0z" fill="#f7f4ec"/><path d="M24 12c8-4 16-3 21 0v26c-5-3-13-4-21 0z" fill="#e8e2d3"/><path d="M7 18h12M7 22h10M7 26h12M7 30h9" stroke="#b9b2a0" stroke-width="1.2"/><circle cx="34" cy="24" r="8" fill="#cfd8ea" stroke="#5b6478"/><text x="34" y="27.5" text-anchor="middle" font-family="Georgia,serif" font-size="10" fill="#2a3350">W</text></g></svg></span><span class="mc-name">Wikipedia Guesser</span><span class="mc-desc">Read an article, pin where it is.</span></button>
+        <button type="button" class="mode-card" data-bb-game="streak"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 160 70" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="mcArt-streak" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#e8364f"/></linearGradient></defs><rect width="160" height="70" fill="url(#mcArt-streak)"/><g fill="none" stroke="rgba(255,255,255,.13)"><circle cx="22" cy="58" r="14"/><circle cx="22" cy="58" r="24"/><circle cx="22" cy="58" r="34"/><circle cx="22" cy="58" r="44"/><circle cx="22" cy="58" r="54"/></g><g transform="translate(78 -4) scale(1.75)"><path d="M24 44c8 0 13-5 13-12 0-8-6-12-9-18-.5 5-3 7-5.5 8.5-.5-5.5-3-11-7.5-14 .5 6-5.5 11-5.5 20 0 9 6 15.5 14.5 15.5z" fill="#ffd23f" stroke="#fff" stroke-width="1.4"/><path d="M24 44c4 0 6.5-3 6.5-7s-3-6-4.5-9c-.5 3-2 4-3.5 4.5-.5-2.5-1.5-4.5-3-6 0 3-2 5.5-2 9.5 0 4.5 2.5 8 6.5 8z" fill="#fff6c9"/></g></svg></span><span class="mc-name">Streaks</span><span class="mc-desc">Name the country or region, as many in a row as you can.</span></button>
+        <button type="button" class="mode-card" data-bb-game="passport"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 160 70" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="mcArt-passport" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f3a8a"/><stop offset="1" stop-color="#0e8a7d"/></linearGradient></defs><rect width="160" height="70" fill="url(#mcArt-passport)"/><g fill="none" stroke="rgba(255,255,255,.13)"><circle cx="22" cy="58" r="14"/><circle cx="22" cy="58" r="24"/><circle cx="22" cy="58" r="34"/><circle cx="22" cy="58" r="44"/><circle cx="22" cy="58" r="54"/></g><g transform="translate(96 6)"><rect x="0" y="0" width="40" height="56" rx="4" fill="#7a1f2b" stroke="#fff" stroke-width="1.6"/><circle cx="20" cy="24" r="10" fill="none" stroke="#f1cf72" stroke-width="1.6"/><path d="M10 24h20M20 14c-5 6-5 14 0 20M20 14c5 6 5 14 0 20" fill="none" stroke="#f1cf72" stroke-width="1.2"/><rect x="9" y="42" width="22" height="3" rx="1.5" fill="#f1cf72"/><g transform="translate(-22 30) rotate(-12)"><rect width="22" height="15" rx="3" fill="#7dffb0" stroke="#fff" stroke-width="1.2"/><path d="M6 8l3 3 6-6" fill="none" stroke="#0b5a3a" stroke-width="2"/></g></g></svg></span><span class="mc-name">Passport Guesser</span><span class="mc-desc">See where a passport gets you in. Name whose it is.</span></button>
+        <button type="button" class="mode-card" data-bb-game="strategy"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 160 70" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="mcArt-strategy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e04646"/><stop offset="1" stop-color="#2f6fe0"/></linearGradient></defs><rect width="160" height="70" fill="url(#mcArt-strategy)"/><g fill="none" stroke="rgba(255,255,255,.13)"><circle cx="22" cy="58" r="14"/><circle cx="22" cy="58" r="24"/><circle cx="22" cy="58" r="34"/><circle cx="22" cy="58" r="44"/><circle cx="22" cy="58" r="54"/></g><g transform="translate(78 -4) scale(1.75)"><g transform="translate(1 14) scale(.62)"><path d="M18 2v8" stroke="#fff" stroke-width="2"/><path d="M18 2.5h8l-2 2.5 2 2.5h-8z" fill="#fff"/><path d="M4 34V16h4v-3h4v3h3v-4h6v4h3v-3h4v3h4v18h-9v-7a3 3 0 0 0-6 0v7z" fill="#c03636" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g><g transform="translate(25 14) scale(.62)"><path d="M18 2v8" stroke="#fff" stroke-width="2"/><path d="M18 2.5h8l-2 2.5 2 2.5h-8z" fill="#fff"/><path d="M4 34V16h4v-3h4v3h3v-4h6v4h3v-3h4v3h4v18h-9v-7a3 3 0 0 0-6 0v7z" fill="#2459c0" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g></g></svg></span><span class="mc-name">Geo - Strategy</span><span class="mc-desc">Conquer the world with your team.</span></button>
+        <button type="button" class="mode-card" data-bb-game="telephone"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 160 70" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="mcArt-telephone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2aa6a0"/><stop offset="1" stop-color="#5b3fc4"/></linearGradient></defs><rect width="160" height="70" fill="url(#mcArt-telephone)"/><g fill="none" stroke="rgba(255,255,255,.13)"><circle cx="22" cy="58" r="14"/><circle cx="22" cy="58" r="24"/><circle cx="22" cy="58" r="34"/><circle cx="22" cy="58" r="44"/><circle cx="22" cy="58" r="54"/></g><path d="M88 26c10 26 24 30 37 12" fill="none" stroke="#fff" stroke-width="1.6"/><g transform="translate(76 22) rotate(-14)"><path d="M-10-12h20v24h-20z" fill="#ffd23a"/><ellipse cy="-12" rx="10" ry="3.6" fill="#fff3bf" stroke="#fff" stroke-width="1.2"/><path d="M-10 12a10 3.600 0 0 0 20 0" fill="#ffd23a"/><path d="M-10-3a10 3.600 0 0 0 20 0M-10 4a10 3.600 0 0 0 20 0" fill="none" stroke="#e0a800" stroke-width="1.2"/></g><g transform="translate(134 36) rotate(16)"><path d="M-10-12h20v24h-20z" fill="#f5822a"/><ellipse cy="-12" rx="10" ry="3.6" fill="#ffd9b8" stroke="#fff" stroke-width="1.2"/><path d="M-10 12a10 3.600 0 0 0 20 0" fill="#f5822a"/><path d="M-10-3a10 3.600 0 0 0 20 0M-10 4a10 3.600 0 0 0 20 0" fill="none" stroke="#bd5508" stroke-width="1.2"/></g></svg></span><span class="mc-name">Streetview Telephone</span><span class="mc-desc">Draw a place, describe a drawing, pass it on. For 3 to 12 players.</span></button>
+        <button type="button" class="mode-card" data-bb-game="satellite"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 160 70" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="mcArt-satellite" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1f5e"/><stop offset="1" stop-color="#5a2d91"/></linearGradient></defs><rect width="160" height="70" fill="url(#mcArt-satellite)"/><g fill="none" stroke="rgba(255,255,255,.13)"><circle cx="22" cy="58" r="14"/><circle cx="22" cy="58" r="24"/><circle cx="22" cy="58" r="34"/><circle cx="22" cy="58" r="44"/><circle cx="22" cy="58" r="54"/></g><g transform="translate(78 -4) scale(1.75)"><path d="M2 46Q24 30 46 46z" fill="#3ea06a"/><path d="M12 46l8-6 8 2-4 4z" fill="#c9b458"/><path d="M26 42l8-3 6 4-6 3z" fill="#4f8fd0"/><g transform="translate(24 20) rotate(-20)"><rect x="-4" y="-4" width="8" height="8" rx="1" fill="#e6e9f5"/><rect x="-18" y="-3" width="12" height="6" fill="#3f6fd8" stroke="#fff" stroke-width=".8"/><rect x="6" y="-3" width="12" height="6" fill="#3f6fd8" stroke="#fff" stroke-width=".8"/></g><g fill="#fff"><circle cx="6" cy="8" r=".8"/><circle cx="42" cy="6" r=".9"/><circle cx="40" cy="22" r=".7"/></g></g></svg></span><span class="mc-name">Satellite Guesser</span><span class="mc-desc">Guess the place from above.</span></button>
+      </div>
+      <p class="bb-note" id="bb-note" role="status"></p>
+      <div class="bb-daily" id="bb-daily" hidden></div>
+      <div class="section-head pick-head"><h2 id="bb-pick-title">Pick a map</h2><span id="bb-pick-note">Play solo, or friends join you from the Friends list.</span></div>
+      <div id="bb-grid"><p class="muted">Loading BroBro&rsquo;s maps&hellip;</p></div>
+    </section>
+
+    </div>
+    <div data-pane="games" hidden>
+      <div class="qtype-toggle" id="bb-games-who" role="group" aria-label="Whose games"><button type="button" class="on" aria-pressed="true">Everyone&rsquo;s games</button><button type="button" aria-pressed="false">Games I played</button></div>
+      <ul class="game-list" id="bb-games-list"></ul>
+      <button type="button" class="secondary" id="bb-games-more" hidden>Show older games</button>
+    </div>
+    <div data-pane="boards" hidden><div id="bb-boards"></div></div>
+  </div>
+</main>
+
+<script>
+// the soil background: the same type the login page showed in this tab, otherwise a random one
+(function () {
+  var SOILS = [
+    { name: "clay", c: "#d9714b", w: [0.05, 0.15, 0.75, 0.05] },
+    { name: "clay loam", c: "#c25f2e", w: [0.30, 0.30, 0.35, 0.05] },
+    { name: "silty clay", c: "#f29a74", w: [0.05, 0.50, 0.40, 0.05] },
+    { name: "silty clay loam", c: "#8e7b6d", w: [0.10, 0.50, 0.30, 0.10] },
+    { name: "sandy clay", c: "#f7d782", w: [0.60, 0.05, 0.30, 0.05] },
+    { name: "sandy clay loam", c: "#c9b798", w: [0.50, 0.20, 0.20, 0.10] },
+    { name: "loam", c: "#b58b62", w: [0.40, 0.40, 0.10, 0.10] },
+    { name: "sandy loam", c: "#dcb55a", w: [0.65, 0.15, 0.05, 0.15] },
+    { name: "silt loam", c: "#dcc39a", w: [0.15, 0.75, 0.05, 0.05] },
+    { name: "silt", c: "#cdb68a", w: [0.05, 0.90, 0.05, 0.00] },
+    { name: "loamy sand", c: "#f8d25a", w: [0.75, 0.05, 0.02, 0.18] },
+    { name: "sand", c: "#f6e2a6", w: [0.85, 0.05, 0.02, 0.08] }
+  ];
+  var ORDER = ["sand", "silt", "clay", "gravel"];
+  var KINDS = { sand: { r: [1.4, 2.6] }, silt: { r: [0.8, 1.6] }, clay: { r: [0.6, 1.1] }, gravel: { r: [3, 5.5] }, slate: { r: [2.2, 3.6] }, rock: { r: [6, 10] } };
+  var GRAVEL = ["#7d7a72", "#948f84", "#6a675f", "#a39e92"];
+  var SLATE = ["#4f5a63", "#5d6870", "#434c54", "#66717a"];
+  var ROCK = ["#6f6a62", "#857f74", "#5c5850", "#948c7e"];
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function hex(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function shade(h, amt) {
+    var t = amt >= 0 ? 255 : 0, a = Math.abs(amt);
+    var c = hex(h).map(function (v) { return Math.round(v + (t - v) * a); });
+    return "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+  }
+  function pickKind(w) {
+    var r = Math.random(), acc = 0;
+    for (var i = 0; i < ORDER.length; i++) {
+      acc += w[i];
+      if (r < acc) {
+        if (ORDER[i] !== "gravel") return ORDER[i];
+        var g = Math.random();
+        return g < 0.25 ? "slate" : g < 0.4 ? "rock" : "gravel";
+      }
+    }
+    return "gravel";
+  }
+  function sign() { return Math.random() < 0.5 ? 1 : -1; }
+
+  var soil = null, last = null;
+  try { last = sessionStorage.getItem("soilguessr-last"); } catch (e) {}
+  for (var s = 0; s < SOILS.length; s++) if (SOILS[s].name === last) soil = SOILS[s];
+  if (!soil) soil = SOILS[Math.floor(Math.random() * SOILS.length)];
+  try { document.body.style.setProperty("--soil-bg", soil.c); } catch (e) {}
+
+  var cv = document.getElementById("soil"), ctx = cv.getContext && cv.getContext("2d");
+  if (!ctx) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1), W = 0, H = 0, parts = [];
+
+  function spawn() {
+    var kind = pickKind(soil.w), K = KINDS[kind], p = { kind: kind };
+    p.fx = Math.random(); p.fy = Math.random(); p.rot = rnd(0, Math.PI * 2);
+    p.r = rnd(K.r[0], K.r[1]);
+    if (kind === "slate" || kind === "rock") {
+      var n = kind === "slate" ? 5 : 7, flat = kind === "slate" ? 0.45 : 1;
+      p.poly = [];
+      for (var j = 0; j < n; j++) {
+        var a = (j / n) * Math.PI * 2 + rnd(-0.25, 0.25), rr = p.r * rnd(0.7, 1);
+        p.poly.push([Math.cos(a) * rr, Math.sin(a) * rr * flat]);
+      }
+    }
+    if (kind === "gravel") p.col = GRAVEL[Math.floor(Math.random() * GRAVEL.length)];
+    else if (kind === "slate") p.col = SLATE[Math.floor(Math.random() * SLATE.length)];
+    else if (kind === "rock") p.col = ROCK[Math.floor(Math.random() * ROCK.length)];
+    else if (kind === "sand") p.col = shade(soil.c, sign() * rnd(0.05, 0.3));
+    else if (kind === "silt") p.col = shade(soil.c, sign() * rnd(0.02, 0.15));
+    else p.col = shade(soil.c, -rnd(0.3, 0.5));
+    return p;
+  }
+  function size() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!layers.length) makeLayers();
+    if (!parts.length) for (var i = 0; i < 900; i++) parts.push(spawn());
+    draw();
+  }
+  // soil layers: seven wavy horizons at different depths, placed once per load
+  var layers = [];
+  function makeLayers() {
+    for (var i = 0; i < 12; i++) layers.push({
+      f: (i + 0.5) / 12 + rnd(-0.015, 0.015), amp: rnd(4, 10), freq: rnd(0.003, 0.007),
+      phase: rnd(0, Math.PI * 2), w: rnd(1, 2.2), dark: Math.random() < 0.6,
+      bx: rnd(0, 1), bh: rnd(-45, 45), bw: rnd(0.05, 0.15)   // a broad bump or dip at one spot along the layer
+    });
+  }
+  function drawLayers() {
+    for (var i = 0; i < layers.length; i++) {
+      var L = layers[i], y0 = L.f * H;
+      ctx.beginPath();
+      for (var x = -10; x <= W + 10; x += 12) {
+        // two interlocking waves plus the bump: the uneven rise and fall of real soil horizons
+        var dx = (x - L.bx * W) / (L.bw * W);
+        var y = y0 + L.amp * (Math.sin(x * L.freq + L.phase) + 0.5 * Math.sin(x * L.freq * 2.7 + L.phase * 1.9)) + L.bh * Math.exp(-dx * dx);
+        if (x <= -10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = L.dark ? shade(soil.c, -0.3) : shade(soil.c, 0.3);
+      ctx.globalAlpha = 0.45; ctx.lineWidth = L.w; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawLayers();
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      ctx.save(); ctx.translate(p.fx * W, p.fy * H); ctx.rotate(p.rot); ctx.fillStyle = p.col;
+      if (p.poly) {
+        ctx.beginPath(); ctx.moveTo(p.poly[0][0], p.poly[0][1]);
+        for (var k = 1; k < p.poly.length; k++) ctx.lineTo(p.poly[k][0], p.poly[k][1]);
+        ctx.closePath(); ctx.fill();
+      }
+      else if (p.kind === "gravel") { ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.2, p.r * 0.85, 0, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.fillRect(-p.r, -p.r, p.r * 2, p.r * 2); }
+      ctx.restore();
+    }
+  }
+  size();
+  window.addEventListener("resize", size);
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  // the profile card (the toolbar at the top right shows the same name and picture)
+  function show(u) {
+    if (!u) return;
+    $("pc-name").textContent = u.username || "you";
+    if (u.avatarUrl && /^https:\/\//.test(u.avatarUrl)) $("pc-face").src = u.avatarUrl;
+  }
+  if (window.BroBro && BroBro.hasToken()) {
+    show(BroBro.cachedUser());
+    BroBro.currentUser().then(function (u) {
+      if (u) show(u);
+      else if (!BroBro.hasToken()) SoilRoute.go("login", { replace: true }); // the login ended: log in again
+    }).catch(function () {});
+  }
+
+  // Classic: a BroBro party on the Soilguessr map when the live connection is up (the same game on
+  // both sites); otherwise a random spot in the Soil Finder on this page alone.
+  document.querySelector("[data-satsoil]").addEventListener("click", function (e) { e.preventDefault(); SoilRoute.go("satsoil"); });
+  // Soil Classic plays on Soilguessr's own game page (game.html); a shared BroBro party version needs Druv's soilguessr:starter map.
+
+
+  // With BroBro's embed on, its own Past games and Leaderboards pages show instead of our copies
+  if ((window.SOILGUESSR_CONFIG || {}).brobroEmbed) document.querySelectorAll('[data-tab="games"],[data-tab="boards"]').forEach(function (t) {
+    t.addEventListener("click", function (e) { e.preventDefault(); e.stopImmediatePropagation(); SoilRoute.brobro(t.dataset.tab === "games" ? "games" : "leaderboard"); }, true);
+  });
+  // ---- BroBro's games: the same list as brobro's home, run on brobro's own server ----
+  // Like brobro: Classic, Duels and Telephone pick the mode for the map grid below; the rest start at once.
+  var note = $("bb-note");
+  var FIXED = { wikipedia: "wikipedia-world", satellite: "satellite-world", strategy: "strategy-europe" };
+  var NAMES = { classic: "Classic", duel: "Duels", wikipedia: "Wikipedia Guesser", streak: "Streaks", passport: "Passport Guesser", strategy: "Geo - Strategy", telephone: "Streetview Telephone", satellite: "Satellite Guesser" };
+  var svGame = "classic";
+  try { var saved = localStorage.getItem("soilguessr-svgame"); if (saved === "duel" || saved === "telephone") svGame = saved; } catch (e) {}
+  function say(text, link) {
+    note.textContent = text;
+    if (link) { var a = document.createElement("a"); a.href = "https://brobro.druvce.pro/"; a.target = "_blank"; a.rel = "noopener"; a.textContent = " Play it on BroBro →"; note.appendChild(a); }
+  }
+  function offline(what) { say("Starting " + what + " from Soilguessr needs the live BroBro connection.", true); }
+  function run(what, event, payload, after) {
+    if (!window.SoilToolbar || !SoilToolbar.connected()) { offline(what); return; }
+    say("Starting " + what + "…");
+    SoilToolbar.emit(event, payload).then(function () { if (after) return SoilToolbar.emit(after[0], after[1]); })
+      .then(function () { say(what + " is starting on BroBro with your party."); })
+      .catch(function (e) { say(e.message === "not_connected" ? "" : e.message, true); });
+  }
+  function markMode() {
+    document.querySelectorAll("[data-bb-game]").forEach(function (x) {
+      var on = x.getAttribute("data-bb-game") === svGame; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on));
+    });
+    $("bb-pick-note").textContent = svGame === "telephone" ? "Streetview Telephone: pick a map, then 3 to 12 players join from the Friends list." : svGame === "duel" ? "Duels: pick a map for your duel." : "Play solo, or friends join you from the Friends list.";
+  }
+  markMode();
+  document.querySelectorAll("[data-bb-game]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var game = b.getAttribute("data-bb-game");
+      say("");
+      if (game === "classic" || game === "duel" || game === "telephone") {
+        svGame = game; try { localStorage.setItem("soilguessr-svgame", game); } catch (e) {}
+        markMode(); $("bb-pick-title").scrollIntoView({ behavior: "smooth", block: "start" }); return;
+      }
+      if (FIXED[game]) run(NAMES[game], "party:create", { mapId: FIXED[game] });
+      else if (game === "streak") run(NAMES[game], "streak:play", { level: "country", mode: "move", timeLimit: 0 });
+      else if (game === "passport") run(NAMES[game], "streak:play", { level: "passport", mode: "move", timeLimit: 0 });
+    });
+  });
+  window.BBGames = {
+    pickMap: function (mapId, name, quiz) {
+      var what = quiz ? name : NAMES[svGame] + " on " + name;
+      run(what, "party:create", { mapId: mapId, telephone: !quiz && svGame === "telephone" }, !quiz && svGame === "duel" ? ["party:settings", { vs: true }] : null);
+    },
+    daily: function (kind) { run(kind === "quiz" ? "the daily quiz" : "the daily map", "daily:play", { kind: kind }); }
+  };
+
+  // Today's soil: one spot from the starter map, the same for everyone on a given day
+  fetch("maps/starter.json").then(function (r) { return r.json(); }).then(function (m) {
+    var spots = m.spots.filter(function (x) { return x.soil && x.soil.texture; });
+    if (!spots.length) throw new Error("none");
+    var d = new Date(), day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    var s = spots[day % spots.length];
+    $("today-soil").textContent = s.soil.texture + (s.soil.wrb ? " · " + s.soil.wrb : "");
+    $("today-where").textContent = s.label;
+  }).catch(function () { $("today-soil").textContent = "Pick a game below"; });
+})();
+</script>
+<script src="js/config.js"></script>
+<script src="js/toolbar.js" data-dark-tokens></script>
+<script src="js/home-data.js"></script>
+</body>
+</html>

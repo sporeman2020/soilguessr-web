@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-soil-page="bb">
+<head>
+<script src="js/route.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Soilguessr</title>
+<script>try { var _t = localStorage.getItem("soilguessr-theme"); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #fcf5f0; }
+  :root[data-theme="dark"] body { background: #0b1147; }
+  #frame { position: fixed; left: 0; right: 0; bottom: 0; top: calc(48px + env(safe-area-inset-top, 0px)); width: 100%; height: calc(100% - 48px); border: 0; background: transparent; }
+  .msg { padding: 80px 28px; font: 15px system-ui, sans-serif; color: #5d6180; }
+  .msg a { color: #d81f60; }
+</style>
+</head>
+<body>
+<p class="msg" id="msg" hidden></p>
+<script src="js/config.js"></script>
+<script src="js/brobro.js"></script>
+<script>
+// Any BroBro page inside Soilguessr, unchanged: /#bb/<brobro route> frames brobro.druvce.pro with a one-time
+// address from POST /api/connect/frame (Druv's one-session-for-soilguessr.md), BroBro's bar and sidebar hidden.
+// Without a BroBro token (a local copy), it's a link to the page on BroBro.
+(function () {
+  var BROBRO = "https://brobro.druvce.pro";
+  var route = (location.hash.match(/^#bb\/(.*)$/) || [, ""])[1];
+  var token = null; try { token = localStorage.getItem("soilguessr-token"); } catch (e) {}
+  var msg = document.getElementById("msg");
+  function link(text) {
+    msg.hidden = false; msg.textContent = text + " ";
+    var a = document.createElement("a"); a.target = "_blank"; a.rel = "noopener";
+    a.href = BROBRO + "/#" + encodeURIComponent(route).replace(/%2F/g, "/"); a.textContent = "Open it on BroBro →";
+    msg.appendChild(a);
+  }
+  if (!(window.SOILGUESSR_CONFIG || {}).brobroEmbed) { link("This page is on BroBro."); return; }
+  if (!token) { link("This page is on BroBro."); return; }
+  var f = document.createElement("iframe");
+  f.id = "frame"; f.title = "BroBro";
+  f.allow = "fullscreen; clipboard-write";
+  document.body.appendChild(f);
+  // a fresh one-time address (works once, within a minute) for the page to show; "" = home, or the game that's on
+  function open(hash) {
+    return fetch(BROBRO + "/api/connect/frame", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ to: hash ? "#" + hash.replace(/^#/, "") : "" })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (b) {
+        if (r.ok && b.url && b.url.indexOf(BROBRO + "/") === 0) { f.src = b.url; return; }
+        if (window.BroBro && BroBro.again(r.status, b.error)) return;
+        f.remove(); link(b.error || "BroBro didn't open this page here.");
+      });
+    }).catch(function () { f.remove(); link("Couldn't reach BroBro."); });
+  }
+  open(route);
+  window.addEventListener("message", function (e) {
+    if (e.origin !== BROBRO || !e.data) return;
+    // BroBro says where it went: keep the address in step
+    if (e.data.soilguessr === "route" && typeof e.data.hash === "string") history.replaceState(null, "", "/#bb/" + e.data.hash.replace(/^#/, ""));
+    // the frame's session ended (12 hours, logout or a BroBro restart): open it again where it was
+    if (e.data.soilguessr === "login") open((location.hash.match(/^#bb\/(.*)$/) || [, ""])[1]);
+  });})();
+</script>
+<script src="js/toolbar.js"></script>
+</body>
+</html>

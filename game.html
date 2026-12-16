@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en" data-soil-page="game" data-soil-ingame>
+<head>
+<script src="js/route.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Soilguessr Classic</title>
+<script>try { var _t = localStorage.getItem("soilguessr-theme"); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --ink: #1b2a4e; --muted: #5d6685; --card: #ffffff; --line: rgba(27,42,78,0.16); --field: #f3efe7; --red: #d93a3a; --navy: #0b1147; --gold: #f4ad34; --you: #2f6fd6; --true: #2f9e44; color-scheme: light; }
+  :root[data-theme="dark"] { --ink: #eef1f8; --muted: #a9b0c6; --card: #1d2236; --line: rgba(255,255,255,0.14); --field: #2a3046; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #eef1f8; --muted: #a9b0c6; --card: #1d2236; --line: rgba(255,255,255,0.14); --field: #2a3046; color-scheme: dark; } }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #000; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  .view { position: fixed; inset: 0; background: #0b0f1d; display: grid; place-items: center; }
+  .view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .view p { color: #c9cff0; text-align: center; max-width: 420px; padding: 0 20px; }
+  .view a { color: var(--gold); }
+  .sat-tools { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; display: grid; gap: 8px; padding: 10px 12px; background: var(--card); color: var(--ink); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); font: 600 13px system-ui, sans-serif; max-width: 240px; }
+  .sat-tools .seg { display: flex; gap: 4px; }
+  .sat-tools .seg button { flex: 1; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 700 12px system-ui, sans-serif; cursor: pointer; }
+  .sat-tools .seg button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .sat-tools label { display: grid; gap: 4px; }
+  .sat-legend svg { width: 100%; max-width: 200px; display: block; }
+  .leaflet-image-layer.soil-layer { image-rendering: pixelated; }
+  .sat-tools img { max-width: 100%; max-height: 180px; object-fit: contain; object-position: left top; background: #fff; border-radius: 6px; }
+  .chips { position: fixed; top: max(10px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; }
+  .chip { padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.92); color: #0b1147; font: 700 13px system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,0.25); white-space: nowrap; }
+  /* the guess panel, bottom right like brobro's map */
+  .panel { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; width: min(420px, calc(100vw - 24px)); display: grid; gap: 8px; }
+  .panel .box { background: var(--card); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); overflow: hidden; }
+  .tabs { display: flex; }
+  .tabs button { flex: 1; padding: 9px; border: 0; background: var(--field); color: var(--muted); font: 700 13px system-ui, sans-serif; cursor: pointer; border-bottom: 2px solid transparent; }
+  .tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); border-bottom-color: var(--red); }
+  .tabs button .done { color: var(--true); margin-left: 4px; }
+  .pane { height: min(320px, 42vh); position: relative; }
+  #map { position: absolute; inset: 0; }
+  .tri-wrap { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; }
+  .tri-wrap svg { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  .tri-read { position: absolute; left: 10px; top: 8px; font: 700 12px system-ui, sans-serif; color: var(--ink); background: color-mix(in srgb, var(--card) 85%, transparent); padding: 3px 8px; border-radius: 8px; pointer-events: none; }
+  .guess { padding: 12px; border: 0; border-radius: 12px; background: var(--red); color: #fff; font: 800 16px system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.3); }
+  .guess:disabled { background: #6b2a2a; color: rgba(255,255,255,0.6); cursor: default; }
+  /* results between rounds */
+  .results { position: fixed; inset: 0; z-index: 30; background: rgba(5,8,30,0.78); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+  .card { width: min(880px, 100%); background: var(--card); color: var(--ink); border-radius: 16px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+  .card h2 { margin: 0 0 4px; }
+  .card .sub { margin: 0 0 14px; color: var(--muted); }
+  .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .res-grid { grid-template-columns: 1fr; } }
+  .res-grid .tri-box { height: 260px; }
+  .res-grid .tri-box svg { width: 100%; height: 100%; }
+  #resMap { height: 260px; border-radius: 10px; }
+  .score-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; }
+  .score { flex: 1; min-width: 140px; padding: 10px 12px; border-radius: 10px; background: var(--field); }
+  .score b { display: block; font-size: 1.4rem; }
+  .score span { color: var(--muted); font-size: 0.85rem; }
+  .bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f4ad34, #f2690d, #f03375); }
+  .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .acts button { padding: 10px 18px; border-radius: 10px; border: 0; background: var(--red); color: #fff; font: 800 15px system-ui, sans-serif; cursor: pointer; }
+  .acts .alt { background: var(--field); color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid var(--line); }
+  .legend { display: flex; gap: 14px; font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+  .chip.timer { background: #fff3d6; font-variant-numeric: tabular-nums; }
+  .chip.timer.low { background: var(--red); color: #fff; }
+  .toast { position: fixed; top: calc(max(10px, env(safe-area-inset-top, 0px)) + 44px); left: 50%; transform: translateX(-50%); z-index: 40; padding: 8px 16px; border-radius: 10px; background: var(--navy); color: #fff; font: 700 14px system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,0.35); max-width: calc(100vw - 32px); }
+  .locked { background: var(--card); color: var(--ink); border-radius: 12px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); font-weight: 700; text-align: center; }
+  .end-round { justify-self: end; padding: 6px 12px; border: 0; border-radius: 8px; background: var(--card); color: var(--ink); font: 700 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  .card.narrow { width: min(520px, 100%); }
+  .lobby .rows { display: grid; gap: 8px; margin: 4px 0; }
+  .lobby .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--field); }
+  .lobby .row > :first-child { color: var(--muted); font-weight: 600; }
+  .lobby select { font: 700 14px system-ui, sans-serif; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .who-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .who-list span { padding: 3px 10px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: 13px; }
+  .acts { flex-wrap: wrap; align-items: center; }
+  .acts a { padding: 10px 18px; border-radius: 10px; background: var(--field); color: var(--ink); font: 800 15px system-ui, sans-serif; text-decoration: none; }
+  .acts .wait { color: var(--muted); margin-right: auto; }
+  .acts button:disabled { opacity: 0.6; cursor: default; }
+  .big { font-size: 2rem; font-weight: 800; }
+  .tbl { overflow-x: auto; margin-top: 14px; }
+  tr.me td { font-weight: 800; }
+  td.num, th.num { text-align: right; }
+</style>
+</head>
+<body>
+<div class="view" id="view"><p id="viewMsg">Setting up the game&hellip;</p></div>
+<div class="chips" id="chips"><span class="chip" id="chipKind">Soil Classic</span><span class="chip" id="chipRound" hidden></span><span class="chip" id="chipScore" hidden>0 points</span><span class="chip timer" id="chipTimer" hidden></span></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<div class="sat-tools" id="satTools" hidden>
+  <div class="seg" role="group" aria-label="Background"><button type="button" data-base="sat" class="on">Satellite</button><button type="button" data-base="map">Map</button></div>
+  <div class="sat-legend" id="satLegend" aria-hidden="true"></div>
+  <label>Soil layer <input type="range" id="satOpacity" min="0" max="1" step="0.05" value="0.7"></label>
+  <small id="satNote" style="color:var(--muted)"></small>
+</div>
+<div class="panel" id="panel" hidden>
+  <button type="button" class="end-round" id="endRound" hidden>End round now</button>
+  <div class="box" id="guessBox">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabSoil" aria-selected="true">Soil<span class="done" id="doneSoil" hidden>&check;</span></button>
+      <button type="button" role="tab" id="tabMap" aria-selected="false">Location<span class="done" id="doneMap" hidden>&check;</span></button>
+    </div>
+    <div class="pane" id="paneSoil"><div class="tri-wrap" id="tri"></div><div class="tri-read" id="triRead">Tap the triangle: sand, silt and clay</div></div>
+    <div class="pane" id="paneMap" hidden><div id="map"></div></div>
+  </div>
+  <button type="button" class="guess" id="guess" disabled>Place the soil and the pin</button>
+  <div class="locked" id="locked" role="status" hidden></div>
+</div>
+
+<div class="results" id="lobby" hidden>
+  <div class="card narrow lobby">
+    <h2 id="lobKind"></h2>
+    <p class="sub" id="lobDesc"></p>
+    <div class="rows">
+      <div class="row"><span>Map</span><b id="lobMap"></b></div>
+      <div class="row"><span>Rounds</span><b id="lobRounds"></b></div>
+      <div class="row"><label for="lobTime">Time per round</label><select id="lobTime"></select><b id="lobTimeVal" hidden></b></div>
+      <div class="row"><span id="lobTitle">Solo game</span><span class="who-list" id="lobPlayers"></span></div>
+    </div>
+    <div class="acts" id="lobActs"></div>
+  </div>
+</div>
+
+<div class="results" id="results" hidden>
+  <div class="card">
+    <h2 id="resTitle"></h2>
+    <p class="sub" id="resSub"></p>
+    <div class="res-grid">
+      <div><div class="tri-box" id="resTri"></div><div class="legend"><span><i style="background:var(--you)"></i>Your guess</span><span><i style="background:var(--true)"></i>The soil here</span><span id="resOthersKey" hidden><i style="background:#8a90a8"></i>Others</span></div></div>
+      <div><div id="resMap"></div><div class="legend"><span><i style="background:var(--you)"></i>Your pin</span><span><i style="background:var(--true)"></i>The spot</span></div></div>
+    </div>
+    <div class="score-row">
+      <div class="score"><b id="resSoil">0</b><span id="resSoilNote"></span><div class="bar"><i id="barSoil"></i></div></div>
+      <div class="score"><b id="resPlace">0</b><span id="resPlaceNote"></span><div class="bar"><i id="barPlace"></i></div></div>
+      <div class="score"><b id="resTotal">0</b><span>this round, of 5,000</span><div class="bar"><i id="barTotal"></i></div></div>
+    </div>
+    <div class="tbl" id="resTableWrap" hidden><table><thead><tr><th>#</th><th>Player</th><th>Soil</th><th class="num">Soil pts</th><th class="num">Distance</th><th class="num">Place pts</th><th class="num">Time</th><th class="num">Points</th><th class="num">Total</th></tr></thead><tbody id="resRows"></tbody></table></div>
+    <div class="acts" id="resActs"></div>
+  </div>
+</div>
+
+<div class="results" id="final" hidden>
+  <div class="card">
+    <h2>Game over</h2>
+    <div id="finalHead"></div>
+    <div class="tbl" id="finalRankWrap" hidden><table><thead><tr><th>#</th><th>Player</th><th class="num">Rounds</th><th class="num">Time</th><th class="num">Points</th></tr></thead><tbody id="finalRank"></tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>#</th><th>Place</th><th>Soil</th><th>Your soil</th><th class="num">Soil pts</th><th class="num">Distance</th><th class="num">Place pts</th><th class="num">Total</th></tr></thead><tbody id="finalRows"></tbody></table></div>
+    <div class="acts" id="finalActs"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+<script src="js/config.js"></script>
+<script src="js/soil.js"></script>
+<script src="js/brobro.js"></script>
+<script src="js/soil-party.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  // Satellite Soil (/#satsoil): a top-down map with SoilGrids over it instead of Street View
+  var SAT = (window.SoilRoute && SoilRoute.current() === "satsoil") || location.hash === "#satsoil";
+  var MAX = SoilParty.MAX;
+  var KEY = (window.SOILGUESSR_CONFIG || {}).googleMapsKey || "";
+  var NS = "http://www.w3.org/2000/svg";
+  // USDA texture classes as polygons of [sand %, clay %] (silt is the rest); the same rules as js/soil.js
+  var CLASSES = {
+    "clay": [[0, 100], [45, 55], [45, 40], [20, 40], [0, 60]],
+    "sandy clay": [[45, 55], [65, 35], [45, 35]],
+    "silty clay": [[0, 60], [20, 40], [0, 40]],
+    "clay loam": [[20, 40], [45, 40], [45, 27], [20, 27]],
+    "silty clay loam": [[0, 40], [20, 40], [20, 27], [0, 27]],
+    "sandy clay loam": [[45, 35], [65, 35], [80, 20], [52, 20], [45, 27]],
+    "loam": [[45, 27], [23, 27], [43, 7], [52, 7], [52, 20]],
+    "silt loam": [[23, 27], [0, 27], [0, 12], [8, 12], [20, 0], [50, 0], [43, 7]],
+    "silt": [[0, 12], [8, 12], [20, 0], [0, 0]],
+    "sandy loam": [[52, 20], [80, 20], [85, 15], [70, 0], [50, 0], [43, 7], [52, 7]],
+    "loamy sand": [[85, 15], [90, 10], [85, 0], [70, 0]],
+    "sand": [[90, 10], [100, 0], [85, 0]]
+  };
+
+  // ---------- the triangle: clay at the top, sand bottom left, silt bottom right ----------
+  var W = 400, H = 346, PAD = 34; // equilateral: H = W * sqrt(3)/2
+  function xy(sand, clay) { var silt = 100 - sand - clay; return [PAD + (silt + clay / 2) / 100 * W, PAD + H - clay / 100 * H]; }
+  function fromXY(x, y) {
+    var clay = (PAD + H - y) / H * 100, silt = (x - PAD) / W * 100 - clay / 2;
+    clay = Math.max(0, Math.min(100, clay)); silt = Math.max(0, Math.min(100 - clay, silt));
+    var sand = Math.max(0, 100 - clay - silt);
+    return { sand: Math.round(sand), silt: Math.round(100 - Math.round(sand) - Math.round(clay)), clay: Math.round(clay) };
+  }
+  // Soil colours: clay dark brown, silt orange, sand yellow, blended by the mix. The triangle and
+  // Satellite Soil's map use the same colours, so a colour on the map is a spot on the triangle.
+  var CORNER = { sand: [242, 211, 90], silt: [226, 124, 38], clay: [74, 40, 18] };
+  function soilRGB(sand, silt, clay) {
+    var t = sand + silt + clay || 1;
+    return [0, 1, 2].map(function (k) { return Math.round((CORNER.sand[k] * sand + CORNER.silt[k] * silt + CORNER.clay[k] * clay) / t); });
+  }
+  var gradURL = null;
+  function gradient() {
+    if (gradURL) return gradURL;
+    var cw = W + PAD * 2, ch = H + PAD * 2, c = document.createElement("canvas"); c.width = cw; c.height = ch;
+    var g = c.getContext("2d"), im = g.createImageData(cw, ch), d = im.data;
+    for (var y = 0; y < ch; y++) for (var x = 0; x < cw; x++) {
+      var clay = (PAD + H - y) / H * 100, silt = (x - PAD) / W * 100 - clay / 2, sand = 100 - clay - silt;
+      if (clay < -0.5 || silt < -0.5 || sand < -0.5) continue;
+      var rgb = soilRGB(Math.max(0, sand), Math.max(0, silt), Math.max(0, clay)), k = (y * cw + x) * 4;
+      d[k] = rgb[0]; d[k + 1] = rgb[1]; d[k + 2] = rgb[2]; d[k + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return (gradURL = c.toDataURL());
+  }
+  function svgEl(tag, attrs, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  function triangle(box, interactive) {
+    var svg = svgEl("svg", { viewBox: "0 0 " + (W + PAD * 2) + " " + (H + PAD * 2), role: "img", "aria-label": "Soil texture triangle" });
+    svg.appendChild(svgEl("image", { href: gradient(), x: 0, y: 0, width: W + PAD * 2, height: H + PAD * 2 }));
+    // the texture classes as faint lines on the gradient (no names: the colours tell the soils apart)
+    Object.keys(CLASSES).forEach(function (name) {
+      var pts = CLASSES[name].map(function (p) { return xy(p[0], p[1]).map(function (v) { return v.toFixed(1); }).join(","); }).join(" ");
+      svg.appendChild(svgEl("polygon", { points: pts, fill: "none", stroke: "rgba(255,255,255,0.45)", "stroke-width": "1", "stroke-linejoin": "round" }));
+    });
+    var c0 = xy(0, 100), c1 = xy(100, 0), c2 = xy(0, 0);
+    svg.appendChild(svgEl("polygon", { points: [c0, c1, c2].map(function (q) { return q.join(","); }).join(" "), fill: "none", stroke: "#3b2a1f", "stroke-width": "1.5", "stroke-linejoin": "round" }));
+    // axis ticks every 10%
+    for (var v = 0; v <= 100; v += 10) {
+      var c1 = xy(100 - v, v); svg.appendChild(svgEl("text", { x: (c1[0] - 8).toFixed(1), y: (c1[1] + 3).toFixed(1), "text-anchor": "end", "font-size": 9, fill: "currentColor", opacity: "0.75", "font-family": "system-ui, sans-serif" }, v));
+      var s1 = xy(v, 0); svg.appendChild(svgEl("text", { x: s1[0].toFixed(1), y: (s1[1] + 14).toFixed(1), "text-anchor": "middle", "font-size": 9, fill: "currentColor", opacity: "0.75", "font-family": "system-ui, sans-serif" }, v));
+      var t1 = xy(0, 100 - v); svg.appendChild(svgEl("text", { x: (t1[0] + 8).toFixed(1), y: (t1[1] + 3).toFixed(1), "font-size": 9, fill: "currentColor", opacity: "0.75", "font-family": "system-ui, sans-serif" }, v));
+    }
+    svg.appendChild(svgEl("text", { x: PAD + W * 0.2 - 22, y: PAD + H * 0.5, "font-size": 11, "font-weight": "800", fill: "#d93a3a", transform: "rotate(-60 " + (PAD + W * 0.2 - 22) + " " + (PAD + H * 0.5) + ")", "text-anchor": "middle", "font-family": "system-ui, sans-serif" }, "% CLAY →"));
+    svg.appendChild(svgEl("text", { x: PAD + W * 0.8 + 22, y: PAD + H * 0.5, "font-size": 11, "font-weight": "800", fill: "#7b7a3a", transform: "rotate(60 " + (PAD + W * 0.8 + 22) + " " + (PAD + H * 0.5) + ")", "text-anchor": "middle", "font-family": "system-ui, sans-serif" }, "% SILT →"));
+    svg.appendChild(svgEl("text", { x: PAD + W / 2, y: PAD + H + 28, "font-size": 11, "font-weight": "800", fill: "#c8960c", "text-anchor": "middle", "font-family": "system-ui, sans-serif" }, "← % SAND"));
+    var layer = svgEl("g", {}); svg.appendChild(layer);
+    box.textContent = ""; box.appendChild(svg);
+    return { svg: svg, layer: layer };
+  }
+  function dot(layer, comp, colour, r) {
+    var p = xy(comp.sand, comp.clay);
+    layer.appendChild(svgEl("circle", { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: r || 8, fill: colour, stroke: "#fff", "stroke-width": "3" }));
+    return p;
+  }
+
+  // ---------- the party, as BroBro's server sends it (party:state, via js/soil-party.js) ----------
+  var KIND = SAT ? "soil-satellite" : "soil-classic";
+  var KIND_NAME = SoilParty.KINDS[KIND];
+  var DESC = SAT ? "A top-down map with SoilGrids over it. Place the soil on the texture triangle and pin where it is."
+    : "Street View, then place its soil on the texture triangle and pin where it is.";
+  var user = window.BroBro && BroBro.cachedUser();
+  var ME = user ? { id: user.id, username: user.username, avatar: user.avatar || null, real: true } : { id: "guest", username: "You", real: false };
+  var party = null, clockOffset = 0, shownKey = null, submitted = false, guessSoil = null, guessPin = null, api = null;
+  var fmt = function (n) { return Math.round(n || 0).toLocaleString(); };
+  var fmtKm = function (d) { return d == null ? "no pin" : d < 1 ? Math.round(d * 1000) + " m" : fmt(d) + " km"; };
+  var fmtTime = function (t) { return !t ? "No limit" : t < 60 ? t + " seconds" : t % 60 ? Math.floor(t / 60) + " min " + (t % 60) + " s" : t / 60 + (t === 60 ? " minute" : " minutes"); };
+  var fmtClock = function (ms) { if (ms == null) return "—"; var x = Math.round(ms / 1000); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
+  var me = function () { return party && party.members.find(function (m) { return m.id === ME.id; }); };
+  var isHost = function () { return !!party && party.hostId === ME.id; };
+  var hostName = function () { var h = party && party.members.find(function (m) { return m.id === party.hostId; }); return h ? h.username : "the host"; };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function button(text, cls, fn) { var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", function () { fn(b); }); return b; }
+  function say(text) { var t = $("toast"); t.textContent = text; t.hidden = false; clearTimeout(say.t); say.t = setTimeout(function () { t.hidden = true; }, 3500); }
+  // every move is an event to the server, answered { ok, error }; the screen changes when the party does
+  function send(event, data, quiet) { return api.emit(event, data).then(function (r) { if (!r.ok && !quiet) say(r.error || "That didn't work."); return r.ok; }); }
+
+  document.title = KIND_NAME + " · Soilguessr";
+  $("chipKind").textContent = KIND_NAME;
+  $("lobKind").textContent = KIND_NAME; $("lobDesc").textContent = DESC;
+  $("satOpacity").addEventListener("input", function () { if (satLayer) satLayer.setOpacity(Number(this.value)); });
+  // locked: the round is over, or your guess is in (or you joined part-way and watch this one)
+  function locked() { var m = me(); return !party || party.phase !== "round" || submitted || !m || !m.participating || m.guessed; }
+
+  var tri = triangle($("tri"), true);
+  tri.svg.addEventListener("pointerdown", pickSoil);
+  tri.svg.addEventListener("pointermove", function (e) { if (e.buttons === 1) pickSoil(e); });
+  function pickSoil(e) {
+    if (locked()) return;
+    var pt = tri.svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    var p = pt.matrixTransform(tri.svg.getScreenCTM().inverse());
+    guessSoil = fromXY(p.x, p.y);
+    tri.layer.textContent = ""; dot(tri.layer, guessSoil, "var(--you)");
+    $("triRead").textContent = "Sand " + guessSoil.sand + "% · Silt " + guessSoil.silt + "% · Clay " + guessSoil.clay + "% · " + Soil.texture(guessSoil.sand, guessSoil.silt, guessSoil.clay);
+    $("doneSoil").hidden = false; ready();
+  }
+
+  // the guess map: no place names (they'd give the answer away)
+  var TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+  var ATTR = "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ";
+  var map = L.map("map", { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([20, 0], 1);
+  L.tileLayer(TILES, { attribution: ATTR, maxZoom: 16 }).addTo(map);
+  var pinMarker = null;
+  function pinIcon(colour) { return L.divIcon({ className: "", html: '<div style="width:18px;height:18px;border-radius:50%;background:' + colour + ';border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }); }
+  map.on("click", function (e) {
+    if (locked()) return;
+    guessPin = e.latlng.wrap();
+    if (pinMarker) pinMarker.setLatLng(e.latlng); else pinMarker = L.marker(e.latlng, { icon: pinIcon("#2f6fd6") }).addTo(map);
+    $("doneMap").hidden = false; ready();
+  });
+
+  function tab(which) {
+    $("tabSoil").setAttribute("aria-selected", String(which === "soil")); $("tabMap").setAttribute("aria-selected", String(which === "map"));
+    $("paneSoil").hidden = which !== "soil"; $("paneMap").hidden = which !== "map";
+    if (which === "map") setTimeout(function () { map.invalidateSize(); }, 0);
+  }
+  $("tabSoil").addEventListener("click", function () { tab("soil"); });
+  $("tabMap").addEventListener("click", function () { tab("map"); });
+  function ready() {
+    var b = $("guess");
+    b.disabled = !(guessSoil && guessPin) || submitted;
+    b.textContent = guessSoil && guessPin ? "Guess" : !guessSoil ? "Place the soil on the triangle" : "Drop a pin on the map";
+  }
+
+  // ---------- rounds ----------
+  var satMap = null, satLayer = null, satReq = 0, satBases = null;
+  // SoilGrids' own numbers (sand, silt, clay in g/kg, top 5 cm) for the box around the spot, from its WCS
+  function wcs(prop, b) {
+    return fetch("https://maps.isric.org/mapserv?map=/map/" + prop + ".map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=" + prop + "_0-5cm_mean&FORMAT=image/tiff"
+      + "&SUBSET=long(" + b[1].toFixed(4) + "," + b[3].toFixed(4) + ")&SUBSET=lat(" + b[0].toFixed(4) + "," + b[2].toFixed(4) + ")"
+      + "&SUBSETTINGCRS=http://www.opengis.net/def/crs/EPSG/0/4326&OUTPUTCRS=http://www.opengis.net/def/crs/EPSG/0/4326")
+      .then(function (r) { if (!r.ok) throw new Error(prop); return r.arrayBuffer(); })
+      .then(function (buf) { return GeoTIFF.fromArrayBuffer(buf); })
+      .then(function (t) { return t.getImage(); })
+      .then(function (img) { return img.readRasters().then(function (r) { return { v: r[0], w: img.getWidth(), h: img.getHeight(), box: img.getBoundingBox() }; }); });
+  }
+  // every SoilGrids cell painted the colour of its mix on the triangle
+  function satOverlay(b) {
+    var n = ++satReq;
+    if (satLayer) { satMap.removeLayer(satLayer); satLayer = null; }
+    $("satNote").textContent = "Loading the soil around the spot\u2026";
+    if (!window.GeoTIFF) { $("satNote").textContent = "Couldn't load the soil layer."; return; }
+    Promise.all(["sand", "silt", "clay"].map(function (pr) { return wcs(pr, b); })).then(function (g) {
+      if (n !== satReq) return;
+      var w = g[0].w, h = g[0].h, c = document.createElement("canvas"); c.width = w; c.height = h;
+      var ctx = c.getContext("2d"), im = ctx.createImageData(w, h), d = im.data;
+      for (var k = 0; k < w * h; k++) {
+        var sa = g[0].v[k], si = g[1].v[k], cl = g[2].v[k];
+        if (sa < 0 || si < 0 || cl < 0 || sa + si + cl <= 0) continue; // no data (water, rock, ice)
+        var rgb = soilRGB(sa, si, cl);
+        d[k * 4] = rgb[0]; d[k * 4 + 1] = rgb[1]; d[k * 4 + 2] = rgb[2]; d[k * 4 + 3] = 255;
+      }
+      ctx.putImageData(im, 0, 0);
+      var bx = g[0].box;
+      satLayer = L.imageOverlay(c.toDataURL(), [[bx[1], bx[0]], [bx[3], bx[2]]], { opacity: Number($("satOpacity").value), className: "soil-layer",
+        attribution: '<a href="https://soilgrids.org">ISRIC SoilGrids</a>' }).addTo(satMap);
+      $("satNote").textContent = "SoilGrids, top 5 cm, in the triangle's colours. The red dot is the spot.";
+    }).catch(function () { if (n === satReq) $("satNote").textContent = "SoilGrids didn't answer, so there's no soil layer this round."; });
+  }
+  function showSat(spot) {
+    var box = $("view");
+    if (!satMap) {
+      box.textContent = "";
+      var d = document.createElement("div"); d.id = "satMap"; d.style.cssText = "position:absolute;inset:0"; box.appendChild(d);
+      satMap = L.map("satMap", { minZoom: 11, maxZoom: 16, maxBoundsViscosity: 1 });
+      // no place names, so the roads and towns don't say where it is: satellite photos, or Esri's
+      // label-free grey map (held at zoom 13, where it has no names, and enlarged past that)
+      satBases = {
+        sat: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }),
+        map: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 13, attribution: "Tiles &copy; Esri" })
+      };
+      satBases.sat.addTo(satMap);
+      document.querySelectorAll("#satTools [data-base]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          Object.keys(satBases).forEach(function (k) { satMap.removeLayer(satBases[k]); });
+          satBases[b.dataset.base].addTo(satMap);
+          document.querySelectorAll("#satTools [data-base]").forEach(function (x) { x.classList.toggle("on", x === b); });
+        });
+      });
+      var lg = svgEl("svg", { viewBox: "0 0 " + (W + PAD * 2) + " " + (H + PAD * 2) });
+      lg.appendChild(svgEl("image", { href: gradient(), x: 0, y: 0, width: W + PAD * 2, height: H + PAD * 2 }));
+      [["Clay", xy(0, 100), 0, -10, "middle"], ["Sand", xy(100, 0), -4, 26, "start"], ["Silt", xy(0, 0), 4, 26, "end"]].forEach(function (t) {
+        lg.appendChild(svgEl("text", { x: t[1][0] + t[2], y: t[1][1] + t[3], "text-anchor": t[4], "font-size": 26, "font-weight": "800", fill: "currentColor", "font-family": "system-ui, sans-serif" }, t[0]));
+      });
+      $("satLegend").appendChild(lg);
+      $("satTools").hidden = false;
+    }
+    // you can look around the spot (about 15 km each way) but not zoom out to see the country
+    var dLat = 0.14, dLng = 0.14 / Math.max(0.2, Math.cos(spot.lat * Math.PI / 180));
+    satMap.setMaxBounds([[spot.lat - dLat, spot.lng - dLng], [spot.lat + dLat, spot.lng + dLng]]);
+    satMap.setView([spot.lat, spot.lng], 12);
+    if (satMap._mark) satMap.removeLayer(satMap._mark);
+    satMap._mark = L.circleMarker([spot.lat, spot.lng], { radius: 9, color: "#fff", weight: 3, fillColor: "#d93a3a", fillOpacity: 1 }).addTo(satMap);
+    satOverlay([spot.lat - dLat, spot.lng - dLng, spot.lat + dLat, spot.lng + dLng]);
+    setTimeout(function () { satMap.invalidateSize(); }, 0);
+  }
+  function showView(spot) {
+    if (SAT) { showSat(spot); return; }
+    var box = $("view"); box.textContent = "";
+    if (!KEY) { box.appendChild(Object.assign(document.createElement("p"), { textContent: "Street View needs the Google Maps key." })); return; }
+    var q = new URLSearchParams({ key: KEY, heading: String(spot.heading != null ? spot.heading : Math.round(Math.random() * 360)), pitch: "0", fov: "90" });
+    if (spot.panoId) q.set("pano", spot.panoId); else q.set("location", spot.lat + "," + spot.lng);
+    var f = document.createElement("iframe"); f.title = "Street View"; f.referrerPolicy = "no-referrer-when-downgrade";
+    f.src = "https://www.google.com/maps/embed/v1/streetview?" + q.toString();
+    box.appendChild(f);
+  }
+  // ---------- one screen per phase, like brobro: lobby, round, results, final ----------
+  function onState(p) {
+    if (p && p.kind !== KIND) return; // another game (a BroBro map, or the other soil game): not this page's
+    party = p;
+    if (!p) { shownKey = null; return; }
+    if (p.serverNow) clockOffset = p.serverNow - Date.now();
+    var key = p.id + ":" + p.phase + ":" + p.round;
+    if (key !== shownKey) { shownKey = key; enter(); }
+    update();
+  }
+  function enter() {
+    var ph = party.phase;
+    $("lobby").hidden = ph !== "lobby"; $("results").hidden = ph !== "results"; $("final").hidden = ph !== "final";
+    $("panel").hidden = ph !== "round";
+    $("satTools").hidden = !(SAT && ph === "round");
+    if (ph === "lobby") $("viewMsg") && ($("viewMsg").textContent = "");
+    if (ph === "round") enterRound(); else if (ph === "results") enterResults(); else if (ph === "final") enterFinal();
+  }
+  function update() {
+    var m = me(), ph = party.phase;
+    $("chipRound").hidden = $("chipScore").hidden = ph === "lobby";
+    $("chipRound").textContent = ph === "final" ? "Game over" : "Round " + party.round + " / " + party.totalRounds;
+    $("chipScore").textContent = fmt(m ? m.points : 0) + " points";
+    if (ph === "lobby") updateLobby(); else if (ph === "round") updateRound(); else if (ph === "results") updateResults(); else if (ph === "final") updateFinal();
+  }
+
+  // ----- lobby: what you're about to play, the settings (host only), who's in, Start -----
+  function updateLobby() {
+    var host = isHost(), st = party.settings, sel = $("lobTime");
+    $("lobMap").textContent = party.map.name + " · " + fmt(party.map.locationCount) + " spots";
+    $("lobRounds").textContent = party.totalRounds;
+    if (sel.options.length !== party.options.timeLimit.length) {
+      sel.textContent = "";
+      party.options.timeLimit.forEach(function (t) { var o = el("option", null, fmtTime(t)); o.value = String(t); sel.appendChild(o); });
+    }
+    sel.value = String(st.timeLimit); sel.hidden = !host;
+    $("lobTimeVal").hidden = host; $("lobTimeVal").textContent = fmtTime(st.timeLimit);
+    var solo = party.members.length === 1;
+    $("lobTitle").textContent = solo ? "Solo game" : "Party of " + party.members.length;
+    var pl = $("lobPlayers"); pl.textContent = "";
+    party.members.forEach(function (m) { pl.appendChild(el("span", null, m.username + (!solo && m.id === party.hostId ? " (host)" : ""))); });
+    var a = $("lobActs"); a.textContent = "";
+    if (!host) a.appendChild(el("span", "wait", "Waiting for " + hostName() + " to start…"));
+    a.appendChild(button("Home", "alt", goHome));
+    if (host) { var go = button("Start", "", function (b) { b.disabled = true; send("party:start").then(function () { b.disabled = false; }); }); a.appendChild(go); go.focus(); }
+  }
+  $("lobTime").addEventListener("change", function () { send("party:settings", { timeLimit: Number(this.value) }); });
+
+  // ----- round: the clue, the triangle and the pin; the guess goes to the server -----
+  function enterRound() {
+    submitted = false; guessSoil = guessPin = null;
+    tri.layer.textContent = ""; $("triRead").textContent = "Tap the triangle: sand, silt and clay";
+    $("doneSoil").hidden = $("doneMap").hidden = true;
+    if (pinMarker) { map.removeLayer(pinMarker); pinMarker = null; }
+    map.setView([20, 0], 1); tab("soil"); ready();
+    showView(party.location);
+  }
+  function updateRound() {
+    var m = me(), watching = !!(m && !m.participating), done = locked();
+    var players = party.members.filter(function (x) { return x.participating; });
+    var guessed = players.filter(function (x) { return x.guessed; }).length;
+    $("guessBox").hidden = $("guess").hidden = done;
+    $("locked").hidden = !done;
+    $("locked").textContent = watching ? "You play from the next round. Watching (" + guessed + "/" + players.length + " guessed)…"
+      : "Guess locked in. Waiting for the others (" + guessed + "/" + players.length + ")…";
+    $("endRound").hidden = !(isHost() && party.members.length > 1);
+  }
+  function submit(auto) {
+    if (locked() || !(guessSoil || guessPin)) return;
+    submitted = true; ready();
+    send("party:guess", { lat: guessPin ? guessPin.lat : null, lng: guessPin ? guessPin.lng : null, soil: guessSoil }, auto).then(function (ok) {
+      if (!ok) { submitted = false; ready(); }
+      if (party && party.phase === "round") updateRound();
+    });
+  }
+  $("guess").addEventListener("click", function () { if (guessSoil && guessPin) submit(false); });
+  $("endRound").addEventListener("click", function () { send("party:endRound"); });
+  document.addEventListener("keydown", function (e) {
+    if ((e.key === " " || e.key === "Enter") && guessSoil && guessPin && !locked() && !/^(SELECT|INPUT|BUTTON|A)$/.test(e.target.tagName)) { e.preventDefault(); submit(false); }
+  });
+  // the server's round clock; out of time, whatever you placed goes in (brobro sends a placed pin)
+  setInterval(function () {
+    var t = $("chipTimer");
+    if (!party || party.phase !== "round" || !party.roundEndsAt) { t.hidden = true; return; }
+    var left = Math.max(0, Math.ceil((party.roundEndsAt - (Date.now() + clockOffset)) / 1000));
+    t.hidden = false;
+    t.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    t.classList.toggle("low", left <= 10);
+    if (left === 0) submit(true);
+  }, 250);
+
+  // ----- results: the answer, everyone's guesses, and Next (the host moves the party on) -----
+  var resMap = null, resLayer = null;
+  function enterResults() {
+    var r = party.lastRound, loc = r.location, s = loc.soil;
+    var mine = r.guesses.find(function (g) { return g.userId === ME.id; });
+    $("resTitle").textContent = "Round " + r.round + " of " + party.totalRounds + ": " + (loc.label || "this spot");
+    $("resSub").textContent = s.texture + (s.wrb ? " · " + s.wrb : "") + (s.nearKm ? " (texture measured " + s.nearKm + " km away)" : "");
+    var rt = triangle($("resTri")), others = r.guesses.filter(function (g) { return g.userId !== ME.id; });
+    others.forEach(function (g) { if (g.soil) dot(rt.layer, g.soil, "#8a90a8", 5); });
+    $("resOthersKey").hidden = !others.length;
+    var b = dot(rt.layer, loc.truth, "var(--true)");
+    if (mine && mine.soil) {
+      var a = dot(rt.layer, mine.soil, "var(--you)");
+      rt.layer.insertBefore(svgEl("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#0b1147", "stroke-width": "2.5", "stroke-dasharray": "6 5" }), rt.layer.firstChild);
+    }
+    var soilPts = mine ? mine.soilPts : 0, placePts = mine ? mine.placePts : 0, pts = soilPts + placePts;
+    $("resSoil").textContent = fmt(soilPts);
+    $("resSoilNote").textContent = mine && mine.soil ? "soil · you said " + mine.texture + ", " + mine.soilOff.toFixed(1) + " points off" : "soil · no soil guess";
+    $("resPlace").textContent = fmt(placePts);
+    $("resPlaceNote").textContent = mine && mine.lat != null ? "location · " + fmtKm(mine.distanceKm) + " away" : "location · no pin";
+    $("resTotal").textContent = fmt(pts);
+    $("barSoil").style.width = (soilPts / MAX * 100) + "%"; $("barPlace").style.width = (placePts / MAX * 100) + "%"; $("barTotal").style.width = (pts / (2 * MAX) * 100) + "%";
+
+    if (!resMap) { resMap = L.map("resMap", { worldCopyJump: true }); L.tileLayer(TILES, { attribution: ATTR, maxZoom: 16 }).addTo(resMap); }
+    if (resLayer) resMap.removeLayer(resLayer);
+    var t = L.latLng(loc.lat, loc.lng), pts2 = [t], layers = [];
+    r.guesses.forEach(function (g) {
+      if (g.lat == null) return;
+      var at = L.latLng(g.lat, g.lng), mineG = g.userId === ME.id; pts2.push(at);
+      layers.push(L.polyline([at, t], { color: mineG ? "#0b1147" : "#8a90a8", weight: mineG ? 2.5 : 1.5, dashArray: "6 5" }));
+      layers.push(L.marker(at, { icon: pinIcon(mineG ? "#2f6fd6" : "#8a90a8"), title: g.username, zIndexOffset: mineG ? 500 : 0 }));
+    });
+    layers.push(L.marker(t, { icon: pinIcon("#2f9e44"), zIndexOffset: 1000 }));
+    resLayer = L.layerGroup(layers).addTo(resMap);
+    setTimeout(function () { resMap.invalidateSize(); if (pts2.length > 1) resMap.fitBounds(L.latLngBounds(pts2).pad(0.3), { maxZoom: 8 }); else resMap.setView(t, 5); }, 30);
+
+    var totals = {}; party.members.forEach(function (m) { totals[m.id] = m.points; });
+    $("resTableWrap").hidden = r.guesses.length < 2;
+    var rows = $("resRows"); rows.textContent = "";
+    r.guesses.forEach(function (g, n) {
+      var tr = el("tr", g.userId === ME.id ? "me" : "");
+      [[String(n + 1)], [g.username], [g.texture || "no guess"], [fmt(g.soilPts), 1], [fmtKm(g.distanceKm), 1], [fmt(g.placePts), 1], [fmtClock(g.timeMs), 1], [fmt(g.points), 1], [totals[g.userId] != null ? fmt(totals[g.userId]) : "—", 1]]
+        .forEach(function (c) { tr.appendChild(el("td", c[1] ? "num" : "", c[0])); });
+      rows.appendChild(tr);
+    });
+  }
+  function updateResults() {
+    var loc = party.lastRound.location, a = $("resActs"); a.textContent = "";
+    if (!isHost()) a.appendChild(el("span", "wait", "Waiting for " + hostName() + " to continue…"));
+    var link = el("a", null, "Open in Google Maps");
+    link.href = "https://www.google.com/maps/search/?api=1&query=" + loc.lat + "," + loc.lng; link.target = "_blank"; link.rel = "noopener";
+    a.appendChild(link);
+    if (isHost()) { var nb = button(party.isLastRound ? "See final results" : "Next round", "", function (b) { b.disabled = true; send("party:next").then(function () { b.disabled = false; }); }); a.appendChild(nb); nb.focus(); }
+  }
+
+  // ----- final: the ranking, your rounds, and Play again / Change settings (host) -----
+  function enterFinal() {
+    var ranked = party.members.slice().sort(function (a, b) { return b.points - a.points; }), top = ranked[0];
+    var n = party.history.length, max = n * 2 * MAX, head = $("finalHead"); head.textContent = "";
+    if (ranked.length > 1) { head.appendChild(el("div", "big", "🏆 " + top.username)); head.appendChild(el("p", "sub", "wins with " + fmt(top.points) + " of " + fmt(max) + " points")); }
+    else { head.appendChild(el("div", "big", fmt(top ? top.points : 0))); head.appendChild(el("p", "sub", "out of " + fmt(max) + " points")); }
+    $("finalRankWrap").hidden = ranked.length < 2;
+    var rank = $("finalRank"); rank.textContent = "";
+    ranked.forEach(function (m, k) {
+      var tr = el("tr", m.id === ME.id ? "me" : "");
+      [[String(k + 1)], [m.username], [m.roundsPlayed + "/" + n, 1], [fmtClock(m.timeMs), 1], [fmt(m.points), 1]].forEach(function (c) { tr.appendChild(el("td", c[1] ? "num" : "", c[0])); });
+      rank.appendChild(tr);
+    });
+    var rows = $("finalRows"); rows.textContent = "";
+    party.history.forEach(function (r) {
+      var g = r.guesses.find(function (x) { return x.userId === ME.id; }) || { soilPts: 0, placePts: 0, points: 0 };
+      var tr = el("tr");
+      [[String(r.round)], [r.location.label || ""], [r.location.soil.texture], [g.texture || "no guess"], [fmt(g.soilPts), 1], [fmtKm(g.distanceKm), 1], [fmt(g.placePts), 1], [fmt(g.points), 1]]
+        .forEach(function (c) { tr.appendChild(el("td", c[1] ? "num" : "", c[0])); });
+      rows.appendChild(tr);
+    });
+  }
+  function updateFinal() {
+    var a = $("finalActs"); a.textContent = "";
+    if (!isHost()) a.appendChild(el("span", "wait", "Waiting for " + hostName() + " to start another game…"));
+    a.appendChild(button("Home", "alt", goHome));
+    if (isHost()) { a.appendChild(button("Change settings", "alt", function () { send("party:toLobby"); })); var pa = button("Play again", "", function (b) { b.disabled = true; send("party:start").then(function () { b.disabled = false; }); }); a.appendChild(pa); pa.focus(); }
+  }
+  function goHome() { api.emit("party:leave").then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
+
+  // ---------- connect: back into your game if one is on, else a new party in its lobby ----------
+  // Soil games are BroBro parties, on BroBro's server: no connection, no game.
+  api = SoilParty.connect(onState);
+  function cant(text) {
+    var v = $("viewMsg"); v.textContent = text + " ";
+    var a = el("a", "", "Back to Soilguessr"); a.href = "landing.html"; v.appendChild(a);
+  }
+  api.ready.then(function () {
+    if (!api.connected()) { cant(ME.real ? "Couldn't connect to BroBro's party server." : "Soil games are BroBro parties, so they need the BroBro connection."); return; }
+    var c = api.current();
+    if (c && c.kind === KIND && c.phase !== "final") return;
+    api.emit("party:create", { mapId: "soilguessr:starter", kind: KIND }).then(function (r) {
+      if (!r.ok) cant(r.error === "not_connected" ? "Lost the connection to BroBro." : r.error || "BroBro couldn't start the game.");
+    });
+  });
+})();
+</script>
+<script src="js/toolbar.js"></script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-soil-page="soil">
+<head>
+<script src="js/route.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Soilguessr · Soil Finder</title>
+<script>try { var _t = localStorage.getItem("soilguessr-theme"); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
+<style>
+  :root { --bg: #e7dcc7; --card: #ffffff; --ink: #1b2a4e; --muted: #5d6685; --line: rgba(60,50,30,0.18); --field: #f3efe7; --red: #d93a3a; --red-fg: #ffffff; --error: #b3261e; --sand: #e0b95a; --silt: #a8916f; --clay: #c25f2e; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #1d1914; --card: #26221c; --ink: #efe8da; --muted: #b3a994; --line: rgba(240,225,200,0.16); --field: #332d25; --red: #ef6b5f; --error: #ff8a80; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #1d1914; --card: #26221c; --ink: #efe8da; --muted: #b3a994; --line: rgba(240,225,200,0.16); --field: #332d25; --red: #ef6b5f; --error: #ff8a80; color-scheme: dark; }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar img { height: 30px; width: auto; }
+  .bar a { color: var(--red); font-weight: 700; text-decoration: none; margin-left: auto; font-size: 0.9rem; }
+  main { max-width: 1180px; margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 16px; }
+  .ask { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ask input { flex: 1 1 280px; min-width: 0; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; }
+  .ask input:focus { outline: 2px solid var(--red); outline-offset: 1px; }
+  button { font: inherit; font-weight: 700; border-radius: 999px; padding: 9px 18px; cursor: pointer; border: 1px solid var(--red); }
+  .go { background: var(--red); color: var(--red-fg); }
+  .alt { background: transparent; color: var(--red); }
+  button:disabled { opacity: 0.55; cursor: default; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 18px rgba(27,42,78,0.10); }
+  .view { position: relative; aspect-ratio: 16 / 10; max-width: 100%; overflow: hidden; display: grid; place-items: center; background: var(--field); }
+  .view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .view p { margin: 0; padding: 0 24px; color: var(--muted); text-align: center; max-width: 440px; }
+  .view a { color: var(--red); font-weight: 700; }
+  .place { padding: 10px 14px; font-size: 0.85rem; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .place b { color: var(--ink); }
+  .soil { padding: 18px; display: grid; gap: 14px; }
+  .soil h2 { margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .name { display: flex; align-items: center; gap: 12px; }
+  .chip { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); flex: 0 0 auto; background: var(--field); }
+  .name strong { font-size: 1.5rem; line-height: 1.1; text-transform: capitalize; overflow-wrap: anywhere; }
+  .name span { display: block; color: var(--muted); font-size: 0.9rem; }
+  .mix { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--field); }
+  .mix i { display: block; height: 100%; }
+  .legend { display: flex; gap: 14px; font-size: 0.85rem; color: var(--muted); flex-wrap: wrap; }
+  .legend b { color: var(--ink); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 0.9rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  ol { margin: 0; padding-left: 20px; font-size: 0.9rem; }
+  .msg { margin: 0; color: var(--muted); font-size: 0.9rem; }
+  .msg.err { color: var(--error); }
+  .note { margin: 0; color: var(--muted); font-size: 0.78rem; }
+  .note a { color: inherit; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a href="https://soilguessr.com" aria-label="Soilguessr home page" style="display:flex;margin-left:0"><img src="images/soilguessr-logo.svg" alt="Soilguessr"></a>
+  <a href="landing.html">Back to Soilguessr</a>
+</header>
+<main>
+  <form class="ask" id="ask">
+    <input id="q" type="text" autocomplete="off" placeholder="Coordinates like 42.03, -93.63, or a Google Maps / GeoGuessr link" aria-label="Place">
+    <button class="go" type="submit" id="look">Find the soil</button>
+    <button class="alt" type="button" id="random">Random spot</button>
+  </form>
+  <div class="grid">
+    <section class="card">
+      <div class="view" id="view"><p>Pick a random spot, or paste where you are in GeoGuessr.</p></div>
+      <div class="place" id="place" hidden><span id="label"></span><span id="coords"></span></div>
+    </section>
+    <aside class="card soil" aria-live="polite">
+      <h2>Soil here, top 5 cm</h2>
+      <p class="msg" id="msg">Nothing looked up yet.</p>
+      <div id="out" hidden>
+        <div class="name"><div class="chip" id="chip"></div><div><strong id="texture"></strong><span id="wrb"></span></div></div>
+        <div style="height:14px"></div>
+        <div class="mix" id="mix"><i id="m-sand" style="background:var(--sand)"></i><i id="m-silt" style="background:var(--silt)"></i><i id="m-clay" style="background:var(--clay)"></i></div>
+        <div style="height:8px"></div>
+        <div class="legend"><span><i class="dot" style="background:var(--sand)"></i>Sand <b id="v-sand"></b></span><span><i class="dot" style="background:var(--silt)"></i>Silt <b id="v-silt"></b></span><span><i class="dot" style="background:var(--clay)"></i>Clay <b id="v-clay"></b></span></div>
+        <div style="height:14px"></div>
+        <dl>
+          <dt>Gravel and stones</dt><dd id="v-gravel"></dd>
+          <dt>Organic carbon</dt><dd id="v-soc"></dd>
+          <dt>pH</dt><dd id="v-ph"></dd>
+        </dl>
+        <div style="height:14px"></div>
+        <h2>Most likely soil groups</h2>
+        <div style="height:6px"></div>
+        <ol id="top"></ol>
+      </div>
+      <p class="note">From <a href="https://soilgrids.org" target="_blank" rel="noopener">ISRIC SoilGrids</a>, a 250 m world soil map. Live lookups take about 10 seconds.</p>
+    </aside>
+  </div>
+</main>
+<script src="js/config.js"></script>
+<script src="js/soil.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = (window.SOILGUESSR_CONFIG || {}).googleMapsKey || "";
+  // the login background's colour for each texture
+  var COLOURS = { "clay": "#d9714b", "clay loam": "#c25f2e", "silty clay": "#f29a74", "silty clay loam": "#8e7b6d",
+    "sandy clay": "#f7d782", "sandy clay loam": "#c9b798", "loam": "#b58b62", "sandy loam": "#dcb55a",
+    "silt loam": "#dcc39a", "silt": "#cdb68a", "loamy sand": "#f8d25a", "sand": "#f6e2a6" };
+  var spots = null, current = null, busy = null;
+
+  function fmt(v, unit, digits) { return v == null ? "–" : (Math.round(v * Math.pow(10, digits || 0)) / Math.pow(10, digits || 0)) + unit; }
+
+  // Street View the way brobro shows it: Google's free embed, by panorama id when the spot has one
+  function showView(spot) {
+    var box = $("view");
+    box.textContent = "";
+    var gmaps = "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + spot.lat + "," + spot.lng;
+    if (!KEY) {
+      var p = document.createElement("p");
+      p.append("Street View needs a Google Maps key in js/config.js. ");
+      var a = document.createElement("a"); a.href = gmaps; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Open this spot in Google Maps";
+      p.append(a);
+      box.append(p);
+      return;
+    }
+    var q = new URLSearchParams({ key: KEY, heading: String(Number.isFinite(spot.heading) ? spot.heading : Math.round(Math.random() * 360)), pitch: String(spot.pitch || 0), fov: "90" });
+    if (spot.panoId) q.set("pano", spot.panoId); else q.set("location", spot.lat + "," + spot.lng);
+    var f = document.createElement("iframe");
+    f.title = "Street View";
+    f.referrerPolicy = "no-referrer-when-downgrade";
+    f.src = "https://www.google.com/maps/embed/v1/streetview?" + q.toString();
+    box.append(f);
+  }
+
+  function showSoil(r) {
+    $("msg").hidden = !!(r && r.texture);
+    $("out").hidden = !(r && r.texture);
+    if (!r || !r.texture) { $("msg").className = "msg"; $("msg").textContent = Soil.summary(r); return; }
+    $("texture").textContent = r.texture;
+    $("wrb").textContent = (r.wrb ? r.wrb + " (World Reference Base)" : "Soil group unknown")
+      + (r.nearKm ? " · texture from " + r.nearKm + " km away" : "");
+    $("chip").style.background = COLOURS[r.texture] || "";
+    var t = (r.sand || 0) + (r.silt || 0) + (r.clay || 0) || 1;
+    [["sand", r.sand], ["silt", r.silt], ["clay", r.clay]].forEach(function (x) {
+      $("m-" + x[0]).style.width = (100 * (x[1] || 0) / t) + "%";
+      $("v-" + x[0]).textContent = fmt(x[1], "%");
+    });
+    $("v-gravel").textContent = fmt(r.gravel, "% by volume");
+    $("v-soc").textContent = fmt(r.organicCarbon, " g/kg");
+    $("v-ph").textContent = fmt(r.ph, "", 1);
+    var top = $("top"); top.textContent = "";
+    (r.wrbTop || []).forEach(function (w) { var li = document.createElement("li"); li.textContent = w[0] + " · " + w[1] + "%"; top.append(li); });
+    if (!top.children.length) { var li = document.createElement("li"); li.textContent = "Not known here"; top.append(li); }
+  }
+
+  async function go(spot) {
+    current = spot;
+    if (busy) busy.abort();
+    var ctl = busy = new AbortController();
+    $("place").hidden = false;
+    $("label").textContent = spot.label || "Your spot";
+    $("coords").textContent = spot.lat.toFixed(4) + ", " + spot.lng.toFixed(4);
+    showView(spot);
+    $("out").hidden = true; $("msg").hidden = false; $("msg").className = "msg";
+    $("msg").textContent = spot.soil ? "" : "Asking SoilGrids… this takes about 10 seconds.";
+    $("look").disabled = true;
+    try {
+      var r = await Soil.forSpot(spot, { signal: ctl.signal, onProgress: function (t) { if (current === spot) $("msg").textContent = t; } });
+      if (current === spot) showSoil(r);
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      $("msg").className = "msg err";
+      $("msg").textContent = e.message === "rate_limited" ? "SoilGrids is busy. Wait a minute and try again." : "Couldn't reach SoilGrids. Try again in a moment.";
+    } finally { if (busy === ctl) { busy = null; $("look").disabled = false; } }
+  }
+
+  $("ask").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var p = Soil.parsePlace($("q").value);
+    if (!p) { $("msg").hidden = false; $("out").hidden = true; $("msg").className = "msg err"; $("msg").textContent = "Paste coordinates like 42.03, -93.63, or a link with @lat,lng in it."; return; }
+    if (p.panoId) { $("msg").hidden = false; $("out").hidden = true; $("msg").className = "msg err"; $("msg").textContent = "That link only has a Street View id, no coordinates. In Google Maps, copy the link from the address bar (it has @lat,lng)."; return; }
+    go({ lat: p.lat, lng: p.lng });
+  });
+
+  $("random").addEventListener("click", async function () {
+    try {
+      if (!spots) spots = (await (await fetch("maps/starter.json")).json()).spots;
+      var pick = spots[Math.floor(Math.random() * spots.length)];
+      if (spots.length > 1) while (pick === current) pick = spots[Math.floor(Math.random() * spots.length)];
+      go(pick);
+    } catch (e) { $("msg").className = "msg err"; $("msg").textContent = "Couldn't load the map's spots."; }
+  });
+
+  // soil.html?q=… or ?random=1 (the main page's search bar and game cards send people here)
+  var routeArgs = window.SoilRoute ? SoilRoute.args() : new URLSearchParams("");
+  var here = new URLSearchParams(location.search);
+  var start = routeArgs.get("q") || here.get("q");
+  if (start) { $("q").value = start; $("ask").requestSubmit(); }
+  else if (routeArgs.get("random") || here.get("random")) $("random").click();
+})();
+</script>
+<script src="js/brobro.js"></script>
+<script src="js/toolbar.js"></script>
+</body>
+</html>

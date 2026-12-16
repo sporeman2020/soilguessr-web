@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en" data-soil-page="voicememo" data-soil-ingame>
+<head>
+<script src="js/route.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Soilguessr · Streetview Voice Memos</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --ink: #1b2a4e; --muted: #5d6685; --card: #ffffff; --line: rgba(27,42,78,0.16); --field: #f3efe7; --red: #d93a3a; --navy: #0b1147; --gold: #f4ad34; --you: #2f6fd6; --true: #2f9e44; color-scheme: light; }
+  :root[data-theme="dark"] { --ink: #eef1f8; --muted: #a9b0c6; --card: #1d2236; --line: rgba(255,255,255,0.14); --field: #2a3046; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #eef1f8; --muted: #a9b0c6; --card: #1d2236; --line: rgba(255,255,255,0.14); --field: #2a3046; color-scheme: dark; } }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #000; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  .view { position: fixed; inset: 0; background: #0b0f1d; display: grid; place-items: center; }
+  .view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .view p { color: #c9cff0; text-align: center; max-width: 420px; padding: 0 20px; }
+  .view a { color: var(--gold); }
+  .chips { position: fixed; top: max(10px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); }
+  .chip { padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.92); color: #0b1147; font: 700 13px system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,0.25); white-space: nowrap; }
+  .chip.timer { background: #fff3d6; font-variant-numeric: tabular-nums; }
+  .chip.timer.low { background: var(--red); color: #fff; }
+  .toast { position: fixed; top: calc(max(10px, env(safe-area-inset-top, 0px)) + 44px); left: 50%; transform: translateX(-50%); z-index: 60; padding: 8px 16px; border-radius: 10px; background: var(--navy); color: #fff; font: 700 14px system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,0.4); max-width: calc(100vw - 24px); text-align: center; }
+  /* the speaker's tools, top left over Street View */
+  .speak-tools { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); top: 56px; z-index: 20; display: grid; gap: 8px; width: min(340px, calc(100vw - 24px)); }
+  .speak-tools .box { background: var(--card); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); padding: 12px 14px; }
+  .speak-tools h3 { margin: 0 0 4px; font-size: 15px; }
+  .speak-tools p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+  .live { max-height: 30vh; overflow: auto; font-size: 14px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--field); }
+  .live .interim { color: var(--muted); }
+  /* the listener: the memo card, and the guess panel bottom right like brobro's map */
+  .memo-card { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); top: 56px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; width: min(380px, calc(100vw - 24px)); background: var(--card); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); padding: 14px; overflow: auto; }
+  .panel { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; width: min(560px, calc(100vw - 24px)); display: grid; gap: 8px; }
+  .panel .box { background: var(--card); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); overflow: hidden; }
+  .pane { height: min(440px, 52vh); position: relative; }
+  #map { position: absolute; inset: 0; }
+  .guess { padding: 12px; border: 0; border-radius: 12px; background: var(--red); color: #fff; font: 800 16px system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.3); }
+  .guess:disabled { background: #6b2a2a; color: rgba(255,255,255,0.6); cursor: default; }
+  .locked { background: var(--card); color: var(--ink); border-radius: 12px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); font-weight: 700; text-align: center; }
+  /* cards over the view: lobby, waiting, results, final */
+  .results { position: fixed; inset: 0; z-index: 30; background: rgba(5,8,30,0.78); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+  .card { width: min(880px, 100%); background: var(--card); color: var(--ink); border-radius: 16px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+  .card.narrow { width: min(520px, 100%); }
+  .card h2 { margin: 0 0 4px; }
+  .card .sub { margin: 0 0 14px; color: var(--muted); }
+  .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .res-grid { grid-template-columns: 1fr; } .memo-card { bottom: auto; max-height: 34vh; } .pane { height: 40vh; } }
+  #resMap { height: 320px; border-radius: 10px; }
+  .score-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; }
+  .score { flex: 1; min-width: 140px; padding: 10px 12px; border-radius: 10px; background: var(--field); }
+  .score b { display: block; font-size: 1.4rem; }
+  .score span { color: var(--muted); font-size: 0.85rem; }
+  .bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f4ad34, #f2690d, #f03375); }
+  .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+  .acts button, button.red { padding: 10px 18px; border-radius: 10px; border: 0; background: var(--red); color: #fff; font: 800 15px system-ui, sans-serif; cursor: pointer; }
+  .acts .alt, button.alt { background: var(--field); color: var(--ink); }
+  .acts a { padding: 10px 18px; border-radius: 10px; background: var(--field); color: var(--ink); font: 800 15px system-ui, sans-serif; text-decoration: none; }
+  .acts .wait { color: var(--muted); margin-right: auto; }
+  .acts button:disabled, button:disabled { opacity: 0.6; cursor: default; }
+  button.small { padding: 5px 10px; font-size: 13px; border-radius: 8px; border: 0; background: var(--field); color: var(--ink); font-weight: 700; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid var(--line); }
+  td.num, th.num { text-align: right; }
+  tr.me td { font-weight: 800; }
+  .tbl { overflow-x: auto; margin-top: 14px; }
+  .legend { display: flex; gap: 14px; font-size: 0.85rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+  .lobby .rows { display: grid; gap: 8px; margin: 4px 0; }
+  .lobby .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--field); }
+  .lobby .row > :first-child { color: var(--muted); font-weight: 600; }
+  .lobby select, .lobby input[type=text] { font: 700 14px system-ui, sans-serif; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .who-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .who-list span { padding: 3px 10px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: 13px; }
+  .names { display: grid; gap: 6px; width: 100%; }
+  .names .nrow { display: flex; gap: 6px; }
+  .names input { flex: 1; }
+  .big { font-size: 2rem; font-weight: 800; }
+  .note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  /* memo player */
+  .memo .ctl { display: flex; align-items: center; gap: 8px; }
+  .memo .ctl .pp { width: 42px; height: 42px; border-radius: 50%; padding: 0; font-size: 15px; flex: none; border: 0; background: var(--red); color: #fff; cursor: pointer; }
+  .memo input[type=range] { flex: 1; accent-color: var(--red); min-width: 0; }
+  .memo .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 84px; text-align: right; }
+  .memo .tr { margin-top: 10px; display: grid; gap: 4px; }
+  .memo .tr p { margin: 0; padding: 5px 8px; border-radius: 7px; cursor: pointer; color: var(--muted); }
+  .memo .tr p:hover { background: var(--field); }
+  .memo .tr p.now { background: var(--field); color: var(--ink); box-shadow: inset 3px 0 0 var(--red); }
+  .memo .tr p b { color: var(--red); font-size: 11px; margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .memo .none { color: var(--muted); font-style: italic; margin: 0; }
+  details.hop { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--field); }
+  details.hop summary { cursor: pointer; font-weight: 700; }
+  textarea { width: 100%; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="view" id="view"><p id="viewMsg">Setting up the game&hellip;</p></div>
+<div class="chips" id="chips"><span class="chip" id="chipKind">Streetview Voice Memos</span><span class="chip" id="chipRound" hidden></span><span class="chip" id="chipScore" hidden>0 points</span><span class="chip timer" id="chipTimer" hidden></span></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<!-- the speaker: record one take about the place in Street View -->
+<div class="speak-tools" id="speakTools" hidden>
+  <div class="box">
+    <h3 id="stTitle">Describe this place</h3>
+    <p id="stNote"></p>
+    <div class="acts" style="justify-content:flex-start;margin-top:8px">
+      <button type="button" id="rec">Start recording</button>
+      <button type="button" id="recstop" class="alt" hidden>Stop</button>
+      <button type="button" id="swap" class="alt small" hidden>No Street View here? Try another place</button>
+    </div>
+    <p id="stErr" class="note" style="color:var(--red)" hidden></p>
+    <div class="live" id="live" hidden></div>
+  </div>
+</div>
+
+<!-- the listener: the memo, and a world map to pin on -->
+<div class="memo-card" id="memoCard" hidden></div>
+<div class="panel" id="panel" hidden>
+  <div class="box"><div class="pane"><div id="map"></div></div></div>
+  <button type="button" class="guess" id="guess" disabled>Place your pin</button>
+  <div class="locked" id="locked" role="status" hidden></div>
+</div>
+
+<div class="results" id="lobby" hidden>
+  <div class="card narrow lobby">
+    <h2>Streetview Voice Memos</h2>
+    <p class="sub" id="lobDesc">Streetview Telephone with your voice. One player describes a place in a single take. The next player pins where they think it is, then sees Street View at their own pin and describes that. It passes on until everyone has gone, and the last pin is judged against the place you started from.</p>
+    <div class="rows">
+      <div class="row"><span>Map</span><b id="lobMap"></b></div>
+      <div class="row"><label for="lobSpeak">Speaking time</label><select id="lobSpeak"></select><b id="lobSpeakVal" hidden></b></div>
+      <div class="row"><label for="lobSearch">Time to search</label><select id="lobSearch"></select><b id="lobSearchVal" hidden></b></div>
+      <div class="row"><label for="lobChains">Chains</label><select id="lobChains"></select><b id="lobChainsVal" hidden></b></div>
+      <div class="row"><span id="lobTitle">Players</span><span class="who-list" id="lobPlayers"></span></div>
+      <div class="row" id="lobNamesRow" hidden><div class="names" id="lobNames"></div></div>
+    </div>
+    <p class="note" id="lobNote"></p>
+    <div class="acts" id="lobActs"></div>
+  </div>
+</div>
+
+<div class="results" id="waiting" hidden>
+  <div class="card narrow"><h2 id="waitTitle"></h2><p class="sub" id="waitSub"></p><div class="acts" id="waitActs"></div></div>
+</div>
+
+<div class="results" id="pass" hidden>
+  <div class="card narrow" style="text-align:center"><p class="sub" id="passKicker"></p><div class="big" id="passName"></div><p class="sub" id="passNote"></p><div class="acts" style="justify-content:center"><button type="button" id="passGo">Go</button></div></div>
+</div>
+
+<div class="results" id="results" hidden>
+  <div class="card">
+    <h2 id="resTitle"></h2>
+    <p class="sub" id="resSub"></p>
+    <div class="res-grid">
+      <div><div id="resMap"></div><div class="legend"><span><i style="background:var(--true)"></i>Where it began</span><span><i style="background:var(--you)"></i>Each pin, in order</span></div></div>
+      <div>
+        <div class="score-row" style="margin-top:0">
+          <div class="score"><b id="resKm">0</b><span>final pin from where it began</span></div>
+          <div class="score"><b id="resPts">0</b><span>points for the chain, of 5,000</span><div class="bar"><i id="barPts"></i></div></div>
+        </div>
+        <div class="tbl"><table><thead><tr><th>#</th><th>Described by</th><th>Pinned by</th><th class="num">Off by</th></tr></thead><tbody id="resRows"></tbody></table></div>
+        <div id="resMemos"></div>
+      </div>
+    </div>
+    <div class="acts" id="resActs"></div>
+  </div>
+</div>
+
+<div class="results" id="final" hidden>
+  <div class="card narrow">
+    <h2>Game over</h2>
+    <div class="tbl"><table><thead><tr><th>#</th><th>Player</th><th class="num">Points</th></tr></thead><tbody id="finalRank"></tbody></table></div>
+    <div class="acts" id="finalActs"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/soil.js"></script>
+<script src="js/brobro.js"></script>
+<script src="js/soil-party.js"></script>
+<script>
+(function () {
+  "use strict";
+  var KIND = "soil-voicememo", KIND_NAME = "Streetview Voice Memos";
+  var KEY = (window.SOILGUESSR_CONFIG || {}).googleMapsKey || "";
+  var BROBRO = "https://brobro.druvce.pro";
+  var $ = function (id) { return document.getElementById(id); };
+  var user = window.BroBro && BroBro.cachedUser();
+  var ME = user ? { id: user.id, username: user.username, real: true } : { id: "p1", username: "Player 1", real: false };
+  var SPEAK = [15, 30, 45, 60, 90, 120, 180], SEARCH = [15, 30, 45, 60, 90, 120, 180, 300];
+  var FALLBACK = [
+    { label: "Iowa corn belt, USA", lat: 42.0308, lng: -93.6319 }, { label: "Merzouga, Morocco", lat: 31.0802, lng: -4.0133 },
+    { label: "Flevoland polder, Netherlands", lat: 52.5, lng: 5.6 }, { label: "Near Vik, Iceland", lat: 63.42, lng: -19.0 },
+    { label: "Nakuru, Kenya", lat: -0.3, lng: 36.07 }, { label: "Outside Kalgoorlie, Australia", lat: -30.75, lng: 121.46 },
+    { label: "Poltava farmland, Ukraine", lat: 49.6, lng: 34.5 }, { label: "BR-174 north of Manaus, Brazil", lat: -2.4, lng: -60.0 }
+  ];
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  var mode = null;            // "party" (BroBro hosts it) or "local" (one device, same rules)
+  var party = null, clockOffset = 0, shownKey = null, api = null, server = null, localSettings = { speakTime: 60, searchTime: 60, chains: 1 };
+  var memoUrls = [], rec = null, map = null, pin = null, submitted = false;
+
+  var fmt = function (n) { return Math.round(n || 0).toLocaleString(); };
+  var fmtKm = function (d) { return d == null ? "no pin" : d < 1 ? Math.round(d * 1000) + " m" : fmt(d) + " km"; };
+  var fmtTime = function (t) { return t < 60 ? t + " seconds" : t % 60 ? Math.floor(t / 60) + " min " + (t % 60) + " s" : t / 60 + (t === 60 ? " minute" : " minutes"); };
+  var clock = function (sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function button(text, cls, fn) { var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", function () { fn(b); }); return b; }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function say(text) { var t = $("toast"); t.textContent = text; t.hidden = false; clearTimeout(say.t); say.t = setTimeout(function () { t.hidden = true; }, 4000); }
+  function km(a, b) {
+    var R = 6371, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+    var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var nameOf = function (id) { var m = party && party.members.find(function (x) { return x.id === id; }); return m ? m.username : "someone"; };
+  var me = function () { return party && party.members.find(function (m) { return m.id === ME.id; }); };
+  var isHost = function () { return !!party && party.hostId === ME.id; };
+  function send(event, data, quiet) { return api.emit(event, data || {}).then(function (r) { if (!r.ok && !quiet) say(r.error || "That didn't work."); return r; }); }
+
+  // =====================================================================================================
+  // The rules. BroBro's server runs them for a party. The same rules run here, in the browser, for a game on
+  // one device, so the page below only ever draws a `party` and sends events (see docs/brobro-requests.md, item 14).
+  // =====================================================================================================
+  function Server(members, pool, settings) {
+    var N = members.length;
+    var S = {
+      id: "local", kind: KIND, phase: "lobby", hostId: members[0].id,
+      members: members.map(function (m) { return { id: m.id, username: m.username, points: 0 }; }),
+      settings: { speakTime: settings.speakTime, searchTime: settings.searchTime, chains: Math.min(settings.chains, N) },
+      options: { speakTime: SPEAK, searchTime: SEARCH, chains: members.map(function (m, i) { return i + 1; }) },
+      map: { name: "Soils of the world", locationCount: pool.length },
+      chain: 0, totalChains: 0, hop: 0, hops: N - 1, order: [], speakerId: null, listenerId: null, phaseEndsAt: null, recording: false,
+      memo: null, location: null, lastChain: null, serverNow: Date.now()
+    };
+    var P = { origins: [], spare: [], origin: null, hopData: [], pending: null };   // what only the server knows
+    var emitChange = function () { };
+    function now() { return Date.now(); }
+    function beginChain(i) {
+      S.chain = i + 1; var rot = []; for (var k = 0; k < N; k++) rot.push(S.members[(i + k) % N].id);
+      S.order = rot; S.hop = 1; P.origin = P.origins[i]; P.hopData = [];
+      toSpeak({ lat: P.origin.lat, lng: P.origin.lng, kind: "origin", label: P.origin.label });
+    }
+    function toSpeak(loc) {
+      S.phase = "speak"; S.speakerId = S.order[S.hop - 1]; S.listenerId = null; S.recording = false; S.memo = null; S.phaseEndsAt = null; P.pending = loc; S.location = loc;
+    }
+    var H = {
+      "party:settings": function (u, d) {
+        if (u !== S.hostId || S.phase !== "lobby") return "Only the host can change that in the lobby.";
+        ["speakTime", "searchTime", "chains"].forEach(function (k) { if (d[k] != null) S.settings[k] = Number(d[k]); });
+      },
+      "party:start": function (u) {
+        if (u !== S.hostId || S.phase !== "lobby") return "Only the host can start.";
+        if (N < 2) return "Voice Memos needs at least 2 players.";
+        S.totalChains = S.settings.chains;
+        var picks = shuffle(pool.slice()); P.origins = picks.slice(0, S.totalChains); P.spare = picks.slice(S.totalChains);
+        S.members.forEach(function (m) { m.points = 0; }); S.lastChain = null;
+        beginChain(0);
+      },
+      "party:swapSpot": function (u) {
+        if (u !== S.speakerId || S.phase !== "speak" || S.recording || S.hop !== 1) return "You can only swap the starting place, before you record.";
+        if (!P.spare.length) return "No other places left.";
+        P.origin = P.spare.shift(); P.origins[S.chain - 1] = P.origin;
+        S.location = P.pending = { lat: P.origin.lat, lng: P.origin.lng, kind: "origin", label: P.origin.label };
+      },
+      "party:record": function (u) {
+        if (u !== S.speakerId || S.phase !== "speak" || S.recording) return "Not now.";
+        S.recording = true; S.phaseEndsAt = now() + S.settings.speakTime * 1000;
+      },
+      "party:memo": function (u, d) {
+        if (u !== S.speakerId || S.phase !== "speak" || !S.recording || !d.memo) return "Not now.";
+        P.hopData.push({ speakerId: u, target: { lat: P.pending.lat, lng: P.pending.lng }, memo: d.memo, guess: null, km: null, listenerId: S.order[S.hop] });
+        S.phase = "listen"; S.listenerId = S.order[S.hop]; S.memo = d.memo; S.location = null; S.recording = false; S.phaseEndsAt = now() + S.settings.searchTime * 1000;
+      },
+      "party:guess": function (u, d) {
+        if (u !== S.listenerId || S.phase !== "listen") return "Not now.";
+        var hd = P.hopData[S.hop - 1], g = (d.lat != null && d.lng != null) ? { lat: Number(d.lat), lng: Number(d.lng) } : null;
+        hd.guess = g; hd.km = g ? km(g, hd.target) : null;
+        if (S.hop < S.hops) {
+          S.hop++;
+          // no pin before the time ran out: the message got lost, so the next player is given a random place
+          var loc;
+          if (g) loc = { lat: g.lat, lng: g.lng, kind: "guess" };
+          else { var r = pool[Math.floor(Math.random() * pool.length)]; loc = { lat: r.lat, lng: r.lng, kind: "lost", label: r.label }; }
+          toSpeak(loc);
+        } else finishChain();
+      },
+      "party:next": function (u) {
+        if (u !== S.hostId || S.phase !== "results") return "Only the host moves the party on.";
+        if (S.chain < S.totalChains) beginChain(S.chain); else { S.phase = "final"; S.lastChain = null; S.location = null; }
+      },
+      "party:toLobby": function (u) { if (u !== S.hostId) return "Only the host."; S.phase = "lobby"; S.chain = 0; S.lastChain = null; S.location = null; S.memo = null; },
+      "party:leave": function () { }
+    };
+    function finishChain() {
+      var final = P.hopData[P.hopData.length - 1].guess, d = final ? km(final, { lat: P.origin.lat, lng: P.origin.lng }) : null;
+      var pts = d == null ? 0 : Math.round(5000 * Math.exp(-d / 1500));
+      S.order.forEach(function (id) { var m = S.members.find(function (x) { return x.id === id; }); if (m) m.points += pts; });
+      S.lastChain = { chain: S.chain, order: S.order.slice(), origin: { lat: P.origin.lat, lng: P.origin.lng, label: P.origin.label }, finalKm: d, points: pts,
+        hops: P.hopData.map(function (h) { return { speakerId: h.speakerId, listenerId: h.listenerId, target: h.target, guess: h.guess, km: h.km, memo: h.memo }; }) };
+      S.phase = "results"; S.speakerId = null; S.listenerId = null; S.memo = null; S.location = null; S.phaseEndsAt = null;
+    }
+    return {
+      state: S,
+      onChange: function (fn) { emitChange = fn; },
+      // what one player is allowed to see: the place only for the speaker, the memo only for the listener
+      view: function (uid) {
+        var v = JSON.parse(JSON.stringify(S)); v.serverNow = now();
+        if (!(uid === S.speakerId && S.phase === "speak")) v.location = null;
+        if (!(uid === S.listenerId && S.phase === "listen")) v.memo = null;
+        return v;
+      },
+      emit: function (uid, event, data) {
+        var f = H[event]; if (!f) return { ok: false, error: "Unknown event." };
+        var err = f(uid, data || {}); if (err) return { ok: false, error: err };
+        emitChange(); return { ok: true };
+      }
+    };
+  }
+
+  // =====================================================================================================
+  // Who the party is, and how events get there
+  // =====================================================================================================
+  function startParty() {
+    if (!window.SoilParty || !window.SoilToolbar) { toLocal("BroBro's party connection isn't available here."); return; }
+    api = SoilParty.connect(onPartyState);
+    api.ready.then(function () {
+      if (!api.connected()) { toLocal(ME.real ? "Couldn't connect to BroBro's party server." : "Parties need the BroBro connection."); return; }
+      var c = api.current();
+      if (c && c.kind === KIND && c.phase !== "final") { mode = "party"; return; }
+      api.emit("party:create", { mapId: "soilguessr:starter", kind: KIND }).then(function (r) {
+        if (r.ok) { mode = "party"; return; }
+        toLocal(r.error === "not_connected" ? "Lost the connection to BroBro." : "BroBro doesn't host Voice Memos yet (" + (r.error || "no answer") + ").");
+      });
+    });
+  }
+  function onPartyState(p) { if (mode === "local") return; if (p && p.kind !== KIND) return; if (p) mode = "party"; onState(p); }
+  function toLocal(why) {
+    mode = "local"; say(why + " Playing on one device instead.");
+    api = { emit: function (event, data) { return Promise.resolve(localEmit(event, data)); } };
+    localLobby();
+  }
+  var pool = null;
+  function loadPool() {
+    if (pool) return Promise.resolve(pool);
+    return fetch("maps/starter.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (j) { pool = (j.spots || []).filter(function (s) { return typeof s.lat === "number"; }); if (pool.length < 6) pool = FALLBACK; return pool; }).catch(function () { pool = FALLBACK; return pool; });
+  }
+
+  // ---- the one-device game: a lobby with names, then the Server above, with the device passed to whoever has to act ----
+  var localNames = ["Player 1", "Player 2", "Player 3"];
+  function localLobby() {
+    server = null; shownKey = null; ME = { id: "p1", username: localNames[0], real: false };
+    var fake = { id: "local", kind: KIND, phase: "lobby", hostId: "p1", members: localNames.map(function (n, i) { return { id: "p" + (i + 1), username: n, points: 0 }; }),
+      settings: localSettings, options: { speakTime: SPEAK, searchTime: SEARCH, chains: localNames.map(function (n, i) { return i + 1; }) }, map: { name: "Soils of the world", locationCount: 20 }, local: true };
+    hideAll(); $("view").hidden = false; $("viewMsg").textContent = ""; $("view").querySelectorAll("iframe").forEach(function (f) { f.remove(); });
+    party = fake; $("chipRound").hidden = $("chipScore").hidden = $("chipTimer").hidden = true; renderLobby();
+  }
+  function localEmit(event, data) {
+    if (!server) {
+      if (event === "party:settings") { Object.keys(data).forEach(function (k) { localSettings[k] = Number(data[k]); }); return { ok: true }; }
+      if (event === "party:leave") return { ok: true };
+      return { ok: false, error: "Not now." };
+    }
+    return server.emit(ME.id, event, data);
+  }
+  function startLocal() {
+    var names = [].map.call($("lobNames").querySelectorAll("input"), function (i, k) { return (i.value || "").trim() || "Player " + (k + 1); });
+    var seen = {}; for (var i = 0; i < names.length; i++) { if (seen[names[i].toLowerCase()]) { say("Each player needs a different name."); return; } seen[names[i].toLowerCase()] = 1; }
+    localNames = names;
+    loadPool().then(function (p) {
+      server = Server(names.map(function (n, k) { return { id: "p" + (k + 1), username: n }; }), p, localSettings);
+      server.onChange(pushLocal);
+      var r = server.emit("p1", "party:start"); if (!r.ok) say(r.error);
+    });
+  }
+  // after every change: the device goes to whoever has to act next, with a pass screen so the others don't see their screen
+  function pushLocal() {
+    var S = server.state, actor = S.phase === "speak" ? S.speakerId : S.phase === "listen" ? S.listenerId : S.hostId;
+    var key = [S.id, S.phase, S.chain, S.hop, actor].join(":");
+    if (key === localKey) { ME = { id: actor, username: nameFromServer(actor), real: false }; onState(server.view(actor)); return; }
+    localKey = key;
+    if (S.phase === "results" || S.phase === "final") { ME = { id: actor, username: nameFromServer(actor), real: false }; onState(server.view(actor)); return; }
+    var kicker = S.phase === "speak" ? "Pass the device to the speaker" : "Pass the device to the next listener";
+    var note = S.phase === "speak" ? (S.hop === 1 ? "You will see a place in Street View. Nobody else should look." : "You will see Street View at the place pinned before you. Nobody else should look.") : "You will hear a voice memo and have " + fmtTime(S.settings.searchTime) + " to pin where it is.";
+    hideAll(); $("view").hidden = false; $("view").querySelectorAll("iframe").forEach(function (f) { f.remove(); });
+    $("passKicker").textContent = kicker; $("passName").textContent = nameFromServer(actor); $("passNote").textContent = note; $("passGo").textContent = "I am " + nameFromServer(actor) + ": go";
+    $("pass").hidden = false;
+    $("passGo").onclick = function () { $("pass").hidden = true; ME = { id: actor, username: nameFromServer(actor), real: false }; shownKey = null; onState(server.view(actor)); };
+  }
+  var localKey = null;
+  function nameFromServer(id) { var m = server.state.members.find(function (x) { return x.id === id; }); return m ? m.username : id; }
+  function hideAll() { ["lobby", "waiting", "pass", "results", "final"].forEach(function (i) { $(i).hidden = true; }); $("speakTools").hidden = $("memoCard").hidden = $("panel").hidden = true; }
+
+  // =====================================================================================================
+  // Drawing the party, one screen per phase like brobro: lobby, speak, listen, results, final
+  // =====================================================================================================
+  function onState(p) {
+    party = p;
+    if (!p) { shownKey = null; return; }
+    if (p.serverNow) clockOffset = p.serverNow - Date.now();
+    var key = [p.id, p.phase, p.chain, p.hop, ME.id].join(":");
+    if (key !== shownKey) { shownKey = key; enter(); }
+    update();
+  }
+  function enter() {
+    hideAll();
+    var ph = party.phase;
+    if (ph === "lobby") { $("view").hidden = false; $("viewMsg").textContent = ""; $("view").querySelectorAll("iframe").forEach(function (f) { f.remove(); }); }
+    $("lobby").hidden = ph !== "lobby"; $("results").hidden = ph !== "results"; $("final").hidden = ph !== "final";
+    if (ph === "speak") enterSpeak(); else if (ph === "listen") enterListen(); else if (ph === "results") enterResults(); else if (ph === "final") enterFinal();
+  }
+  function update() {
+    var m = me(), ph = party.phase;
+    $("chipRound").hidden = $("chipScore").hidden = ph === "lobby";
+    $("chipRound").textContent = ph === "final" ? "Game over" : "Chain " + party.chain + " / " + party.totalChains + (ph === "speak" || ph === "listen" ? " · pass " + party.hop + " / " + party.hops : "");
+    $("chipScore").textContent = fmt(m ? m.points : 0) + " points";
+    if (ph === "lobby") renderLobby(); else if (ph === "speak") updateSpeak(); else if (ph === "listen") updateListen();
+  }
+
+  // ----- lobby: what you're about to play, the settings (host only), who's in, Start -----
+  function renderLobby() {
+    var host = isHost(), st = party.settings, local = !!party.local;
+    $("lobby").hidden = false;
+    $("lobMap").textContent = party.map.name + " · " + fmt(party.map.locationCount) + " spots";
+    function fill(sel, vals, cur, f) { if (sel.options.length !== vals.length) { sel.textContent = ""; vals.forEach(function (t) { var o = el("option", null, f(t)); o.value = String(t); sel.appendChild(o); }); } sel.value = String(cur); sel.hidden = !host; }
+    fill($("lobSpeak"), party.options.speakTime, st.speakTime, fmtTime); fill($("lobSearch"), party.options.searchTime, st.searchTime, fmtTime);
+    fill($("lobChains"), party.options.chains, st.chains, function (n) { return n === 1 ? "1 chain" : n + " chains"; });
+    $("lobSpeakVal").hidden = host; $("lobSpeakVal").textContent = fmtTime(st.speakTime);
+    $("lobSearchVal").hidden = host; $("lobSearchVal").textContent = fmtTime(st.searchTime);
+    $("lobChainsVal").hidden = host; $("lobChainsVal").textContent = st.chains === 1 ? "1 chain" : st.chains + " chains";
+    $("lobTitle").textContent = local ? "Players" : "Party of " + party.members.length;
+    var pl = $("lobPlayers"); pl.textContent = ""; pl.hidden = local;
+    party.members.forEach(function (m) { pl.appendChild(el("span", null, m.username + (m.id === party.hostId && party.members.length > 1 ? " (host)" : ""))); });
+    $("lobNamesRow").hidden = !local;
+    if (local && $("lobNames").children.length !== localNames.length) buildNames();
+    $("lobNote").textContent = local ? "One device: pass it between turns. Up to 8 players." : "Friends join from the sidebar's Friends list. It needs at least 2 players, and each chain goes through all of them.";
+    var a = $("lobActs"); a.textContent = "";
+    if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
+    if (local) a.appendChild(button("Add a player", "alt", function () { if (localNames.length < 8) { localNames.push("Player " + (localNames.length + 1)); localLobby(); } }));
+    a.appendChild(button("Home", "alt", goHome));
+    if (host) a.appendChild(button("Start", "", function (b) {
+      if (local) { startLocal(); return; }
+      b.disabled = true; send("party:start").then(function () { b.disabled = false; });
+    }));
+  }
+  function buildNames() {
+    var box = $("lobNames"); box.textContent = "";
+    localNames.forEach(function (n, i) {
+      var row = el("div", "nrow"), inp = el("input"); inp.type = "text"; inp.maxLength = 20; inp.value = n; inp.setAttribute("aria-label", "Player " + (i + 1));
+      inp.addEventListener("input", function () { localNames[i] = inp.value; });
+      row.appendChild(inp);
+      if (localNames.length > 2) row.appendChild(button("Remove", "small", function () { localNames.splice(i, 1); localLobby(); }));
+      box.appendChild(row);
+    });
+  }
+  ["lobSpeak", "lobSearch", "lobChains"].forEach(function (id, i) {
+    $(id).addEventListener("change", function () { var k = ["speakTime", "searchTime", "chains"][i], d = {}; d[k] = Number(this.value); if (party && party.local) localSettings[k] = d[k]; else send("party:settings", d); });
+  });
+  function goHome() { (api ? api.emit("party:leave") : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
+
+  // ----- the speaker: Street View at the place, one take -----
+  function showView(loc) {
+    var box = $("view"); box.hidden = false; box.querySelectorAll("iframe").forEach(function (f) { f.remove(); }); $("viewMsg").textContent = "";
+    if (!KEY) { $("viewMsg").textContent = "Street View needs the Google Maps key."; return; }
+    // radius: how far Street View may look for a panorama. The first place is picked with imagery; a place pinned by the last player may have none, so it looks much further
+    var q = new URLSearchParams({ key: KEY, heading: String(loc.heading != null ? loc.heading : Math.round(Math.random() * 360)), pitch: "0", fov: "90", radius: loc.kind === "origin" ? "3000" : "50000", source: "outdoor" });
+    if (loc.panoId) q.set("pano", loc.panoId); else q.set("location", loc.lat + "," + loc.lng);
+    var f = document.createElement("iframe"); f.title = "Street View"; f.referrerPolicy = "no-referrer-when-downgrade";
+    f.src = "https://www.google.com/maps/embed/v1/streetview?" + q.toString(); box.appendChild(f);
+  }
+  function enterSpeak() {
+    submitted = false; rec = null;
+    if (party.speakerId !== ME.id) {
+      $("waiting").hidden = false;
+      $("waitTitle").textContent = nameOf(party.speakerId) + " is describing a place";
+      $("waitSub").textContent = "Pass " + party.hop + " of " + party.hops + ". They get " + fmtTime(party.settings.speakTime) + " for one take, then it comes to the next listener.";
+      $("waitActs").textContent = ""; $("waitActs").appendChild(button("Leave", "alt", goHome));
+      return;
+    }
+    showView(party.location);
+    var lost = party.location.kind === "lost";
+    $("stTitle").textContent = party.hop === 1 ? "Describe this place" : "Describe where the last pin landed";
+    $("stNote").textContent = (party.hop === 1 ? "The next player only hears you." : lost ? "The last player ran out of time without a pin, so this is a random place." : "This is Street View at the spot pinned before you, or the nearest it has.") + " One take, up to " + fmtTime(party.settings.speakTime) + ". It cannot be redone.";
+    $("speakTools").hidden = false; $("rec").hidden = false; $("rec").disabled = false; $("recstop").hidden = true; $("stErr").hidden = true; $("live").hidden = true; $("live").textContent = "";
+    $("swap").hidden = party.hop !== 1;
+  }
+  function updateSpeak() { $("swap").hidden = !(party.speakerId === ME.id && party.hop === 1 && !party.recording && !rec); }
+  $("swap").addEventListener("click", function () { if (!rec) send("party:swapSpot").then(function (r) { if (r.ok && mode === "local") showView(server.state.location); }); });
+  $("rec").addEventListener("click", function () {
+    $("rec").disabled = true; $("stErr").hidden = true;
+    var gum = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }) : Promise.reject(new Error("no microphone support"));
+    gum.then(startRecording).catch(function (e) { $("stErr").textContent = "Could not use the microphone: " + (e && e.message || e); $("stErr").hidden = false; $("rec").disabled = false; });
+  });
+  function startRecording(stream) {
+    SR = window.SpeechRecognition || window.webkitSpeechRecognition;   // looked up now, so a browser that adds it later still works
+    var chunks = [], mr;
+    try { mr = new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); $("stErr").textContent = "This browser cannot record audio."; $("stErr").hidden = false; $("rec").disabled = false; return; }
+    rec = { mr: mr, stream: stream, t0: performance.now(), segs: [], starts: {}, timer: 0, stopped: false, recog: null, interim: "" };
+    mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = function () { finishRecording(new Blob(chunks, { type: mr.mimeType || "audio/webm" })); };
+    send("party:record").then(function (r) {
+      if (!r.ok) { stream.getTracks().forEach(function (t) { t.stop(); }); rec = null; $("rec").disabled = false; return; }
+      mr.start(250); rec.t0 = performance.now();
+      $("swap").hidden = true; $("rec").hidden = true; $("recstop").hidden = false; $("live").hidden = false; $("live").innerHTML = SR ? '<span class="interim">Listening...</span>' : '<span class="interim">Recording...</span>';
+      if (SR) startRecognition();
+      rec.timer = setInterval(function () { if ((performance.now() - rec.t0) / 1000 >= party.settings.speakTime) stopRecording(); }, 200);
+    });
+  }
+  function startRecognition() {
+    var r = new SR(); rec.recog = r; r.continuous = true; r.interimResults = true; r.lang = navigator.language || "en-US";
+    r.onresult = function (e) {
+      var interim = "", now = (performance.now() - rec.t0) / 1000;
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        if (rec.starts[i] == null) rec.starts[i] = now;
+        var res = e.results[i], txt = res[0].transcript.trim();
+        if (res.isFinal) { if (txt) rec.segs.push({ t: Math.max(0, rec.starts[i] - 0.3), text: txt }); } else interim += " " + txt;
+      }
+      rec.interim = interim.trim();
+      $("live").innerHTML = rec.segs.map(function (s) { return esc(s.text); }).join(" ") + (rec.interim ? ' <span class="interim">' + esc(rec.interim) + "</span>" : ""); $("live").scrollTop = $("live").scrollHeight;
+    };
+    r.onend = function () { if (rec && !rec.stopped) { rec.starts = {}; try { r.start(); } catch (e) {} } };   // the browser ends it after a quiet spell: carry on
+    r.onerror = function () {};
+    try { r.start(); } catch (e) {}
+  }
+  function stopRecording() {
+    if (!rec || rec.stopped) return;
+    rec.stopped = true; clearInterval(rec.timer); rec.dur = (performance.now() - rec.t0) / 1000;
+    if (rec.recog) { try { rec.recog.stop(); } catch (e) {} }
+    try { rec.mr.stop(); } catch (e) {}
+    rec.stream.getTracks().forEach(function (t) { t.stop(); });
+  }
+  $("recstop").addEventListener("click", stopRecording);
+  function finishRecording(blob) {
+    var r = rec; $("recstop").hidden = true;
+    var memo = { durMs: Math.round(Math.min(party.settings.speakTime + 1, r.dur) * 1000), transcript: r.segs, transcribed: !!SR };
+    var tb = null, url = URL.createObjectURL(blob); memoUrls.push(url);
+    // a preview and the one button that sends it: the take cannot be redone
+    var box = $("live"); box.hidden = false; box.innerHTML = "<strong>Recorded: " + clock(memo.durMs / 1000) + ". That is your one take.</strong>";
+    if (!SR) { tb = document.createElement("textarea"); tb.rows = 3; tb.placeholder = "Your browser can't write a transcript. Type what you said:"; box.appendChild(tb); }
+    var pv = el("div", "memo"); pv.style.marginTop = "8px"; box.appendChild(pv);
+    mountMemo(pv, { url: url, durMs: memo.durMs, transcript: memo.transcript, transcribed: memo.transcribed }, false);
+    var go = button("Pass it on", "", function (b) {
+      b.disabled = true; unmountMemo(pv);
+      if (tb) { var t = tb.value.trim(); memo.transcript = t ? [{ t: 0, text: t }] : []; }
+      deliver(blob, url, memo).then(function (ok) { if (!ok) b.disabled = false; });
+    });
+    go.style.marginTop = "10px"; box.appendChild(go);
+  }
+  function deliver(blob, url, memo) {
+    if (mode === "local") { memo.url = url; return send("party:memo", { memo: memo }).then(function (r) { return r.ok; }); }
+    var tok = null; try { tok = localStorage.getItem("soilguessr-token"); } catch (e) {}
+    return fetch(BROBRO + "/api/soil/memo/" + encodeURIComponent(party.id), { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": blob.type || "audio/webm" }, body: blob })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (j) { if (!j.url) throw new Error(j.error || "BroBro didn't take the recording."); memo.url = j.url; return send("party:memo", { memo: memo }).then(function (r) { return r.ok; }); })
+      .catch(function (e) { say(e.message); return false; });
+  }
+
+  // ----- the memo player: play, pause, move around, and the transcript -----
+  function mountMemo(host, memo, autoplay) {
+    unmountMemo(host);
+    host.innerHTML = '<div class="ctl"><button type="button" class="pp" aria-label="Play">&#9654;</button><button type="button" class="small bk" aria-label="Back 5 seconds">-5</button><input type="range" class="seek" min="0" max="1000" value="0" aria-label="Move around the memo"><button type="button" class="small fw" aria-label="Forward 5 seconds">+5</button><span class="time"></span></div><div class="tr"></div><audio preload="auto"></audio>';
+    var au = host.querySelector("audio"), pp = host.querySelector(".pp"), seek = host.querySelector(".seek"), time = host.querySelector(".time"), tr = host.querySelector(".tr");
+    var dur = (memo.durMs || 1000) / 1000, dragging = false, segs = memo.transcript || [];
+    au.src = memo.url;
+    function realDur() { return isFinite(au.duration) && au.duration > 0 ? au.duration : dur; }
+    // a recording straight from the browser often has no length in it, which breaks moving around: asking for the far end makes it work it out
+    au.addEventListener("loadedmetadata", function () { if (!isFinite(au.duration)) { var back = function () { au.removeEventListener("timeupdate", back); au.currentTime = 0; }; au.addEventListener("timeupdate", back); au.currentTime = 1e7; } });
+    function draw() {
+      var d = realDur(), c = au.currentTime || 0;
+      if (!dragging) seek.value = String(Math.round(Math.min(1, c / d) * 1000));
+      time.textContent = clock(c) + " / " + clock(d);
+      pp.innerHTML = au.paused ? "&#9654;" : "&#10074;&#10074;"; pp.setAttribute("aria-label", au.paused ? "Play" : "Pause");
+      var now = -1; segs.forEach(function (s, i) { if (c + 0.15 >= s.t) now = i; });
+      [].forEach.call(tr.children, function (p, i) { p.classList.toggle("now", i === now); });
+    }
+    if (!segs.length) tr.innerHTML = '<p class="none">' + (memo.transcribed ? "No words were picked up for the transcript." : "No transcript: the speaker's browser could not write one.") + "</p>";
+    else segs.forEach(function (s) { var p = document.createElement("p"); p.innerHTML = "<b>" + clock(s.t) + "</b>" + esc(s.text); p.addEventListener("click", function () { au.currentTime = s.t; au.play().catch(function () {}); }); tr.appendChild(p); });
+    pp.addEventListener("click", function () { if (au.paused) au.play().catch(function () {}); else au.pause(); });
+    host.querySelector(".bk").addEventListener("click", function () { au.currentTime = Math.max(0, au.currentTime - 5); draw(); });
+    host.querySelector(".fw").addEventListener("click", function () { au.currentTime = Math.min(realDur(), au.currentTime + 5); draw(); });
+    seek.addEventListener("input", function () { dragging = true; au.currentTime = (seek.value / 1000) * realDur(); draw(); });
+    seek.addEventListener("change", function () { dragging = false; });
+    ["timeupdate", "play", "pause", "ended", "durationchange"].forEach(function (ev) { au.addEventListener(ev, draw); });
+    host._memoAudio = au; draw();
+    if (autoplay) au.play().catch(function () {});   // if the browser blocks it, the play button is there
+  }
+  function unmountMemo(host) { if (host && host._memoAudio) { try { host._memoAudio.pause(); } catch (x) {} host._memoAudio = null; } if (host) host.textContent = ""; }
+
+  // ----- the listener: the memo and a world map; one pin, locked by you or by the clock -----
+  function enterListen() {
+    submitted = false; $("view").hidden = false; $("view").querySelectorAll("iframe").forEach(function (f) { f.remove(); }); $("viewMsg").textContent = "";
+    if (party.listenerId !== ME.id) {
+      $("waiting").hidden = false;
+      $("waitTitle").textContent = nameOf(party.listenerId) + " is listening";
+      $("waitSub").textContent = "They are finding " + nameOf(party.speakerId) + "'s place on a world map (pass " + party.hop + " of " + party.hops + "), then they describe wherever they pin.";
+      $("waitActs").textContent = ""; $("waitActs").appendChild(button("Leave", "alt", goHome));
+      return;
+    }
+    $("memoCard").hidden = false; $("panel").hidden = false;
+    $("memoCard").innerHTML = "<strong>" + esc(nameOf(party.speakerId)) + "'s voice memo</strong><p class='note'>Find the place it describes and pin it. You have " + fmtTime(party.settings.searchTime) + ".</p><div class='memo' id='memoMount'></div>";
+    mountMemo($("memoMount"), party.memo, true);
+    if (!map) {
+      map = L.map("map", { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([20, 10], 2);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap contributors", maxZoom: 18 }).addTo(map);
+      map.on("click", function (e) {
+        if (listenLocked()) return;
+        pin = e.latlng.wrap();
+        if (map._pinMarker) map._pinMarker.setLatLng(e.latlng); else map._pinMarker = L.marker(e.latlng).addTo(map);
+        $("guess").disabled = false; $("guess").textContent = "Lock in this pin";
+      });
+    }
+    pin = null; if (map._pinMarker) { map.removeLayer(map._pinMarker); map._pinMarker = null; }
+    map.setView([20, 10], 2); setTimeout(function () { map.invalidateSize(); }, 50);
+    $("guess").disabled = true; $("guess").textContent = "Place your pin"; $("guess").hidden = false; $("locked").hidden = true;
+  }
+  function listenLocked() { return !party || party.phase !== "listen" || party.listenerId !== ME.id || submitted; }
+  function updateListen() { if (party.listenerId === ME.id) { $("guess").hidden = submitted; $("locked").hidden = !submitted; $("locked").textContent = "Pin locked in. Passing it on…"; } }
+  $("guess").addEventListener("click", function () { submitGuess(false); });
+  function submitGuess(auto) {
+    if (listenLocked()) return;
+    submitted = true; unmountMemo($("memoMount"));
+    $("guess").hidden = true; $("locked").hidden = false; $("locked").textContent = "Pin locked in. Passing it on…";
+    send("party:guess", { lat: pin ? pin.lat : null, lng: pin ? pin.lng : null }, auto).then(function (r) { if (!r.ok) { submitted = false; $("guess").hidden = false; $("locked").hidden = true; } });
+  }
+
+  // the clock: the listener's search time (sent for you when it runs out), the speaker's one take
+  setInterval(function () {
+    var t = $("chipTimer");
+    if (!party || !party.phaseEndsAt || (party.phase !== "listen" && party.phase !== "speak")) { t.hidden = true; return; }
+    var left = Math.max(0, Math.ceil((party.phaseEndsAt - (Date.now() + clockOffset)) / 1000));
+    t.hidden = false; t.textContent = (party.phase === "speak" ? "Recording · " : "Searching · ") + clock(left); t.classList.toggle("low", left <= 10);
+    if (left === 0 && party.phase === "listen" && party.listenerId === ME.id) submitGuess(true);
+  }, 250);
+
+  // ----- results: the chain's path on a map, how far each pin was off, and the points for the whole chain -----
+  var resMap = null, resLayer = null;
+  function enterResults() {
+    var c = party.lastChain; $("results").hidden = false;
+    $("resTitle").textContent = "Chain " + c.chain + " of " + party.totalChains + ": " + (c.origin.label || "where it began");
+    $("resSub").textContent = "It began with " + nameOf(c.order[0]) + " describing this place in Street View. The last pin, by " + nameOf(c.hops[c.hops.length - 1].listenerId) + ", is judged against it.";
+    $("resKm").textContent = fmtKm(c.finalKm); $("resPts").textContent = fmt(c.points); $("barPts").style.width = Math.round(c.points / 5000 * 100) + "%";
+    var rows = $("resRows"); rows.textContent = "";
+    c.hops.forEach(function (h, i) {
+      var tr = el("tr"); [i + 1, nameOf(h.speakerId), nameOf(h.listenerId)].forEach(function (v) { tr.appendChild(el("td", null, String(v))); }); tr.appendChild(el("td", "num", fmtKm(h.km))); rows.appendChild(tr);
+    });
+    var mm = $("resMemos"); mm.textContent = "";
+    c.hops.forEach(function (h, i) {
+      var d = el("details", "hop"), s = el("summary", null, "Hear " + nameOf(h.speakerId) + "'s memo (pass " + (i + 1) + ")"); d.appendChild(s);
+      var box = el("div", "memo"); box.style.marginTop = "8px"; d.appendChild(box);
+      d.addEventListener("toggle", function () { if (d.open) mountMemo(box, h.memo, false); else unmountMemo(box); });
+      mm.appendChild(d);
+    });
+    if (!resMap) { resMap = L.map("resMap", { worldCopyJump: true, minZoom: 1 }).setView([20, 10], 2); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap contributors", maxZoom: 18 }).addTo(resMap); }
+    if (resLayer) resMap.removeLayer(resLayer); resLayer = L.layerGroup().addTo(resMap);
+    var pts = [[c.origin.lat, c.origin.lng]], line = [[c.origin.lat, c.origin.lng]];
+    L.circleMarker([c.origin.lat, c.origin.lng], { radius: 10, color: "#fff", weight: 3, fillColor: "#2f9e44", fillOpacity: 1 }).bindTooltip("Where it began", { permanent: true, direction: "top" }).addTo(resLayer);
+    c.hops.forEach(function (h, i) {
+      if (!h.guess) return;
+      pts.push([h.guess.lat, h.guess.lng]); line.push([h.guess.lat, h.guess.lng]);
+      L.circleMarker([h.guess.lat, h.guess.lng], { radius: 8, color: "#fff", weight: 2, fillColor: "#2f6fd6", fillOpacity: 1 }).bindTooltip((i + 1) + ". " + nameOf(h.listenerId), { permanent: true, direction: "top" }).addTo(resLayer);
+    });
+    L.polyline(line, { color: "#2f6fd6", weight: 2, dashArray: "6 6" }).addTo(resLayer);
+    if (line.length > 1) L.polyline([line[line.length - 1], line[0]], { color: "#d93a3a", weight: 2 }).addTo(resLayer);
+    setTimeout(function () { resMap.invalidateSize(); resMap.fitBounds(L.latLngBounds(pts).pad(0.4), { maxZoom: 6 }); }, 80);
+    var a = $("resActs"); a.textContent = "";
+    var host = isHost(), last = party.chain >= party.totalChains;
+    if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + "…"));
+    if (host) a.appendChild(button(last ? "Final scores" : "Next chain", "", function (b) { b.disabled = true; send("party:next").then(function () { b.disabled = false; }); }));
+  }
+
+  // ----- the end -----
+  function enterFinal() {
+    $("final").hidden = false;
+    var body = $("finalRank"); body.textContent = "";
+    party.members.slice().sort(function (a, b) { return b.points - a.points; }).forEach(function (m, i) {
+      var tr = el("tr", m.id === ME.id ? "me" : ""); tr.appendChild(el("td", null, String(i + 1))); tr.appendChild(el("td", null, m.username)); tr.appendChild(el("td", "num", fmt(m.points))); body.appendChild(tr);
+    });
+    var a = $("finalActs"); a.textContent = "";
+    a.appendChild(button("Home", "alt", goHome));
+    if (isHost()) a.appendChild(button("Play again", "", function (b) { b.disabled = true; if (mode === "local") { memoUrls.forEach(function (u) { URL.revokeObjectURL(u); }); memoUrls = []; localKey = null; localLobby(); } else send("party:toLobby").then(function () { b.disabled = false; }); }));
+  }
+
+  window.__vm = { state: function () { return party; }, server: function () { return server; }, map: function () { return map; }, mode: function () { return mode; } };
+  document.title = KIND_NAME + " · Soilguessr";
+  startParty();
+})();
+</script>
+<script src="js/toolbar.js"></script>
+</body>
+</html>

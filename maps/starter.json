@@ -1,0 +1,597 @@
+{
+ "name": "Starter: soils of the world",
+ "about": "20 roadside spots on very different soils. Soil filled in by tools/soil_for_map.py.",
+ "spots": [
+  {
+   "label": "Iowa corn belt, USA",
+   "lat": 42.0308,
+   "lng": -93.6319,
+   "soil": {
+    "texture": "silty clay loam",
+    "sand": 14.8,
+    "silt": 53.7,
+    "clay": 31.4,
+    "gravel": 2.2,
+    "organicCarbon": 49.0,
+    "ph": 6.6,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      34
+     ],
+     [
+      "Chernozems",
+      22
+     ],
+     [
+      "Phaeozems",
+      19
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Merzouga, Morocco",
+   "lat": 31.0802,
+   "lng": -4.0133,
+   "soil": {
+    "texture": "loam",
+    "sand": 44.3,
+    "silt": 34.6,
+    "clay": 21.1,
+    "gravel": 16.1,
+    "organicCarbon": 3.7,
+    "ph": 8.2,
+    "wrb": "Arenosols",
+    "wrbTop": [
+     [
+      "Arenosols",
+      28
+     ],
+     [
+      "Leptosols",
+      27
+     ],
+     [
+      "Gypsisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "BR-174 north of Manaus, Brazil",
+   "lat": -2.6,
+   "lng": -60.03,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 39.4,
+    "silt": 24.8,
+    "clay": 35.7,
+    "gravel": 5.7,
+    "organicCarbon": 28.7,
+    "ph": 4.0,
+    "wrb": "Ferralsols",
+    "wrbTop": [
+     [
+      "Ferralsols",
+      34
+     ],
+     [
+      "Acrisols",
+      28
+     ],
+     [
+      "Alisols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Poltava farmland, Ukraine",
+   "lat": 49.59,
+   "lng": 34.55,
+   "soil": {
+    "texture": "silt loam",
+    "sand": 24.2,
+    "silt": 51.2,
+    "clay": 24.6,
+    "gravel": 7.1,
+    "organicCarbon": 76.4,
+    "ph": 6.9,
+    "nearKm": 2.2,
+    "wrb": "Chernozems",
+    "wrbTop": [
+     [
+      "Chernozems",
+      31
+     ],
+     [
+      "Luvisols",
+      12
+     ],
+     [
+      "Cambisols",
+      7
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Flevoland polder, Netherlands",
+   "lat": 52.52,
+   "lng": 5.47,
+   "soil": {
+    "texture": "loam",
+    "sand": 47.8,
+    "silt": 34.5,
+    "clay": 17.7,
+    "gravel": 7.9,
+    "organicCarbon": 136.7,
+    "ph": 6.3,
+    "nearKm": 2.2,
+    "wrb": "Fluvisols",
+    "wrbTop": [
+     [
+      "Fluvisols",
+      33
+     ],
+     [
+      "Histosols",
+      22
+     ],
+     [
+      "Podzols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Outside Kalgoorlie, Australia",
+   "lat": -30.75,
+   "lng": 121.47,
+   "soil": {
+    "texture": "sandy clay loam",
+    "sand": 69.3,
+    "silt": 10.2,
+    "clay": 20.5,
+    "gravel": 10.2,
+    "organicCarbon": 20.6,
+    "ph": 7.9,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      27
+     ],
+     [
+      "Regosols",
+      21
+     ],
+     [
+      "Luvisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Near Vík, Iceland",
+   "lat": 63.42,
+   "lng": -19.0,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 62.2,
+    "silt": 26.8,
+    "clay": 10.9,
+    "gravel": 8.2,
+    "organicCarbon": 248.8,
+    "ph": 5.2,
+    "wrb": "Podzols",
+    "wrbTop": [
+     [
+      "Podzols",
+      24
+     ],
+     [
+      "Cambisols",
+      19
+     ],
+     [
+      "Gleysols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Nakuru, Kenya",
+   "lat": -0.3,
+   "lng": 36.07,
+   "soil": {
+    "texture": "clay",
+    "sand": 36.8,
+    "silt": 22.1,
+    "clay": 41.1,
+    "gravel": 9.6,
+    "organicCarbon": 33.9,
+    "ph": 6.2,
+    "nearKm": 2.2,
+    "wrb": "Vertisols",
+    "wrbTop": [
+     [
+      "Vertisols",
+      22
+     ],
+     [
+      "Phaeozems",
+      14
+     ],
+     [
+      "Cambisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Steppe east of Ulaanbaatar, Mongolia",
+   "lat": 47.75,
+   "lng": 107.3,
+   "soil": {
+    "texture": "loam",
+    "sand": 40.1,
+    "silt": 37.5,
+    "clay": 22.4,
+    "gravel": 11.1,
+    "organicCarbon": 24.2,
+    "ph": 7.2,
+    "wrb": "Kastanozems",
+    "wrbTop": [
+     [
+      "Kastanozems",
+      33
+     ],
+     [
+      "Solonchaks",
+      11
+     ],
+     [
+      "Chernozems",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "A87 in the Highlands, Scotland",
+   "lat": 57.15,
+   "lng": -5.3,
+   "soil": {
+    "texture": "loamy sand",
+    "sand": 86.0,
+    "silt": 9.3,
+    "clay": 4.7,
+    "gravel": 16.2,
+    "organicCarbon": 214.9,
+    "ph": 4.5,
+    "wrb": "Podzols",
+    "wrbTop": [
+     [
+      "Podzols",
+      29
+     ],
+     [
+      "Cambisols",
+      18
+     ],
+     [
+      "Gleysols",
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Rice fields of Ayutthaya, Thailand",
+   "lat": 14.35,
+   "lng": 100.57,
+   "soil": {
+    "texture": "silty clay",
+    "sand": 12.4,
+    "silt": 42.5,
+    "clay": 45.1,
+    "gravel": 7.9,
+    "organicCarbon": 33.0,
+    "ph": 5.9,
+    "nearKm": 2.2,
+    "wrb": "Fluvisols",
+    "wrbTop": [
+     [
+      "Fluvisols",
+      37
+     ],
+     [
+      "Cambisols",
+      18
+     ],
+     [
+      "Vertisols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "El Calafate, Argentina",
+   "lat": -50.33,
+   "lng": -72.26,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 55.9,
+    "silt": 24.8,
+    "clay": 19.4,
+    "gravel": 10.9,
+    "organicCarbon": 38.3,
+    "ph": 7.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      16
+     ],
+     [
+      "Regosols",
+      15
+     ],
+     [
+      "Leptosols",
+      9
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Central Valley, California, USA",
+   "lat": 36.6,
+   "lng": -120.2,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 21.0,
+    "silt": 46.3,
+    "clay": 32.7,
+    "gravel": 0.1,
+    "organicCarbon": 18.1,
+    "ph": 7.7,
+    "nearKm": 2.2,
+    "wrb": "Chernozems",
+    "wrbTop": [
+     [
+      "Chernozems",
+      19
+     ],
+     [
+      "Vertisols",
+      18
+     ],
+     [
+      "Cambisols",
+      15
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Near Tampere, Finland",
+   "lat": 61.5,
+   "lng": 23.8,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 27.4,
+    "silt": 43.1,
+    "clay": 29.5,
+    "gravel": 9.9,
+    "organicCarbon": 231.6,
+    "ph": 4.9,
+    "nearKm": 3.3,
+    "wrb": "Podzols",
+    "wrbTop": [
+     [
+      "Podzols",
+      21
+     ],
+     [
+      "Cambisols",
+      18
+     ],
+     [
+      "Luvisols",
+      18
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Furano, Hokkaido, Japan",
+   "lat": 43.35,
+   "lng": 142.4,
+   "soil": {
+    "texture": "loam",
+    "sand": 45.7,
+    "silt": 30.4,
+    "clay": 23.9,
+    "gravel": 9.7,
+    "organicCarbon": 67.3,
+    "ph": 5.7,
+    "wrb": "Gleysols",
+    "wrbTop": [
+     [
+      "Gleysols",
+      22
+     ],
+     [
+      "Luvisols",
+      19
+     ],
+     [
+      "Chernozems",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Beaufort West, Karoo, South Africa",
+   "lat": -32.35,
+   "lng": 22.58,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 63.4,
+    "silt": 17.5,
+    "clay": 19.1,
+    "gravel": 12.0,
+    "organicCarbon": 9.3,
+    "ph": 7.8,
+    "nearKm": 2.2,
+    "wrb": "Regosols",
+    "wrbTop": [
+     [
+      "Regosols",
+      27
+     ],
+     [
+      "Cambisols",
+      20
+     ],
+     [
+      "Leptosols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "San Pedro de Atacama, Chile",
+   "lat": -22.91,
+   "lng": -68.2,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 59.6,
+    "silt": 27.5,
+    "clay": 12.9,
+    "gravel": 23.9,
+    "organicCarbon": 10.3,
+    "ph": 8.1,
+    "nearKm": 2.2,
+    "wrb": "Regosols",
+    "wrbTop": [
+     [
+      "Regosols",
+      22
+     ],
+     [
+      "Arenosols",
+      17
+     ],
+     [
+      "Calcisols",
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "label": "The Pampas, Argentina",
+   "lat": -34.6,
+   "lng": -60.9,
+   "soil": {
+    "texture": "loam",
+    "sand": 36.5,
+    "silt": 42.0,
+    "clay": 21.5,
+    "gravel": 3.0,
+    "organicCarbon": 41.8,
+    "ph": 6.4,
+    "wrb": "Phaeozems",
+    "wrbTop": [
+     [
+      "Phaeozems",
+      57
+     ],
+     [
+      "Solonetz",
+      13
+     ],
+     [
+      "Planosols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Punjab farmland, India",
+   "lat": 30.9,
+   "lng": 75.85,
+   "soil": {
+    "texture": "loam",
+    "sand": 40.9,
+    "silt": 35.5,
+    "clay": 23.6,
+    "gravel": 7.9,
+    "organicCarbon": 15.7,
+    "ph": 7.5,
+    "nearKm": 8.3,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      16
+     ],
+     [
+      "Arenosols",
+      15
+     ],
+     [
+      "Vertisols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Prairie near Regina, Canada",
+   "lat": 50.45,
+   "lng": -104.6,
+   "soil": {
+    "texture": "loam",
+    "sand": 37.8,
+    "silt": 35.5,
+    "clay": 26.8,
+    "gravel": 5.2,
+    "organicCarbon": 58.3,
+    "ph": 7.3,
+    "nearKm": 2.2,
+    "wrb": "Kastanozems",
+    "wrbTop": [
+     [
+      "Kastanozems",
+      44
+     ],
+     [
+      "Solonetz",
+      13
+     ],
+     [
+      "Chernozems",
+      12
+     ]
+    ]
+   }
+  }
+ ]
+}
