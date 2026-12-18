@@ -4,7 +4,7 @@
 window.SOILGUESSR_CONFIG = {
   // true once brobro.druvce.pro serves POST /api/connect/frame (docs/one-session-for-soilguessr.md): then its own pages
   // (games, leaderboards, profiles, rounds) show inside Soilguessr via /#bb/<route> instead of our copies
-  brobroEmbed: false,
+  brobroEmbed: true,
   // Soilguessr's own Google key: every Street View on soilguessr.com uses it, soil parties included (BroBro
   // only sends the spot). Never use BroBro's key (its /api/me googleMapsApiKey). This one is restricted to
   // soilguessr.com; www.soilguessr.com redirects there.

@@ -77,7 +77,6 @@
   .lobby select, .lobby input[type=text] { font: 700 14px system-ui, sans-serif; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
   .who-list { display: flex; flex-wrap: wrap; gap: 6px; }
   .who-list span { padding: 3px 10px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: 13px; }
-  .names { display: grid; gap: 6px; width: 100%; }
   .memo-by { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; }
   .memo-by .bbl-face { width: 28px; height: 28px; font-size: 12px; }
   .chain-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
@@ -112,9 +111,6 @@
   .vml-acts .wait { text-align: center; margin: 0; }
   .vml-note { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
   @media (max-width: 860px) { .vml-wrap { grid-template-columns: 1fr; gap: 24px; } }
-  .names .nrow { display: flex; gap: 6px; }
-  .names input { flex: 1; }
-  .big { font-size: 2rem; font-weight: 800; }
   .note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   /* memo player */
   .memo .ctl { display: flex; align-items: center; gap: 8px; }
@@ -131,6 +127,8 @@
   .memo .tr p.now { background: var(--field); color: var(--ink); box-shadow: inset 3px 0 0 var(--red); }
   .memo .tr p b { color: var(--red); font-size: 11px; margin-right: 8px; font-variant-numeric: tabular-nums; }
   .memo .none { color: var(--muted); font-style: italic; margin: 0; }
+  .memo .asr { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .memo .asr-note { color: var(--muted); font-size: 12px; }
   details.hop { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--field); }
   details.hop summary { cursor: pointer; font-weight: 700; }
   textarea { width: 100%; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
@@ -186,12 +184,12 @@
       <label class="vml-k" for="lobMapSel">Map</label>
       <select id="lobMapSel"></select><b id="lobMap" class="vml-val" hidden></b>
       <div class="vml-two">
-        <div><label class="vml-k" for="lobSpeak">Time to speak and search</label><select id="lobSpeak"></select><b id="lobSpeakVal" class="vml-val" hidden></b></div>
+        <div><label class="vml-k" for="lobSpeak">Time to record</label><select id="lobSpeak"></select><b id="lobSpeakVal" class="vml-val" hidden></b></div>
+        <div><label class="vml-k" for="lobSearch">Time to search</label><select id="lobSearch"></select><b id="lobSearchVal" class="vml-val" hidden></b></div>
         <div hidden><label class="vml-k" for="lobChains">Chains</label><select id="lobChains"></select><b id="lobChainsVal" class="vml-val" hidden></b></div>
       </div>
       <div class="vml-k" id="lobTitle">Players</div>
       <div class="vml-players" id="lobPlayers"></div>
-      <div class="row" id="lobNamesRow" hidden><div class="names" id="lobNames"></div></div>
       <div class="acts vml-acts" id="lobActs"></div>
       <p class="vml-note" id="lobNote"></p>
     </div>
@@ -200,10 +198,6 @@
 
 <div class="results" id="waiting" hidden>
   <div class="card narrow"><h2 id="waitTitle"></h2><p class="sub" id="waitSub"></p><div class="acts" id="waitActs"></div></div>
-</div>
-
-<div class="results" id="pass" hidden>
-  <div class="card narrow" style="text-align:center"><p class="sub" id="passKicker"></p><div class="big" id="passName"></div><p class="sub" id="passNote"></p><div class="acts" style="justify-content:center"><button type="button" id="passGo">Go</button></div></div>
 </div>
 
 <div class="results" id="results" hidden>
@@ -250,18 +244,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var user = window.BroBro && BroBro.cachedUser();
   var ME = user ? { id: user.id, username: user.username, real: true } : { id: "p1", username: "Player 1", real: false };
-  var SPEAK = [15, 30, 45, 60, 90, 120, 180], SEARCH = [15, 30, 45, 60, 90, 120, 180, 300];
-  var FALLBACK = [
-    { label: "Iowa corn belt, USA", lat: 42.0308, lng: -93.6319 }, { label: "Merzouga, Morocco", lat: 31.0802, lng: -4.0133 },
-    { label: "Flevoland polder, Netherlands", lat: 52.5, lng: 5.6 }, { label: "Near Vik, Iceland", lat: 63.42, lng: -19.0 },
-    { label: "Nakuru, Kenya", lat: -0.3, lng: 36.07 }, { label: "Outside Kalgoorlie, Australia", lat: -30.75, lng: 121.46 },
-    { label: "Poltava farmland, Ukraine", lat: 49.6, lng: 34.5 }, { label: "BR-174 north of Manaus, Brazil", lat: -2.4, lng: -60.0 }
-  ];
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  var mode = null;            // "party" (BroBro hosts it) or "local" (one device, same rules)
-  var party = null, clockOffset = 0, shownKey = null, api = null, server = null, localSettings = { speakTime: 60, searchTime: 60, chains: 1 };
-  var memoUrls = [], rec = null, map = null, pin = null, submitted = false;
+  var mode = null;            // "party" once BroBro hosts it
+  var party = null, clockOffset = 0, shownKey = null, api = null;
+  var rec = null, map = null, pin = null, submitted = false;
 
   var fmt = function (n) { return Math.round(n || 0).toLocaleString(); };
   var fmtKm = function (d) { return d == null ? "no pin" : d < 1 ? Math.round(d * 1000) + " m" : fmt(d) + " km"; };
@@ -276,111 +263,10 @@
     var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
     return 2 * R * Math.asin(Math.sqrt(x));
   }
-  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   var nameOf = function (id) { var m = party && party.members.find(function (x) { return x.id === id; }); return m ? m.username : "someone"; };
   var me = function () { return party && party.members.find(function (m) { return m.id === ME.id; }); };
   var isHost = function () { return !!party && party.hostId === ME.id; };
   function send(event, data, quiet) { return api.emit(event, data || {}).then(function (r) { if (!r.ok && !quiet) say(r.error || "That didn't work."); return r; }); }
-
-  // =====================================================================================================
-  // The rules. BroBro's server runs them for a party. The same rules run here, in the browser, for a game on
-  // one device, so the page below only ever draws a `party` and sends events (see docs/brobro-requests.md, item 14).
-  // =====================================================================================================
-  function Server(members, pool, settings) {
-    var N = members.length;
-    var S = {
-      id: "local", kind: KIND, phase: "lobby", hostId: members[0].id,
-      members: members.map(function (m) { return { id: m.id, username: m.username, points: 0 }; }),
-      settings: { speakTime: settings.speakTime, searchTime: settings.searchTime, chains: Math.min(settings.chains, N) },
-      options: { speakTime: SPEAK, searchTime: SEARCH, chains: members.map(function (m, i) { return i + 1; }) },
-      map: { name: "Soils of the world", locationCount: pool.length },
-      chain: 0, totalChains: 0, hop: 0, hops: N - 1, order: [], speakerId: null, listenerId: null, phaseEndsAt: null, recording: false,
-      memo: null, location: null, lastChain: null, serverNow: Date.now()
-    };
-    var P = { origins: [], spare: [], origin: null, hopData: [], pending: null };   // what only the server knows
-    var emitChange = function () { };
-    function now() { return Date.now(); }
-    function beginChain(i) {
-      S.chain = i + 1; var rot = []; for (var k = 0; k < N; k++) rot.push(S.members[(i + k) % N].id);
-      S.order = rot; S.hop = 1; P.origin = P.origins[i]; P.hopData = [];
-      toSpeak({ lat: P.origin.lat, lng: P.origin.lng, kind: "origin", label: P.origin.label });
-    }
-    function toSpeak(loc) {
-      S.phase = "speak"; S.speakerId = S.order[S.hop - 1]; S.listenerId = null; S.recording = false; S.memo = null; S.phaseEndsAt = null; P.pending = loc; S.location = loc;
-    }
-    var H = {
-      "party:settings": function (u, d) {
-        if (u !== S.hostId || S.phase !== "lobby") return "Only the host can change that in the lobby.";
-        ["speakTime", "searchTime", "chains"].forEach(function (k) { if (d[k] != null) S.settings[k] = Number(d[k]); });
-      },
-      "party:start": function (u) {
-        if (u !== S.hostId || S.phase !== "lobby") return "Only the host can start.";
-        if (N < 2) return "Voice Memos needs at least 2 players.";
-        S.totalChains = S.settings.chains;
-        var picks = shuffle(pool.slice()); P.origins = picks.slice(0, S.totalChains); P.spare = picks.slice(S.totalChains);
-        S.members.forEach(function (m) { m.points = 0; }); S.lastChain = null;
-        beginChain(0);
-      },
-      "party:swapSpot": function (u) {
-        if (u !== S.speakerId || S.phase !== "speak" || S.recording || S.hop !== 1) return "You can only swap the starting place, before you record.";
-        if (!P.spare.length) return "No other places left.";
-        P.origin = P.spare.shift(); P.origins[S.chain - 1] = P.origin;
-        S.location = P.pending = { lat: P.origin.lat, lng: P.origin.lng, kind: "origin", label: P.origin.label };
-      },
-      "party:record": function (u) {
-        if (u !== S.speakerId || S.phase !== "speak" || S.recording) return "Not now.";
-        S.recording = true; S.phaseEndsAt = now() + S.settings.speakTime * 1000;
-      },
-      "party:memo": function (u, d) {
-        if (u !== S.speakerId || S.phase !== "speak" || !S.recording || !d.memo) return "Not now.";
-        P.hopData.push({ speakerId: u, target: { lat: P.pending.lat, lng: P.pending.lng }, memo: d.memo, guess: null, km: null, listenerId: S.order[S.hop] });
-        S.phase = "listen"; S.listenerId = S.order[S.hop]; S.memo = d.memo; S.location = null; S.recording = false; S.phaseEndsAt = now() + S.settings.searchTime * 1000;
-      },
-      "party:guess": function (u, d) {
-        if (u !== S.listenerId || S.phase !== "listen") return "Not now.";
-        var hd = P.hopData[S.hop - 1], g = (d.lat != null && d.lng != null) ? { lat: Number(d.lat), lng: Number(d.lng) } : null;
-        hd.guess = g; hd.km = g ? km(g, hd.target) : null;
-        if (S.hop < S.hops) {
-          S.hop++;
-          // no pin before the time ran out: the message got lost, so the next player is given a random place
-          var loc;
-          if (g) loc = { lat: g.lat, lng: g.lng, kind: "guess" };
-          else { var r = pool[Math.floor(Math.random() * pool.length)]; loc = { lat: r.lat, lng: r.lng, kind: "lost", label: r.label }; }
-          toSpeak(loc);
-        } else finishChain();
-      },
-      "party:next": function (u) {
-        if (u !== S.hostId || S.phase !== "results") return "Only the host moves the party on.";
-        if (S.chain < S.totalChains) beginChain(S.chain); else { S.phase = "final"; S.lastChain = null; S.location = null; }
-      },
-      "party:toLobby": function (u) { if (u !== S.hostId) return "Only the host."; S.phase = "lobby"; S.chain = 0; S.lastChain = null; S.location = null; S.memo = null; },
-      "party:leave": function () { }
-    };
-    function finishChain() {
-      var final = P.hopData[P.hopData.length - 1].guess, d = final ? km(final, { lat: P.origin.lat, lng: P.origin.lng }) : null;
-      var pts = d == null ? 0 : Math.round(5000 * Math.exp(-d / 1500));
-      S.order.forEach(function (id) { var m = S.members.find(function (x) { return x.id === id; }); if (m) m.points += pts; });
-      S.lastChain = { chain: S.chain, order: S.order.slice(), origin: { lat: P.origin.lat, lng: P.origin.lng, label: P.origin.label }, finalKm: d, points: pts,
-        hops: P.hopData.map(function (h) { return { speakerId: h.speakerId, listenerId: h.listenerId, target: h.target, guess: h.guess, km: h.km, memo: h.memo }; }) };
-      S.phase = "results"; S.speakerId = null; S.listenerId = null; S.memo = null; S.location = null; S.phaseEndsAt = null;
-    }
-    return {
-      state: S,
-      onChange: function (fn) { emitChange = fn; },
-      // what one player is allowed to see: the place only for the speaker, the memo only for the listener
-      view: function (uid) {
-        var v = JSON.parse(JSON.stringify(S)); v.serverNow = now();
-        if (!(uid === S.speakerId && S.phase === "speak")) v.location = null;
-        if (!(uid === S.listenerId && S.phase === "listen")) v.memo = null;
-        return v;
-      },
-      emit: function (uid, event, data) {
-        var f = H[event]; if (!f) return { ok: false, error: "Unknown event." };
-        var err = f(uid, data || {}); if (err) return { ok: false, error: err };
-        emitChange(); return { ok: true };
-      }
-    };
-  }
 
   // =====================================================================================================
   // Who the party is, and how events get there
@@ -408,6 +294,7 @@
     });
   }
   // BroBro's maps, for the Map dropdown (Street View maps only: quizzes are not places to describe)
+  var MIN_PLAYERS = 3, MAX_PLAYERS = 12; // as BroBro's Streetview Telephone ("For 3 to 12 players")
   var MAP_KEY = "soilguessr-vm-map", maps = null;
   function loadMaps() {
     if (maps) return Promise.resolve(maps);
@@ -431,62 +318,8 @@
     });
     v.appendChild(a);
   }
-  function onPartyState(p) { if (mode === "local") return; if (p && p.kind !== KIND) return; if (p) mode = "party"; onState(p); }
-  function toLocal(why) {
-    mode = "local"; say(why + " Playing on one device instead.");
-    api = { emit: function (event, data) { return Promise.resolve(localEmit(event, data)); } };
-    localLobby();
-  }
-  var pool = null;
-  function loadPool() {
-    if (pool) return Promise.resolve(pool);
-    return fetch("maps/starter.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (j) { pool = (j.spots || []).filter(function (s) { return typeof s.lat === "number"; }); if (pool.length < 6) pool = FALLBACK; return pool; }).catch(function () { pool = FALLBACK; return pool; });
-  }
-
-  // ---- the one-device game: a lobby with names, then the Server above, with the device passed to whoever has to act ----
-  var localNames = ["Player 1", "Player 2", "Player 3"];
-  function localLobby() {
-    server = null; shownKey = null; ME = { id: "p1", username: localNames[0], real: false };
-    var fake = { id: "local", kind: KIND, phase: "lobby", hostId: "p1", members: localNames.map(function (n, i) { return { id: "p" + (i + 1), username: n, points: 0 }; }),
-      settings: localSettings, options: { speakTime: SPEAK, searchTime: SEARCH, chains: localNames.map(function (n, i) { return i + 1; }) }, map: { name: "Soils of the world", locationCount: 20 }, local: true };
-    hideAll(); $("view").hidden = false; $("viewMsg").textContent = ""; $("view").querySelectorAll("iframe").forEach(function (f) { f.remove(); });
-    party = fake; $("chipRound").hidden = $("chipScore").hidden = $("chipTimer").hidden = true; renderLobby();
-  }
-  function localEmit(event, data) {
-    if (!server) {
-      if (event === "party:settings") { Object.keys(data).forEach(function (k) { localSettings[k] = Number(data[k]); }); return { ok: true }; }
-      if (event === "party:leave") return { ok: true };
-      return { ok: false, error: "Not now." };
-    }
-    return server.emit(ME.id, event, data);
-  }
-  function startLocal() {
-    var names = [].map.call($("lobNames").querySelectorAll("input"), function (i, k) { return (i.value || "").trim() || "Player " + (k + 1); });
-    var seen = {}; for (var i = 0; i < names.length; i++) { if (seen[names[i].toLowerCase()]) { say("Each player needs a different name."); return; } seen[names[i].toLowerCase()] = 1; }
-    localNames = names;
-    loadPool().then(function (p) {
-      server = Server(names.map(function (n, k) { return { id: "p" + (k + 1), username: n }; }), p, localSettings);
-      server.onChange(pushLocal);
-      var r = server.emit("p1", "party:start"); if (!r.ok) say(r.error);
-    });
-  }
-  // after every change: the device goes to whoever has to act next, with a pass screen so the others don't see their screen
-  function pushLocal() {
-    var S = server.state, actor = S.phase === "speak" ? S.speakerId : S.phase === "listen" ? S.listenerId : S.hostId;
-    var key = [S.id, S.phase, S.chain, S.hop, actor].join(":");
-    if (key === localKey) { ME = { id: actor, username: nameFromServer(actor), real: false }; onState(server.view(actor)); return; }
-    localKey = key;
-    if (S.phase === "results" || S.phase === "final") { ME = { id: actor, username: nameFromServer(actor), real: false }; onState(server.view(actor)); return; }
-    var kicker = S.phase === "speak" ? "Pass the device to the speaker" : "Pass the device to the next listener";
-    var note = S.phase === "speak" ? (S.hop === 1 ? "You will see a place in Street View. Nobody else should look." : "You will see Street View at the place pinned before you. Nobody else should look.") : "You will hear a voice memo and have " + fmtTime(S.settings.searchTime) + " to pin where it is.";
-    hideAll(); $("view").hidden = false; $("view").querySelectorAll("iframe").forEach(function (f) { f.remove(); });
-    $("passKicker").textContent = kicker; $("passName").textContent = nameFromServer(actor); $("passNote").textContent = note; $("passGo").textContent = "I am " + nameFromServer(actor) + ": go";
-    $("pass").hidden = false;
-    $("passGo").onclick = function () { $("pass").hidden = true; ME = { id: actor, username: nameFromServer(actor), real: false }; shownKey = null; onState(server.view(actor)); };
-  }
-  var localKey = null;
-  function nameFromServer(id) { var m = server.state.members.find(function (x) { return x.id === id; }); return m ? m.username : id; }
-  function hideAll() { ["lobby", "waiting", "pass", "results", "final"].forEach(function (i) { $(i).hidden = true; }); $("speakTools").hidden = $("memoCard").hidden = $("panel").hidden = true; }
+  function onPartyState(p) { if (p && p.kind !== KIND) return; if (p) mode = "party"; onState(p); }
+  function hideAll() { ["lobby", "waiting", "results", "final"].forEach(function (i) { $(i).hidden = true; }); $("speakTools").hidden = $("memoCard").hidden = $("panel").hidden = true; }
 
   // =====================================================================================================
   // Drawing the party, one screen per phase like brobro: lobby, speak, listen, results, final
@@ -516,60 +349,50 @@
 
   // ----- lobby: what you're about to play, the settings (host only), who's in, Start -----
   function renderLobby() {
-    var host = isHost(), st = party.settings, local = !!party.local;
+    var host = isHost(), st = party.settings;
     $("lobby").hidden = false;
     $("lobMap").textContent = party.map.name + " · " + fmt(party.map.locationCount) + " spots";
     // the map: a dropdown for the host (BroBro's maps), the name for everyone else
-    var ms = $("lobMapSel"); ms.hidden = !host || local; $("lobMap").hidden = host && !local;
-    if (host && !local) loadMaps().then(function (list) {
+    var ms = $("lobMapSel"); ms.hidden = !host; $("lobMap").hidden = host;
+    if (host) loadMaps().then(function (list) {
       if (ms.options.length !== list.length) { ms.textContent = ""; list.forEach(function (m) { var o = el("option", null, m.name); o.value = m.id; ms.appendChild(o); }); }
       ms.value = party.map.id || "";
       mapPic(list.filter(function (m) { return m.id === party.map.id; })[0] || party.map);
     }); else mapPic(party.map);
     function fill(sel, vals, cur, f) { if (sel.options.length !== vals.length) { sel.textContent = ""; vals.forEach(function (t) { var o = el("option", null, f(t)); o.value = String(t); sel.appendChild(o); }); } sel.value = String(cur); sel.hidden = !host; }
     fill($("lobSpeak"), party.options.speakTime, st.speakTime, fmtTime);
+    fill($("lobSearch"), party.options.searchTime || party.options.speakTime, st.searchTime, fmtTime);
+    $("lobSearchVal").hidden = host; $("lobSearchVal").textContent = fmtTime(st.searchTime);
     fill($("lobChains"), party.options.chains, st.chains, function (n) { return n === 1 ? "1 chain" : n + " chains"; });
     $("lobSpeakVal").hidden = host; $("lobSpeakVal").textContent = fmtTime(st.speakTime);
     $("lobChainsVal").hidden = host; $("lobChainsVal").textContent = st.chains === 1 ? "1 chain" : st.chains + " chains";
-    $("lobTitle").textContent = local ? "Players" : party.members.length === 1 ? "1 player" : party.members.length + " players";
-    var pl = $("lobPlayers"); pl.textContent = ""; pl.hidden = local;
+    var n = party.members.length;
+    $("lobTitle").textContent = (n === 1 ? "1 player" : n + " players") + " · " + MIN_PLAYERS + " to " + MAX_PLAYERS;
+    var pl = $("lobPlayers"); pl.textContent = "";
     party.members.forEach(function (m) {
       var r = el("div", "p"); r.appendChild(window.SoilLobby ? SoilLobby.face(m, party.hostId) : el("span", null, ""));
       r.appendChild(el("span", null, m.username)); if (m.id === party.hostId && party.members.length > 1) r.appendChild(el("small", null, "host"));
       pl.appendChild(r);
     });
-    $("lobNamesRow").hidden = !local;
-    if (local && $("lobNames").children.length !== localNames.length) buildNames();
-    $("lobNote").textContent = local ? "One device: pass it between turns. Up to 8 players." : (party.members.length < 2 ? "You need at least 2 players. Friends can join from their Friends list." : "Friends can still join from their Friends list until you start. Each chain goes through everyone.");
+    // like BroBro's Streetview Telephone: the game starts once the party has filled up to the minimum
+    $("lobNote").textContent = n < MIN_PLAYERS ? "Waiting for " + (MIN_PLAYERS - n) + " more " + (MIN_PLAYERS - n === 1 ? "player" : "players") + ". Friends join from their Friends list." : n > MAX_PLAYERS ? "At most " + MAX_PLAYERS + " players." : "Friends can still join from their Friends list until you start. Each chain goes through everyone.";
     var a = $("lobActs"); a.textContent = "";
     if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
-    if (local) a.appendChild(button("Add a player", "alt", function () { if (localNames.length < 8) { localNames.push("Player " + (localNames.length + 1)); localLobby(); } }));
-    a.appendChild(button("Home", "alt", goHome));
-    var few = !local && party.members.length < 2;
-    if (host) { var go = button("Start", "", function (b) {
-      if (local) { startLocal(); return; }
-      if (party.members.length < 2) return;
+    var few = n < MIN_PLAYERS || n > MAX_PLAYERS;
+    if (host) { var go = button(n < MIN_PLAYERS ? "Waiting for players (" + n + "/" + MIN_PLAYERS + ")" : "Start", "", function (b) {
+      if (party.members.length < MIN_PLAYERS || party.members.length > MAX_PLAYERS) return;
       b.disabled = true; send("party:start").then(function () { b.disabled = false; });
     }); go.disabled = few; a.appendChild(go); }
   }
-  function buildNames() {
-    var box = $("lobNames"); box.textContent = "";
-    localNames.forEach(function (n, i) {
-      var row = el("div", "nrow"), inp = el("input"); inp.type = "text"; inp.maxLength = 20; inp.value = n; inp.setAttribute("aria-label", "Player " + (i + 1));
-      inp.addEventListener("input", function () { localNames[i] = inp.value; });
-      row.appendChild(inp);
-      if (localNames.length > 2) row.appendChild(button("Remove", "small", function () { localNames.splice(i, 1); localLobby(); }));
-      box.appendChild(row);
-    });
-  }
-  // one time for both: the speaker's take and the listener's search
-  $("lobSpeak").addEventListener("change", function () { var v = Number(this.value), d = { speakTime: v, searchTime: v }; if (party && party.local) { localSettings.speakTime = localSettings.searchTime = v; } else send("party:settings", d); });
+  // two times: how long a recording can be, and how long the listener has to find the place
+  $("lobSpeak").addEventListener("change", function () { send("party:settings", { speakTime: Number(this.value) }); });
+  $("lobSearch").addEventListener("change", function () { send("party:settings", { searchTime: Number(this.value) }); });
   $("lobMapSel").addEventListener("change", function () {
     var id = this.value; try { localStorage.setItem(MAP_KEY, id); } catch (e) {}
     send("party:settings", { mapId: id });
     if (maps) mapPic(maps.filter(function (m) { return m.id === id; })[0]);
   });
-  $("lobChains").addEventListener("change", function () { var d = { chains: Number(this.value) }; if (party && party.local) localSettings.chains = d.chains; else send("party:settings", d); });
+  $("lobChains").addEventListener("change", function () { send("party:settings", { chains: Number(this.value) }); });
   function goHome() { (api ? api.emit("party:leave") : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
 
   // ----- the speaker: Street View at the place, one take -----
@@ -635,7 +458,7 @@
     if (!$("waiting").hidden && party.you && party.you.done) { waitOthers("Your take is in"); return; }
     $("swap").hidden = !(you() && party.hop === 1 && !party.recording && !rec);
   }
-  $("swap").addEventListener("click", function () { if (!rec) send("party:swapSpot").then(function (r) { if (r.ok && mode === "local") showView(server.state.location); }); });
+  $("swap").addEventListener("click", function () { if (!rec) send("party:swapSpot"); });
   $("rec").addEventListener("click", function () {
     $("rec").disabled = true; $("stErr").hidden = true;
     var gum = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }) : Promise.reject(new Error("no microphone support"));
@@ -683,21 +506,23 @@
   function finishRecording(blob) {
     var r = rec; $("recstop").hidden = true;
     var memo = { durMs: Math.round(Math.min(party.settings.speakTime + 1, r.dur) * 1000), transcript: r.segs, transcribed: !!SR };
-    var tb = null, url = URL.createObjectURL(blob); memoUrls.push(url);
+    var tb = null, url = URL.createObjectURL(blob);
     // a preview and the one button that sends it: the take cannot be redone
     var box = $("live"); box.hidden = false; box.innerHTML = "<strong>Recorded: " + clock(memo.durMs / 1000) + ". That is your one take.</strong>";
     if (!SR) { tb = document.createElement("textarea"); tb.rows = 3; tb.placeholder = "Your browser can't write a transcript. Type what you said:"; box.appendChild(tb); }
     var pv = el("div", "memo"); pv.style.marginTop = "8px"; box.appendChild(pv);
-    mountMemo(pv, { url: url, durMs: memo.durMs, transcript: memo.transcript, transcribed: memo.transcribed }, false);
+    var pm = { url: url, durMs: memo.durMs, transcript: memo.transcript, transcribed: memo.transcribed };
+    mountMemo(pv, pm, false);
     var go = button("Pass it on", "", function (b) {
       b.disabled = true; unmountMemo(pv);
       if (tb) { var t = tb.value.trim(); memo.transcript = t ? [{ t: 0, text: t }] : []; }
+      // the speaker pressed Transcribe on their preview: send that (what they typed wins)
+      if (pm.localTranscript && !memo.transcript.length) { memo.transcript = pm.transcript; memo.transcribed = true; }
       deliver(blob, url, memo).then(function (ok) { if (!ok) b.disabled = false; });
     });
     go.style.marginTop = "10px"; box.appendChild(go);
   }
   function deliver(blob, url, memo) {
-    if (mode === "local") { memo.url = url; return send("party:memo", { memo: memo }).then(function (r) { return r.ok; }); }
     var tok = null; try { tok = localStorage.getItem("soilguessr-token"); } catch (e) {}
     return fetch(BROBRO + "/api/soil/memo/" + encodeURIComponent(party.id), { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": blob.type || "audio/webm" }, body: blob })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
@@ -806,8 +631,32 @@
       var now = -1; segs.forEach(function (s, i) { if (c + 0.15 >= s.t) now = i; });
       [].forEach.call(tr.children, function (p, i) { p.classList.toggle("now", i === now); });
     }
-    if (!segs.length) tr.innerHTML = '<p class="none">' + (memo.transcribed ? "No words were picked up for the transcript." : "No transcript: the speaker's browser could not write one.") + "</p>";
-    else segs.forEach(function (s) { var p = document.createElement("p"); p.innerHTML = "<b>" + clock(s.t) + "</b>" + esc(s.text); p.addEventListener("click", function () { au.currentTime = s.t; au.play().catch(function () {}); }); tr.appendChild(p); });
+    function showTranscript() {
+      tr.textContent = "";
+      segs.forEach(function (s) { var p = document.createElement("p"); p.innerHTML = "<b>" + clock(s.t) + "</b>" + esc(s.text); p.addEventListener("click", function () { au.currentTime = s.t; au.play().catch(function () {}); }); tr.appendChild(p); });
+      if (segs.length) { if (memo.localTranscript) tr.appendChild(el("div", "asr-note", "Transcribed in your browser by Whisper (English only); it can get words wrong.")); return; }
+      tr.innerHTML = '<p class="none">' + (memo.transcribed ? "No words were picked up for the transcript." : "No transcript: the speaker's browser could not write one.") + "</p>";
+      if (memo.url) tr.appendChild(transcribeRow());
+    }
+    // no transcript: offer to make one here, in this browser, only when asked (the speech model is a ~40 MB download)
+    function transcribeRow() {
+      var row = el("div", "asr"), st = el("span", "asr-note", "Free, runs on this device; downloads a speech model the first time.");
+      var b = button("Transcribe", "small alt", function () {
+        b.disabled = true; st.textContent = "Starting…";
+        localTranscribe(memo.url, function (msg) { st.textContent = msg; }).then(function (found) {
+          if (host._memoAudio !== au) return;   // the player was closed meanwhile
+          if (!found.length) { st.textContent = "No words were picked up."; return; }
+          segs = found; memo.transcript = found; memo.transcribed = true; memo.localTranscript = true;
+          showTranscript(); draw();
+        }).catch(function (e) {
+          st.textContent = "Couldn't transcribe in this browser" + (e && e.message ? " (" + e.message + ")" : "") + ".";
+          b.disabled = false; b.textContent = "Try again";
+        });
+      });
+      row.appendChild(b); row.appendChild(st);
+      return row;
+    }
+    showTranscript();
     pp.addEventListener("click", function () { if (au.paused) au.play().catch(function () {}); else au.pause(); });
     host.querySelector(".bk").addEventListener("click", function () { au.currentTime = Math.max(0, au.currentTime - 5); draw(); });
     host.querySelector(".fw").addEventListener("click", function () { au.currentTime = Math.min(realDur(), au.currentTime + 5); draw(); });
@@ -816,6 +665,53 @@
     // timeupdate only fires a few times a second: keep the playhead smooth while playing (stops when unmounted)
     (function tick() { if (host._memoAudio !== au) return; if (!au.paused) paint(); requestAnimationFrame(tick); })();
     if (autoplay) au.play().catch(function () {});   // if the browser blocks it, the play button is there
+  }
+  // In-browser speech to text (Whisper tiny via transformers.js), loaded on the first "Transcribe" click only.
+  var TJS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js", ASR_MODEL = "Xenova/whisper-tiny.en";
+  var asr = null, asrProgress = null, asrFiles = {};
+  function asrPipeline() {
+    if (!asr) {
+      asr = import(TJS).then(function (T) {
+        return T.pipeline("automatic-speech-recognition", ASR_MODEL, { progress_callback: function (p) { if (asrProgress) asrProgress(p); } });
+      });
+      asr.catch(function () { asr = null; });   // a failed load can be tried again
+    }
+    return asr;
+  }
+  // the memo as 16 kHz mono samples, which is what Whisper takes
+  function memoSamples(url) {
+    var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Off) return Promise.reject(new Error("no Web Audio"));
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error("couldn't fetch the memo"); return r.arrayBuffer(); }).then(function (buf) {
+      var ctx = new Off(1, 16000, 16000);   // decoding into a 16 kHz context resamples it
+      return new Promise(function (ok, bad) { ctx.decodeAudioData(buf, ok, bad); });
+    }).then(function (a) {
+      var out = new Float32Array(a.length);
+      for (var c = 0; c < a.numberOfChannels; c++) { var d = a.getChannelData(c); for (var i = 0; i < d.length; i++) out[i] += d[i] / a.numberOfChannels; }
+      return out;
+    });
+  }
+  function localTranscribe(url, status) {
+    var mine = asrProgress = function (p) {
+      if (p.status === "progress" && p.file && p.total) {
+        asrFiles[p.file] = { l: p.loaded || 0, t: p.total };
+        var l = 0, t = 0; Object.keys(asrFiles).forEach(function (k) { l += asrFiles[k].l; t += asrFiles[k].t; });
+        status("Downloading the speech model: " + Math.floor(100 * l / t) + "% of " + Math.max(1, Math.round(t / 1e6)) + " MB");
+      }
+    };
+    // once this one has finished or failed, the model download (which may still be going) stops writing to its status
+    var quiet = function () { if (asrProgress === mine) asrProgress = null; };
+    status("Loading the speech model…");
+    return Promise.all([asrPipeline(), memoSamples(url)]).then(function (x) {
+      quiet(); status("Transcribing…");
+      return x[0](x[1], { chunk_length_s: 30, stride_length_s: 5, return_timestamps: true });
+    }).then(function (out) {
+      var junk = /^\s*[\[(].*[\])]\s*$/;   // Whisper's "[BLANK_AUDIO]", "(music)" and the like
+      var segs = ((out && out.chunks) || []).map(function (c) { return { t: Math.max(0, (c.timestamp && c.timestamp[0]) || 0), text: String(c.text || "").trim() }; })
+        .filter(function (s) { return s.text && !junk.test(s.text); });
+      if (!segs.length && out && out.text && out.text.trim() && !junk.test(out.text)) segs = [{ t: 0, text: out.text.trim() }];
+      return segs;
+    }, function (e) { quiet(); throw e; });
   }
   function unmountMemo(host) { if (host && host._memoAudio) { try { host._memoAudio.pause(); } catch (x) {} host._memoAudio = null; } if (host) host.textContent = ""; }
 
@@ -944,10 +840,10 @@
     });
     var a = $("finalActs"); a.textContent = "";
     a.appendChild(button("Home", "alt", goHome));
-    if (isHost()) a.appendChild(button("Play again", "", function (b) { b.disabled = true; if (mode === "local") { memoUrls.forEach(function (u) { URL.revokeObjectURL(u); }); memoUrls = []; localKey = null; localLobby(); } else send("party:toLobby").then(function () { b.disabled = false; }); }));
+    if (isHost()) a.appendChild(button("Play again", "", function (b) { b.disabled = true; send("party:toLobby").then(function () { b.disabled = false; }); }));
   }
 
-  window.__vm = { state: function () { return party; }, server: function () { return server; }, map: function () { return map; }, mode: function () { return mode; } };
+  window.__vm = { state: function () { return party; }, map: function () { return map; }, mode: function () { return mode; } };
   document.title = KIND_NAME + " · Soilguessr";
   startParty();
 })();

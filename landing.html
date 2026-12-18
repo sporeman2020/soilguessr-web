@@ -254,7 +254,7 @@
       <div class="section-head"><h2>Soil games</h2><span>Pick a game, then a map below. Sentinel has its own ships and straits.</span></div>
       <div class="mode-row">
         <button type="button" class="mode-card" data-soil-game="soil-classic"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#cfe0ee"/><path d="M0 30 Q50 20 100 32 T200 26 V76 H0Z" fill="#dcb55a"/><path d="M0 52 Q60 44 110 55 T200 50 V76 H0Z" fill="#b58b62"/></svg></span><span class="mc-name">Classic</span><span class="mc-desc">Street View, then place its soil on the texture triangle and pin where it is.</span></button>
-        <div class="mode-card soon" aria-disabled="true"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#e8d9c4"/><path d="M0 30 Q50 20 100 32 T200 26 V76 H0Z" fill="#c25f2e"/><path d="M0 52 Q60 44 110 55 T200 50 V76 H0Z" fill="#8e7b6d"/></svg></span><span class="mc-name">Soil Duels</span><span class="mc-desc">Head to head. The closer soil guess takes the round.</span><span class="mc-soon">SOON</span></div>
+        <button type="button" class="mode-card" data-soil-game="soil-duel"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#e8d9c4"/><path d="M0 30 Q50 20 100 32 T200 26 V76 H0Z" fill="#c25f2e"/><path d="M0 52 Q60 44 110 55 T200 50 V76 H0Z" fill="#8e7b6d"/></svg></span><span class="mc-name">Soil Duels</span><span class="mc-desc">Soil Classic head to head. Everyone starts with 6,000 health: fall behind the round's best and you lose the gap.</span></button>
         <div class="mode-card soon" aria-disabled="true"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#e3e6d6"/><path d="M0 30 Q50 20 100 32 T200 26 V76 H0Z" fill="#dcc39a"/><path d="M0 52 Q60 44 110 55 T200 50 V76 H0Z" fill="#cdb68a"/></svg></span><span class="mc-name">Streaks</span><span class="mc-desc">Name the soil texture, as many in a row as you can.</span><span class="mc-soon">SOON</span></div>
         <button type="button" class="mode-card" data-soil-game="soil-satellite"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#c9d4c0"/><path d="M0 30 Q50 20 100 32 T200 26 V76 H0Z" fill="#7d7a72"/><path d="M0 52 Q60 44 110 55 T200 50 V76 H0Z" fill="#4f5a63"/></svg></span><span class="mc-name">Satellite Soil</span><span class="mc-desc">A colourless map where the only colour is the soil. Zoom in and out to read its patterns and pin where it is.</span></button>
         <a class="mode-card" href="sentinel.html"><span class="mc-art" aria-hidden="true"><svg viewBox="0 0 200 76" preserveAspectRatio="none"><rect width="200" height="76" fill="#1d4660"/><path d="M0 40 Q50 32 100 42 T200 38 V76 H0Z" fill="#245a7a"/><path d="M0 58 Q60 50 110 60 T200 56 V76 H0Z" fill="#2b6c8f"/><path d="M52 30 H80 L86 36 H46 Z" fill="#d9573b"/><path d="M118 46 H146 L152 52 H112 Z" fill="#e8e1d2"/><path d="M80 33 Q110 40 140 49" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.5" fill="none"/></svg></span><span class="mc-name">Sentinel</span><span class="mc-desc">Follow a real ship from a little of its route and pin where it was, or name the strait from a satellite photo.</span></a>
@@ -288,6 +288,8 @@
     </div>
     <div data-pane="boards" hidden><div id="bb-boards"></div></div>
   </div>
+  <footer class="powered-by"><a href="https://brobro.druvce.pro" target="_blank" rel="noopener">powered by BroBro</a></footer>
+  <style>.powered-by{display:flex;justify-content:flex-end;padding:24px 4px 8px;font-size:10px;letter-spacing:.02em;opacity:.55}.powered-by a{color:inherit;text-decoration:none}.powered-by a:hover{text-decoration:underline;opacity:1}</style>
 </main>
 
 <script>
@@ -447,7 +449,8 @@
   var FIXED = { wikipedia: "wikipedia-world", satellite: "satellite-world", strategy: "strategy-europe" };
   var NAMES = { classic: "Classic", duel: "Duels", wikipedia: "Wikipedia Guesser", streak: "Streaks", passport: "Passport Guesser", strategy: "Geo - Strategy", telephone: "Streetview Telephone", satellite: "Satellite Guesser" };
   // the soil games (but not Sentinel) play on BroBro's maps too: pick the game, then a map, as with BroBro's Classic
-  var SOIL = { "soil-classic": ["Soil Classic", "game"], "soil-satellite": ["Satellite Soil", "satsoil"], "soil-voicememo": ["Streetview Voice Memos", "voicememo"] };
+  // Soil Duels is Soil Classic with BroBro's duel setting (settings.vs), like BroBro's Duels on its Classic
+  var SOIL = { "soil-classic": ["Soil Classic", "game"], "soil-duel": ["Soil Duels", "game"], "soil-satellite": ["Satellite Soil", "satsoil"], "soil-voicememo": ["Streetview Voice Memos", "voicememo"] };
   var svGame = "classic";
   try { var saved = localStorage.getItem("soilguessr-svgame"); if (saved === "duel" || saved === "telephone" || SOIL[saved]) svGame = saved; } catch (e) {}
   function say(text, link) {
@@ -493,12 +496,17 @@
     pickMap: function (mapId, name, quiz) {
       // a soil game: BroBro's party on that map with the soil game's kind, played on Soilguessr's game page
       if (SOIL[svGame] && !quiz) {
-        var kind = svGame, page = SOIL[kind][1];
+        var duel = svGame === "soil-duel", kind = duel ? "soil-classic" : svGame, page = SOIL[svGame][1];
+        try { localStorage.setItem("soilguessr-vs", duel ? "1" : "0"); } catch (e) {}
         try { localStorage.setItem("soilguessr-map-" + kind, mapId); if (kind === "soil-voicememo") localStorage.setItem("soilguessr-vm-map", mapId); } catch (e) {}
-        if (!window.SoilToolbar || !SoilToolbar.connected()) { offline(SOIL[kind][0]); return; }
-        say("Starting " + SOIL[kind][0] + " on " + name + "\u2026");
+        // Classic and Satellite Soil have a fallback (js/soil-host.js): if BroBro refuses the party or isn't
+        // reachable, the game page runs the same game for your party, so go there either way
+        var fallback = kind === "soil-classic" || kind === "soil-satellite";
+        if (!window.SoilToolbar || !SoilToolbar.connected()) { if (fallback) SoilRoute.go(page); else offline(SOIL[svGame][0]); return; }
+        say("Starting " + SOIL[svGame][0] + " on " + name + "\u2026");
         SoilToolbar.emit("party:create", { mapId: mapId, kind: kind })
-          .then(function () { SoilRoute.go(page); }, function (e) { say(e.message === "not_connected" ? "" : e.message, true); });
+          .then(function () { return duel ? SoilToolbar.emit("party:settings", { vs: true }).catch(function () {}) : null; })
+          .then(function () { SoilRoute.go(page); }, function (e) { if (fallback) SoilRoute.go(page); else say(e.message === "not_connected" ? "" : e.message, true); });
         return;
       }
       var what = quiz ? name : NAMES[svGame] + " on " + name;

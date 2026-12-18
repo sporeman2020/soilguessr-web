@@ -42,7 +42,6 @@
   .chips-pick button { padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--ink); font: 600 12px system-ui, sans-serif; cursor: pointer; }
   .chips-pick button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
   #exElev { width: 100%; }
-  html.sat #resTableWrap th:nth-child(3), html.sat #resTableWrap th:nth-child(4), html.sat #resRows td:nth-child(3), html.sat #resRows td:nth-child(4),
   html.sat #final .tbl:last-of-type th:nth-child(4), html.sat #final .tbl:last-of-type th:nth-child(5), html.sat #finalRows td:nth-child(4), html.sat #finalRows td:nth-child(5) { display: none; }
   .grey-tiles { filter: grayscale(1) contrast(1.05); }
   #satMap.plain { background: #9a9a96; }
@@ -60,6 +59,17 @@
   html.swapped .panel > button, html.swapped .panel > .locked { position: relative; z-index: 2; }
   .leaflet-image-layer.soil-layer { image-rendering: pixelated; }
   .sat-tools img { max-width: 100%; max-height: 180px; object-fit: contain; object-position: left top; background: #fff; border-radius: 6px; }
+  /* duel health bars (BroBro's Duels) */
+  .vs-hud { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 46px); z-index: 20; width: min(300px, calc(100vw - 24px)); background: var(--card); border-radius: 12px; padding: 8px 10px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .vs-hud h5 { margin: 0 0 6px; font: 800 12px system-ui, sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .vs-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .vs-bars li { display: grid; grid-template-columns: minmax(0, 80px) 1fr auto auto; align-items: center; gap: 7px; font: 600 12px system-ui, sans-serif; color: var(--ink); }
+  .vs-bars li.out { opacity: .5; } .vs-bars li.me .vs-name { font-weight: 800; }
+  .vs-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vs-track { height: 9px; border-radius: 6px; background: var(--field); overflow: hidden; }
+  .vs-fill { display: block; height: 100%; background: #2f9e44; border-radius: 6px; transition: width .6s; } .vs-fill.low { background: #d93a2b; }
+  .vs-hp { font-variant-numeric: tabular-nums; } .vs-dmg { color: #d93a2b; font-weight: 800; } .vs-dmg.none { color: var(--muted); }
+  #vsResult { margin: 8px 0 12px; }
   .chips { position: fixed; top: max(10px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; }
   .chip { padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.92); color: #0b1147; font: 700 13px system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,0.25); white-space: nowrap; }
   /* the guess panel, bottom right like brobro's map */
@@ -81,11 +91,23 @@
   .card { width: min(880px, 100%); background: var(--card); color: var(--ink); border-radius: 16px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
   .card h2 { margin: 0 0 4px; }
   .card .sub { margin: 0 0 14px; color: var(--muted); }
-  .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 700px) { .res-grid { grid-template-columns: 1fr; } }
-  .res-grid .tri-box { height: 260px; }
-  .res-grid .tri-box svg { width: 100%; height: 100%; }
-  #resMap { height: 260px; border-radius: 10px; }
+  #results.split { display: grid; grid-template-columns: 1fr 370px; place-items: stretch; padding: 0; background: var(--card); overflow: hidden; }
+  .res-mapwrap { position: relative; min-height: 0; }
+  #resMap { position: absolute; inset: 0; }
+  .res-legend { position: absolute; left: 12px; bottom: 12px; z-index: 500; background: var(--card); padding: 6px 10px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.2); margin: 0; }
+  .res-panel { overflow-y: auto; padding: calc(max(12px, env(safe-area-inset-top, 0px)) + 44px) 22px 22px; border-left: 1px solid var(--line); color: var(--ink); }
+  .res-panel h2 { margin: 0 0 4px; font-size: 1.2rem; }
+  .big-score { font: 800 2.4rem/1.1 system-ui, sans-serif; margin-top: 10px; } .big-score span { font-size: 1rem; color: var(--muted); font-weight: 600; }
+  .res-note { color: var(--muted); font-size: .85rem; }
+  .bar.big { height: 10px; margin: 8px 0 4px; }
+  .res-tri .tri-box { height: 220px; margin-top: 12px; } .res-tri .tri-box svg { width: 100%; height: 100%; }
+  .score-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .score-table th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 5px 4px; }
+  .score-table td { padding: 8px 4px; border-top: 1px solid var(--line); }
+  .score-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .score-table tr.me td { background: rgba(216,31,96,.08); font-weight: 600; }
+  .score-table .cell-sub { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  @media (max-width: 820px) { #results.split { grid-template-columns: 1fr; grid-template-rows: 45% 55%; } .res-panel { border-left: 0; border-top: 1px solid var(--line); padding-top: 16px; } }
   .score-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; }
   .score { flex: 1; min-width: 140px; padding: 10px 12px; border-radius: 10px; background: var(--field); }
   .score b { display: block; font-size: 1.4rem; }
@@ -128,7 +150,8 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <div class="sat-tools" id="satTools" hidden>
-  <div class="seg" role="group" aria-label="Background"><button type="button" data-base="map" class="on">Grey map</button><button type="button" data-base="none">No map</button></div>
+  <!-- the grey map is always on (the background choice is switched off) -->
+  <div class="seg" role="group" aria-label="Background" hidden><button type="button" data-base="map" class="on">Grey map</button><button type="button" data-base="none">No map</button></div>
   <div class="seg" role="group" aria-label="Relief"><button type="button" data-relief="shade" class="on">Shaded</button><button type="button" data-relief="topo">Topo</button><button type="button" data-relief="lines">Lines</button></div>
   <div class="sat-legend" id="satLegend" aria-hidden="true"></div>
   <label>Soil layer <input type="range" id="satOpacity" min="0" max="1" step="0.05" value="0.7"></label>
@@ -153,6 +176,7 @@
   <button type="button" class="guess" id="guess" disabled>Place the soil and the pin</button>
   <div class="locked" id="locked" role="status" hidden></div>
 </div>
+<div class="vs-hud" id="vsHud" hidden></div>
 
 <!-- the lobby, laid out like BroBro's party lobby (css/bb-lobby.css): BroBro's party, drawn here -->
 <div class="results bbl" id="lobby" hidden>
@@ -165,8 +189,11 @@
           <div class="bbl-rules">
             <span class="bbl-r">Rounds <b id="lobRounds"></b></span>
             <span class="bbl-r"><label for="lobTime">Time</label><select id="lobTime"></select><b id="lobTimeVal" hidden></b></span>
+            <span class="bbl-r no-sat"><label for="lobDuel">Duel</label><input type="checkbox" id="lobDuel"><b id="lobDuelVal" hidden></b></span>
+            <span class="bbl-r no-sat" id="lobRushRow" hidden><label for="lobRush">Rush</label><select id="lobRush"></select><b id="lobRushVal" hidden></b></span>
             <span class="bbl-r sat-only"><label for="lobExpert">Expert</label><input type="checkbox" id="lobExpert"><b id="lobExpertVal" hidden></b></span>
           </div>
+          <p class="bbl-note no-sat" id="lobDuelNote" hidden>Everyone starts with 6,000 health. Score below the round's best and you lose the gap; from round 5 the damage grows (x1.5, x2, ...). Last one standing wins.</p>
           <p class="bbl-note sat-only">Expert also asks for the soil group, elevation and climate each round: up to 50,000 instead of 25,000.</p>
         </div></div>
       </div>
@@ -187,21 +214,23 @@
   </div>
 </div>
 
-<div class="results" id="results" hidden>
-  <div class="card">
+<!-- between rounds, laid out like BroBro's Classic results: the map with everyone's guesses on the left, the panel on the right -->
+<div class="results split" id="results" hidden>
+  <div class="res-mapwrap"><div id="resMap"></div><div class="legend res-legend"><span><i style="background:var(--you)"></i>Your pin</span><span><i style="background:var(--true)"></i>The spot</span><span><i style="background:#8a90a8"></i>Others</span></div></div>
+  <div class="res-panel">
     <h2 id="resTitle"></h2>
     <p class="sub" id="resSub"></p>
-    <div class="res-grid">
-      <div class="no-sat"><div class="tri-box" id="resTri"></div><div class="legend"><span><i style="background:var(--you)"></i>Your guess</span><span><i style="background:var(--true)"></i>The soil here</span><span id="resOthersKey" hidden><i style="background:#8a90a8"></i>Others</span></div></div>
-      <div><div id="resMap"></div><div class="legend"><span><i style="background:var(--you)"></i>Your pin</span><span><i style="background:var(--true)"></i>The spot</span></div></div>
-    </div>
+    <div class="big-score"><b id="resTotal">0</b> <span>points</span></div>
+    <div class="res-note" id="resTotalNote">this round, of 5,000</div>
+    <div class="bar big"><i id="barTotal"></i></div>
+    <div id="vsResult" hidden></div>
     <div class="score-row">
       <div class="score no-sat"><b id="resSoil">0</b><span id="resSoilNote"></span><div class="bar"><i id="barSoil"></i></div></div>
       <div class="score"><b id="resPlace">0</b><span id="resPlaceNote"></span><div class="bar"><i id="barPlace"></i></div></div>
       <div class="score" id="resExpertBox" hidden><b id="resExpert">0</b><span id="resExpertNote"></span><div class="bar"><i id="barExpert"></i></div></div>
-      <div class="score"><b id="resTotal">0</b><span id="resTotalNote">this round, of 5,000</span><div class="bar"><i id="barTotal"></i></div></div>
     </div>
-    <div class="tbl" id="resTableWrap" hidden><table><thead><tr><th>#</th><th>Player</th><th>Soil</th><th class="num">Soil pts</th><th class="num">Distance</th><th class="num">Place pts</th><th class="num">Time</th><th class="num">Points</th><th class="num">Total</th></tr></thead><tbody id="resRows"></tbody></table></div>
+    <div class="no-sat res-tri"><div class="tri-box" id="resTri"></div><div class="legend"><span><i style="background:var(--you)"></i>Your guess</span><span><i style="background:var(--true)"></i>The soil here</span><span id="resOthersKey" hidden><i style="background:#8a90a8"></i>Others</span></div></div>
+    <div class="tbl" id="resTableWrap"><table class="score-table"><thead><tr><th>#</th><th>Player</th><th class="num">Distance</th><th class="num">Time</th><th class="num">Points</th><th class="num" id="resTotalHead">Total</th></tr></thead><tbody id="resRows"></tbody></table></div>
     <div class="acts" id="resActs"></div>
   </div>
 </div>
@@ -221,6 +250,8 @@
 <script src="js/config.js"></script>
 <script src="js/soil.js"></script>
 <script src="js/brobro.js"></script>
+<script src="js/spot-finder.js"></script>
+<script src="js/soil-host.js"></script>
 <script src="js/soil-party.js"></script>
 <script src="js/bb-lobby.js"></script>
 <script>
@@ -352,10 +383,18 @@
   }
 
   // the guess map: no place names (they'd give the answer away)
-  var TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}";
-  var ATTR = "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ";
-  var map = L.map("map", { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([20, 0], 1);
-  L.tileLayer(TILES, { attribution: ATTR, maxZoom: 16 }).addTo(map);
+  // the guess and results maps: OpenStreetMap's standard map (place names, roads, borders: more to go on than a plain grey map)
+  var TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  var ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  var map = L.map("map", { worldCopyJump: true, minZoom: 0, zoomSnap: 0.25, zoomControl: true }).setView([20, 0], 1);
+  // the guess map opens on the whole world across its width (the inhabited latitudes, 2:1 like an 18 x 9 world map)
+  var worldPending = true;
+  function worldView() {
+    if (!map.getSize().x) { worldPending = true; return; } // hidden: do it when it's shown
+    worldPending = false; map.invalidateSize();
+    map.fitBounds([[-56, -170], [76, 190]], { animate: false, padding: [0, 0] });
+  }
+  L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(map);
   var pinMarker = null;
   function pinIcon(colour) { return L.divIcon({ className: "", html: '<div style="width:18px;height:18px;border-radius:50%;background:' + colour + ';border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }); }
   map.on("click", function (e) {
@@ -368,7 +407,7 @@
   function tab(which) {
     $("tabSoil").setAttribute("aria-selected", String(which === "soil")); $("tabMap").setAttribute("aria-selected", String(which === "map"));
     $("paneSoil").hidden = which !== "soil"; $("paneMap").hidden = which !== "map";
-    if (which === "map") setTimeout(function () { map.invalidateSize(); }, 0);
+    if (which === "map") setTimeout(function () { map.invalidateSize(); if (worldPending) worldView(); }, 0);
   }
   // the swap: the world map full screen, the clue in the small window (and back)
   function swap(on) {
@@ -376,7 +415,7 @@
     $("swap").setAttribute("aria-pressed", String(on));
     $("swap").textContent = on ? "⤡ Back to the clue" : "⤢ Full-screen guess map";
     if (on) tab("map");
-    setTimeout(function () { map.invalidateSize(); if (satMap) satMap.invalidateSize(); }, 30);
+    setTimeout(function () { map.invalidateSize(); if (satMap) { satMap.invalidateSize(); if (party && party.phase === "round") satViewLoad(); } }, 30);
   }
   $("swap").addEventListener("click", function () { swap(!document.documentElement.classList.contains("swapped")); });
   $("tabSoil").addEventListener("click", function () { if (document.documentElement.classList.contains("swapped")) swap(false); });
@@ -422,9 +461,10 @@
   });
 
   // ---------- rounds ----------
-  // How far Satellite Soil lets you look: the soil layer covers LOOK_DEG of latitude each way from the
-  // spot (about 165 km), and you can zoom out to MIN_ZOOM. Raise LOOK_DEG or lower MIN_ZOOM to make it easier.
-  var LOOK_DEG = 1.5, MIN_ZOOM = 9, NEAR_DEG = 0.14;
+  // How far Satellite Soil lets you look: you can pan LOOK_DEG of latitude each way from the spot (about 330 km)
+  // and zoom out to MIN_ZOOM (a scale bar of about 30 km). The soil always covers the whole screen: it's loaded for
+  // whatever is in view (and a margin) each time you pan or zoom. Raise LOOK_DEG or lower MIN_ZOOM to make it easier.
+  var LOOK_DEG = 3, MIN_ZOOM = 9, NEAR_DEG = 0.14;
   var satMap = null, satLayers = [], satReq = 0, satBases = null;
   // SoilGrids' own numbers (sand, silt, clay in g/kg, top 5 cm) for a box, from its WCS. `size` asks
   // SoilGrids to shrink the box to that many cells across (the wide view); without it, full 250 m detail.
@@ -432,7 +472,7 @@
     return fetch("https://maps.isric.org/mapserv?map=/map/" + prop + ".map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=" + prop + "_0-5cm_mean&FORMAT=image/tiff"
       + "&SUBSET=long(" + b[1].toFixed(4) + "," + b[3].toFixed(4) + ")&SUBSET=lat(" + b[0].toFixed(4) + "," + b[2].toFixed(4) + ")"
       + "&SUBSETTINGCRS=http://www.opengis.net/def/crs/EPSG/0/4326&OUTPUTCRS=http://www.opengis.net/def/crs/EPSG/0/4326"
-      + (size ? "&SCALESIZE=long(" + size + "),lat(" + size + ")" : ""))
+      + (size ? "&SCALESIZE=long(" + (size.w || size) + "),lat(" + (size.h || size) + ")" : ""))
       .then(function (r) { if (!r.ok) throw new Error(prop); return r.arrayBuffer(); })
       .then(function (buf) { return GeoTIFF.fromArrayBuffer(buf); })
       .then(function (t) { return t.getImage(); })
@@ -446,7 +486,8 @@
     $("satNote").textContent = "Loading the soil around the spot\u2026";
     if (!window.GeoTIFF) { $("satNote").textContent = "Couldn't load the soil layer."; return; }
     var box = function (deg) { var dl = deg / Math.max(0.2, Math.cos(spot.lat * Math.PI / 180)); return [spot.lat - deg, spot.lng - dl, spot.lat + deg, spot.lng + dl]; };
-    var wide = satPaint(n, box(LOOK_DEG), 600, 1), near = satPaint(n, box(NEAR_DEG), 0, 2);
+    satView = null; satShown = 0;
+    var wide = satViewLoad(), near = satPaint(n, box(NEAR_DEG), 0, 2);
     Promise.all([wide, near.catch(function () { return null; })]).then(function () {
       if (n === satReq) $("satNote").textContent = "SoilGrids, top 5 cm: the only colour on the map. Zoom out to read the patterns.";
     }, function () { if (n === satReq) $("satNote").textContent = "SoilGrids didn't answer, so there's no soil layer this round."; });
@@ -548,6 +589,22 @@
       var lay = L.imageOverlay(c.toDataURL(), [[bx[1], bx[0]], [bx[3], bx[2]]], { pane: "soil", className: "soil-layer", zIndex: z,
         attribution: '<a href="https://soilgrids.org">ISRIC SoilGrids</a>' }).addTo(satMap);
       satLayers.push(lay);
+      return lay;
+    });
+  }
+  // the soil for everything on screen (plus half a screen each way), at about one cell per 3 screen pixels;
+  // the previous one stays until the new one is drawn, so panning never shows a blank edge for long
+  var satView = null, satViewN = 0, satShown = 0; // satShown: the newest view drawn so far
+  function satViewLoad() {
+    if (!satMap) return Promise.resolve();
+    var b = satMap.getBounds().pad(0.5), sz = satMap.getSize(), n = satReq, v = ++satViewN;
+    var box = [Math.max(-60, b.getSouth()), b.getWest(), Math.min(84, b.getNorth()), b.getEast()];
+    var size = { w: Math.max(50, Math.min(900, Math.round(sz.x * 2 / 3))), h: Math.max(50, Math.min(900, Math.round(sz.y * 2 / 3))) };
+    return satPaint(n, box, size, 1).then(function (lay) {
+      if (!lay) return;
+      if (v < satShown) { satMap.removeLayer(lay); return; } // a newer view is already drawn; otherwise show it, even if a newer one is still loading
+      if (satView) { satMap.removeLayer(satView); satLayers = satLayers.filter(function (l) { return l !== satView; }); }
+      satView = lay; satShown = v;
     });
   }
   function showSat(spot) {
@@ -556,11 +613,13 @@
       box.textContent = "";
       var d = document.createElement("div"); d.id = "satMap"; d.style.cssText = "position:absolute;inset:0"; box.appendChild(d);
       satMap = L.map("satMap", { minZoom: MIN_ZOOM, maxZoom: 16, maxBoundsViscosity: 1 });
-      // The layers, bottom to top: a colourless base (Esri's label-free grey map, held at zoom 13 where it
-      // has no names, or nothing), the soil (the only colour), then the relief, always on: Esri's grey
-      // hillshade multiplied over everything so slopes and valleys shade the soil. Then the spot.
+      var viewT = null;
+      satMap.on("moveend resize", function () { clearTimeout(viewT); viewT = setTimeout(function () { if (party && party.phase === "round") satViewLoad(); }, 250); });
+      // The layers, bottom to top: a colourless base (Esri's World Terrain Base, greyed: it has no place names at
+      // any zoom, so zooming out gives nothing away), the soil (the only colour), then the relief, always on:
+      // Esri's grey hillshade multiplied over everything so slopes and valleys shade the soil. Then the spot.
       satBases = {
-        map: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 13, className: "grey-tiles", attribution: "Tiles &copy; Esri" }),
+        map: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 13, className: "grey-tiles", attribution: "Tiles &copy; Esri" }),
         none: L.layerGroup()
       };
       satBases.map.addTo(satMap);
@@ -597,10 +656,12 @@
       $("satLegend").appendChild(lg);
       $("satTools").hidden = false;
     }
-    // you can look around the spot (about 165 km each way) and zoom out to MIN_ZOOM, but not to the country
+    // you can look around the spot (about 330 km each way) and zoom out to MIN_ZOOM, but not to the country;
+    // each round starts zoomed all the way out, the soil covering the whole screen
     var dLat = LOOK_DEG, dLng = LOOK_DEG / Math.max(0.2, Math.cos(spot.lat * Math.PI / 180));
     satMap.setMaxBounds([[spot.lat - dLat, spot.lng - dLng], [spot.lat + dLat, spot.lng + dLng]]);
-    satMap.setView([spot.lat, spot.lng], 12);
+    satMap.invalidateSize();
+    satMap.setView([spot.lat, spot.lng], MIN_ZOOM, { animate: false });
     if (satMap._mark) satMap.removeLayer(satMap._mark);
     satMap._mark = L.circleMarker([spot.lat, spot.lng], { radius: 9, color: "#fff", weight: 3, fillColor: "#d93a3a", fillOpacity: 1 }).addTo(satMap);
     satOverlay(spot);
@@ -636,11 +697,32 @@
     if (ph === "lobby") $("viewMsg") && ($("viewMsg").textContent = "");
     if (ph === "round") enterRound(); else if (ph === "results") enterResults(); else if (ph === "final") enterFinal();
   }
+  // ----- duels (Soil Classic with settings.vs, as BroBro's Duels): health bars, the round's damage -----
+  function duel() { return !SAT && !!(party && party.settings && party.settings.vs); }
+  function vsLabel(n, mult) { return "Round " + n + (mult > 1 ? " · damage ×" + mult : ""); }
+  function vsBars(box, damage) {
+    var start = (party.vs && party.vs.start) || 6000, ul = el("ul", "vs-bars");
+    party.members.filter(function (m) { return m.health != null; })
+      .sort(function (a, b) { return b.health - a.health || a.username.localeCompare(b.username); })
+      .forEach(function (m) {
+        var li = el("li", (m.health <= 0 ? "out" : "") + (m.id === ME.id ? " me" : ""));
+        li.appendChild(el("span", "vs-name", m.username));
+        var tr = el("span", "vs-track"), fill = el("span", "vs-fill" + (m.health / start < 0.3 ? " low" : ""));
+        fill.style.width = Math.max(0, Math.min(100, m.health / start * 100)) + "%"; tr.appendChild(fill); li.appendChild(tr);
+        li.appendChild(el("span", "vs-hp", m.health <= 0 ? "out" : fmt(m.health)));
+        if (damage) { var d = damage[m.id]; li.appendChild(el("span", "vs-dmg" + (d ? "" : " none"), d ? "−" + fmt(d) : "0")); }
+        ul.appendChild(li);
+      });
+    box.textContent = ""; box.appendChild(ul);
+  }
   function update() {
     var m = me(), ph = party.phase;
+    $("chipKind").textContent = duel() ? "Soil Duels" : KIND_NAME;
     $("chipRound").hidden = $("chipScore").hidden = ph === "lobby";
-    $("chipRound").textContent = ph === "final" ? "Game over" : "Round " + party.round + " / " + party.totalRounds;
-    $("chipScore").textContent = fmt(m ? m.points : 0) + " points";
+    $("chipRound").textContent = ph === "final" ? "Game over" : duel() ? vsLabel(party.round, party.vs && party.vs.multiplier) : "Round " + party.round + " / " + party.totalRounds;
+    $("chipScore").textContent = duel() && m && m.health != null ? fmt(m.health) + " health" : fmt(m ? m.points : 0) + " points";
+    var hud = $("vsHud"); hud.hidden = !(duel() && ph === "round");
+    if (!hud.hidden) { hud.textContent = ""; hud.appendChild(el("h5", null, "Health")); var bx = el("div"); hud.appendChild(bx); vsBars(bx); }
     if (ph === "lobby") updateLobby(); else if (ph === "round") updateRound(); else if (ph === "results") updateResults(); else if (ph === "final") updateFinal();
   }
 
@@ -653,9 +735,22 @@
     $("lobMapDesc").textContent = mp.description || "";
     var pills = $("lobPills"); pills.textContent = "";
     SoilLobby.pills(mp).forEach(function (t) { pills.appendChild(el("span", null, t)); });
-    $("lobRounds").textContent = party.totalRounds;
-    $("lobSideKind").textContent = KIND_NAME;
-    $("lobSideRounds").textContent = party.totalRounds + " rounds";
+    var vs = duel();
+    $("lobKind").textContent = vs ? "Soil Duels" : KIND_NAME;
+    $("lobDesc").textContent = vs ? "Soil Classic head to head: Street View, then the soil and the pin. Fall behind the round's best and you lose health." : DESC;
+    $("lobRounds").textContent = vs ? "Until one is left" : party.totalRounds;
+    $("lobSideKind").textContent = vs ? "Soil Duels" : KIND_NAME;
+    $("lobSideRounds").textContent = vs ? "Last one standing" : party.totalRounds + " rounds";
+    // the duel switch and its rush (host only), like BroBro's Duels lobby
+    $("lobDuel").checked = vs; $("lobDuel").hidden = !host;
+    $("lobDuelVal").hidden = host; $("lobDuelVal").textContent = vs ? "On" : "Off";
+    $("lobDuelNote").hidden = !vs; $("lobRushRow").hidden = !vs;
+    var rush = (party.options && party.options.vsRush) || [0, 10, 15, 30], rs = $("lobRush");
+    var rushName = function (t) { return t ? t + " s after the first guess" : "Full rounds"; };
+    if (rs.options.length !== rush.length) { rs.textContent = ""; rush.forEach(function (t) { var o = el("option", null, rushName(t)); o.value = String(t); rs.appendChild(o); }); }
+    rs.value = String(st.vsRush || 0); rs.hidden = !host; $("lobRushVal").hidden = host; $("lobRushVal").textContent = rushName(st.vsRush || 0);
+    // picked Soil Duels on the home page: switch the duel on once (when this page opened the party itself)
+    try { if (host && !SAT && !vs && localStorage.getItem("soilguessr-vs") === "1" && !updateLobby.vsAsked) { updateLobby.vsAsked = true; send("party:settings", { vs: true }, true); } } catch (e) {}
     // best on this map: BroBro's board for this map and game, when it sends one (party.board)
     var perRound = (SAT && st.expert ? 4 : 2) * MAX;
     SoilLobby.board(party.board || mp.board || null, $("lobBoard"), $("lobBoardWrap"), perRound * party.totalRounds);
@@ -679,6 +774,8 @@
   }
   $("lobTime").addEventListener("change", function () { send("party:settings", { timeLimit: Number(this.value) }); });
   $("lobExpert").addEventListener("change", function () { send("party:settings", { expert: this.checked }); });
+  $("lobDuel").addEventListener("change", function () { try { localStorage.setItem("soilguessr-vs", this.checked ? "1" : "0"); } catch (e) {} send("party:settings", { vs: this.checked }); });
+  $("lobRush").addEventListener("change", function () { send("party:settings", { vsRush: Number(this.value) }); });
 
   // ----- round: the clue, the triangle and the pin; the guess goes to the server -----
   function enterRound() {
@@ -687,7 +784,7 @@
     $("doneSoil").hidden = $("doneMap").hidden = true;
     if (pinMarker) { map.removeLayer(pinMarker); pinMarker = null; }
     enterExpert();
-    map.setView([20, 0], 1); tab(needSoil ? "soil" : "map"); ready();
+    worldPending = true; tab(needSoil ? "soil" : "map"); setTimeout(worldView, 0); ready();
     showView(party.location);
   }
   function updateRound() {
@@ -696,9 +793,9 @@
     var guessed = players.filter(function (x) { return x.guessed; }).length;
     $("guessBox").hidden = $("guess").hidden = done;
     $("locked").hidden = !done;
-    $("locked").textContent = watching ? "You play from the next round. Watching (" + guessed + "/" + players.length + " guessed)…"
+    $("locked").textContent = watching ? (duel() && m.health === 0 ? "You're out of the duel. " : "You play from the next round. ") + "Watching (" + guessed + "/" + players.length + " guessed)…"
       : "Guess locked in. Waiting for the others (" + guessed + "/" + players.length + ")…";
-    $("endRound").hidden = !(isHost() && party.members.length > 1);
+    $("endRound").hidden = true; // the round waits for every player's guess (or the clock), as BroBro's
   }
   function submit(auto) {
     if (locked() || !(guessSoil || guessPin)) return;
@@ -731,7 +828,8 @@
   function enterResults() {
     var r = party.lastRound, loc = r.location, s = loc.soil;
     var mine = r.guesses.find(function (g) { return g.userId === ME.id; });
-    $("resTitle").textContent = "Round " + r.round + " of " + party.totalRounds + ": " + (loc.label || "this spot");
+    $("resTitle").textContent = (r.vs ? vsLabel(r.round, r.vs.multiplier) : "Round " + r.round + " of " + party.totalRounds) + ": " + (loc.label || "this spot");
+    $("vsResult").hidden = !r.vs; if (r.vs) vsBars($("vsResult"), r.vs.damage);
     $("resSub").textContent = (SAT ? "The soil you saw: " : "") + s.texture + (s.wrb ? " · " + s.wrb : "") + (s.nearKm ? " (texture measured " + s.nearKm + " km away)" : "");
     var rt = triangle($("resTri")), others = r.guesses.filter(function (g) { return g.userId !== ME.id; });
     others.forEach(function (g) { if (g.soil) dot(rt.layer, g.soil, "#8a90a8", 5); });
@@ -764,7 +862,7 @@
     // Satellite Soil: the place is the whole round, so it's scored out of 5,000
     $("barSoil").style.width = (soilPts / MAX * 100) + "%"; $("barPlace").style.width = (placePts / (SAT ? 2 * MAX : MAX) * 100) + "%";
 
-    if (!resMap) { resMap = L.map("resMap", { worldCopyJump: true }); L.tileLayer(TILES, { attribution: ATTR, maxZoom: 16 }).addTo(resMap); }
+    if (!resMap) { resMap = L.map("resMap", { worldCopyJump: true }); L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(resMap); }
     if (resLayer) resMap.removeLayer(resLayer);
     var t = L.latLng(loc.lat, loc.lng), pts2 = [t], layers = [];
     r.guesses.forEach(function (g) {
@@ -777,13 +875,18 @@
     resLayer = L.layerGroup(layers).addTo(resMap);
     setTimeout(function () { resMap.invalidateSize(); if (pts2.length > 1) resMap.fitBounds(L.latLngBounds(pts2).pad(0.3), { maxZoom: 8 }); else resMap.setView(t, 5); }, 30);
 
-    var totals = {}; party.members.forEach(function (m) { totals[m.id] = m.points; });
-    $("resTableWrap").hidden = r.guesses.length < 2;
+    // BroBro's score table: a duel shows health left where a normal game shows the running total
+    var totals = {}; party.members.forEach(function (m) { totals[m.id] = r.vs ? m.health : m.points; });
+    $("resTotalHead").textContent = r.vs ? "Health" : "Total";
     var rows = $("resRows"); rows.textContent = "";
     r.guesses.forEach(function (g, n) {
       var tr = el("tr", g.userId === ME.id ? "me" : "");
-      [[String(n + 1)], [g.username], [g.texture || "no guess"], [fmt(g.soilPts), 1], [fmtKm(g.distanceKm), 1], [fmt(g.placePts), 1], [fmtClock(g.timeMs), 1], [fmt(g.points), 1], [totals[g.userId] != null ? fmt(totals[g.userId]) : "—", 1]]
-        .forEach(function (c) { tr.appendChild(el("td", c[1] ? "num" : "", c[0])); });
+      tr.appendChild(el("td", "", String(n + 1)));
+      var who = el("td"); who.appendChild(document.createTextNode(g.username));
+      if (!SAT) who.appendChild(el("span", "cell-sub", (g.texture || "no soil guess") + " · soil " + fmt(g.soilPts)));
+      tr.appendChild(who);
+      [[g.lat == null ? "no guess" : fmtKm(g.distanceKm)], [fmtClock(g.timeMs)], [fmt(g.points)], [totals[g.userId] != null ? fmt(totals[g.userId]) : "—"]]
+        .forEach(function (c) { tr.appendChild(el("td", "num", c[0])); });
       rows.appendChild(tr);
     });
   }
@@ -798,16 +901,19 @@
 
   // ----- final: the ranking, your rounds, and Play again / Change settings (host) -----
   function enterFinal() {
-    var ranked = party.members.slice().sort(function (a, b) { return b.points - a.points; }), top = ranked[0];
+    // a duel is won on health left (then points), like BroBro's; other games on points
+    var vsg = duel() && party.members.some(function (m) { return m.health != null; });
+    var ranked = party.members.slice().sort(function (a, b) { return (vsg ? (b.health || 0) - (a.health || 0) : 0) || b.points - a.points; }), top = ranked[0];
     // 5,000 a round; Expert Satellite Soil adds up to another 5,000 (25,000 -> 50,000 over five rounds)
     var n = party.history.length, max = n * (SAT && party.settings && party.settings.expert ? 4 : 2) * MAX, head = $("finalHead"); head.textContent = "";
-    if (ranked.length > 1) { head.appendChild(el("div", "big", "🏆 " + top.username)); head.appendChild(el("p", "sub", "wins with " + fmt(top.points) + " of " + fmt(max) + " points")); }
+    if (vsg && ranked.length > 1) { head.appendChild(el("div", "big", "🏆 " + top.username)); head.appendChild(el("p", "sub", "wins the duel with " + fmt(top.health) + " health left, after " + n + " rounds")); }
+    else if (ranked.length > 1) { head.appendChild(el("div", "big", "🏆 " + top.username)); head.appendChild(el("p", "sub", "wins with " + fmt(top.points) + " of " + fmt(max) + " points")); }
     else { head.appendChild(el("div", "big", fmt(top ? top.points : 0))); head.appendChild(el("p", "sub", "out of " + fmt(max) + " points")); }
     $("finalRankWrap").hidden = ranked.length < 2;
     var rank = $("finalRank"); rank.textContent = "";
     ranked.forEach(function (m, k) {
       var tr = el("tr", m.id === ME.id ? "me" : "");
-      [[String(k + 1)], [m.username], [m.roundsPlayed + "/" + n, 1], [fmtClock(m.timeMs), 1], [fmt(m.points), 1]].forEach(function (c) { tr.appendChild(el("td", c[1] ? "num" : "", c[0])); });
+      [[String(k + 1)], [m.username], [m.roundsPlayed + "/" + n, 1], [fmtClock(m.timeMs), 1], [vsg ? (m.health > 0 ? fmt(m.health) + " hp" : "out") + " · " + fmt(m.points) : fmt(m.points), 1]].forEach(function (c) { tr.appendChild(el("td", c[1] ? "num" : "", c[0])); });
       rank.appendChild(tr);
     });
     var rows = $("finalRows"); rows.textContent = "";
@@ -828,22 +934,23 @@
   function goHome() { api.emit("party:leave").then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
 
   // ---------- connect: back into your game if one is on, else a new party in its lobby ----------
-  // Soil games are BroBro parties, on BroBro's server: no connection, no game.
+  // Soil games are BroBro parties, on BroBro's server. If BroBro doesn't start one (or isn't reachable),
+  // js/soil-host.js runs the same game for your BroBro party (js/soil-party.js decides).
   api = SoilParty.connect(onState);
   function cant(text) {
     var v = $("viewMsg"); v.textContent = text + " ";
     var a = el("a", "", "Back to Soilguessr"); a.href = "landing.html"; v.appendChild(a);
   }
   api.ready.then(function () {
-    if (!api.connected()) { cant(ME.real ? "Couldn't connect to BroBro's party server." : "Soil games are BroBro parties, so they need the BroBro connection."); return; }
     // the home page creates the party on the map you picked and then opens this page, so BroBro's party:state may
     // still be on its way: give it two seconds before opening a party here (on that same map if one was picked)
     setTimeout(function () {
       var c = api.current();
       if (c && c.kind === KIND && c.phase !== "final") return;
+      if (api.isLocal()) return;
       var mapId = null; try { mapId = localStorage.getItem("soilguessr-map-" + KIND); } catch (e) {}
       api.emit("party:create", { mapId: mapId || "soilguessr:starter", kind: KIND }).then(function (r) {
-        if (!r.ok) cant(r.error === "not_connected" ? "Lost the connection to BroBro." : r.error || "BroBro couldn't start the game.");
+        if (!r.ok) cant(r.error || "Couldn't start the game.");
       });
     }, 2000);
   });

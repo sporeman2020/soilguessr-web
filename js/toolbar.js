@@ -25,9 +25,14 @@
 
   // ---------- styles ----------
   var css = '' +
-    '.tb{position:fixed;top:max(8px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:40;display:flex;align-items:center;gap:4px;padding:5px 8px;background:#11174a;color:#fff;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.28);font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif}' +
+    // theme tokens for the bar, menu, sidebar, chat and texts: light like BroBro's light mode, dark #2a3046
+    ':root{--tb-bg:#ffffff;--tb-fg:#00073a;--tb-muted:#5d6180;--tb-field:#fff4ee;--tb-line:#f0e0d6;--tb-hover:rgba(0,7,58,.06);--tb-bubble:#f3e9e2;--tb-scroll:#e3c9bb}' +
+    ':root[data-theme="dark"]{--tb-bg:#2a3046;--tb-fg:#ffffff;--tb-muted:#aab1d9;--tb-field:#343b55;--tb-line:rgba(255,255,255,.12);--tb-hover:rgba(255,255,255,.12);--tb-bubble:#343b55;--tb-scroll:rgba(255,255,255,.22)}' +
+    // thin scrollbars, as on BroBro (its main area and sidebar: scrollbar-width thin, line colour on a clear track)
+    'html,body,.tb-side,.tb-chat .ch-m{scrollbar-width:thin;scrollbar-color:var(--tb-scroll) transparent}' +
+    '.tb{position:fixed;top:max(8px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:40;display:flex;align-items:center;gap:4px;padding:5px 8px;background:var(--tb-bg);color:var(--tb-fg);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.28);font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif}' +
     '.tb button{display:grid;place-items:center;min-width:32px;height:32px;padding:0 6px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;cursor:pointer}' +
-    '.tb button:hover{background:rgba(255,255,255,.12)}' +
+    '.tb button:hover{background:var(--tb-hover)}' +
     '.tb button:focus-visible{outline:2px solid #ffb24a;outline-offset:1px}' +
     '.tb svg{width:17px;height:17px;display:block}' +
     '.tb .who{display:flex;align-items:center;gap:8px;padding:0 6px 0 4px}' +
@@ -35,31 +40,50 @@
     '.tb .who .ph{display:grid;place-items:center;font-size:12px;color:#fff}' +
     '.tb .who .nm{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.tb .caret{width:12px;height:12px;opacity:.8}' +
-    '.tb-menu{position:fixed;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);right:max(12px,env(safe-area-inset-right,0px));z-index:41;min-width:220px;padding:6px;background:#11174a;color:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.35);font:15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}' +
+    '.tb-menu{position:fixed;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);right:max(12px,env(safe-area-inset-right,0px));z-index:41;min-width:220px;padding:6px;background:var(--tb-bg);color:var(--tb-fg);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.35);font:15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}' +
     '.tb-menu a,.tb-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer}' +
-    '.tb-menu a:hover,.tb-menu button:hover,.tb-menu a:focus-visible,.tb-menu button:focus-visible{background:rgba(255,255,255,.12);outline:none}' +
-    '.tb-menu hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:6px 4px}' +
+    '.tb-menu a:hover,.tb-menu button:hover,.tb-menu a:focus-visible,.tb-menu button:focus-visible{background:var(--tb-hover);outline:none}' +
+    '.tb-menu hr{border:0;border-top:1px solid var(--tb-line);margin:6px 4px}' +
     '.tb-menu .danger{color:#ff8a80}' +
-    '.tb-tab{position:fixed;top:calc(max(8px,env(safe-area-inset-top,0px)) + 54px);right:max(12px,env(safe-area-inset-right,0px));z-index:39;width:28px;height:28px;border:0;border-radius:50%;background:#11174a;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}' +
+    '.tb-tab{position:fixed;top:calc(max(8px,env(safe-area-inset-top,0px)) + 54px);right:max(12px,env(safe-area-inset-right,0px));z-index:39;width:28px;height:28px;border:0;border-radius:50%;background:var(--tb-bg);color:var(--tb-fg);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}' +
     '.tb-tab svg{width:14px;height:14px}' +
-    '.tb-side{position:fixed;top:0;right:0;bottom:0;z-index:38;width:min(280px,86vw);padding:calc(max(8px,env(safe-area-inset-top,0px)) + 92px) 14px 16px;background:#0b1147;color:#fff;box-shadow:-8px 0 24px rgba(0,0,0,.3);overflow-y:auto;font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}' +
-    '.tb-side .box{background:#141b5a;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px 12px 10px;margin-bottom:14px}' +
-    '.tb-side h4{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#aab1d9}' +
+    '.tb-side{position:fixed;top:0;right:0;bottom:0;z-index:38;width:min(280px,86vw);padding:calc(max(8px,env(safe-area-inset-top,0px)) + 92px) 14px 16px;background:var(--tb-bg);color:var(--tb-fg);box-shadow:-8px 0 24px rgba(0,0,0,.3);overflow-y:auto;font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}' +
+    '.tb-side .box{background:var(--tb-field);border:1px solid var(--tb-line);border-radius:14px;padding:12px 12px 10px;margin-bottom:14px}' +
+    '.tb-side h4{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--tb-muted)}' +
     '.tb-side .row{display:flex;align-items:center;gap:9px;padding:5px 2px}' +
     '.tb-side .row img,.tb-side .row .ph{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#2a3170;border:2px solid #f4ad34;flex:none;display:grid;place-items:center;font-size:12px}' +
     '.tb-side .row.off img,.tb-side .row.off .ph{border-color:#5b6290;opacity:.7}' +
     '.tb-side .row .t{min-width:0;flex:1}' +
     '.tb-side .row .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.tb-side .row .n small{font-weight:400;color:#aab1d9}' +
-    '.tb-side .row .s{font-size:12px;color:#aab1d9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.tb-side .row .n small{font-weight:400;color:var(--tb-muted)}' +
+    '.tb-side .row .s{font-size:12px;color:var(--tb-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.tb-side .chip{font-size:11px;padding:2px 7px;border-radius:999px;background:#3a3410;color:#ffd75e;font-weight:700}' +
-    '.tb-side .chip.g{background:#252c66;color:#c9cff0}' +
-    '.tb-side .leave{width:100%;margin-top:8px;padding:8px;border:1px solid rgba(255,255,255,.15);border-radius:10px;background:#0b1147;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}' +
+    '.tb-side .chip.g{background:var(--tb-field);color:var(--tb-muted)}' +
+    '.tb-side .chat-b{position:relative;flex:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--tb-muted);display:grid;place-items:center;cursor:pointer}.tb-side .chat-b:hover,.tb-side .chat-b.on{background:var(--tb-hover);color:var(--tb-fg)}' +
+    '.tb-side .chat-b .n,.tb-tab[data-unread]:not([data-unread=""])::after{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font:700 10px/16px system-ui,sans-serif;text-align:center}' +
+    '.tb-tab[data-unread]:not([data-unread=""])::after{content:attr(data-unread)}' +
+    '.tb-chat{margin:0 0 12px;border:1px solid var(--tb-line);border-radius:12px;background:var(--tb-field);display:flex;flex-direction:column;overflow:hidden}' +
+    '.tb-chat .ch-h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--tb-line)}' +
+    '.tb-chat .ch-t{display:flex;align-items:center;gap:8px;flex:1;min-width:0}.tb-chat .ch-t img,.tb-chat .ch-t .ph{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;background:#2a3170}' +
+    '.tb-chat .ch-s{font-size:11px;color:var(--tb-muted)}.tb-chat .ch-s.on{color:#46c46e}' +
+    '.tb-chat .ch-x{border:0;background:none;color:var(--tb-muted);font-size:20px;line-height:1;cursor:pointer;padding:0 4px}' +
+    '.tb-chat .ch-m{height:220px;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:4px}' +
+    '.tb-chat .ch-e{color:var(--tb-muted);font-size:13px;margin:auto;text-align:center}.tb-chat .ch-d{align-self:center;font-size:11px;color:var(--tb-muted);margin:6px 0 2px}' +
+    '.tb-chat .ch-r{display:flex;flex-direction:column;max-width:85%}.tb-chat .ch-r.mine{align-self:flex-end;align-items:flex-end}' +
+    '.tb-chat .ch-r .b{padding:6px 10px;border-radius:14px;background:var(--tb-bubble);font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}.tb-chat .ch-r.mine .b{background:#f4ad34;color:#1a1d33}' +
+    '.tb-chat .ch-r time{font-size:10px;color:var(--tb-muted);margin:1px 4px}' +
+    '.tb-chat .ch-f{display:flex;gap:6px;padding:8px;border-top:1px solid var(--tb-line)}.tb-chat .ch-f input{flex:1;min-width:0;padding:7px 10px;border-radius:8px;border:1px solid var(--tb-line);background:var(--tb-field);color:var(--tb-fg);font:14px system-ui,sans-serif}' +
+    '.tb-chat .ch-f button{padding:7px 12px;border:0;border-radius:8px;background:#f4ad34;color:#1a1d33;font:700 13px system-ui,sans-serif;cursor:pointer}' +
+    '.tb-tiles{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;gap:6px;max-width:min(320px,calc(100vw - 24px))}' +
+    '.tb-tile{display:flex;align-items:center;gap:8px;padding:8px 12px;border:0;border-radius:12px;background:var(--tb-bg);color:var(--tb-fg);box-shadow:0 6px 18px rgba(0,0,0,.3);text-align:left;cursor:pointer;font:13px system-ui,sans-serif}' +
+    '.tb-tile img,.tb-tile .ph{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:#2a3170}.tb-tile span{display:flex;flex-direction:column;min-width:0}.tb-tile span span{color:var(--tb-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.tb-side .join{flex:none;padding:4px 10px;border:0;border-radius:8px;background:#f4ad34;color:#1a1d33;font:700 12px system-ui,sans-serif;cursor:pointer}' +
+    '.tb-side .leave{width:100%;margin-top:8px;padding:8px;border:1px solid var(--tb-line);border-radius:10px;background:var(--tb-bg);color:var(--tb-fg);font:700 14px system-ui,sans-serif;cursor:pointer}' +
     '.tb-side .find{position:relative;margin-bottom:14px}' +
-    '.tb-side .find input{width:100%;padding:9px 12px 9px 32px;border:1px solid rgba(255,255,255,.15);border-radius:999px;background:#141b5a;color:#fff;font:inherit}' +
-    '.tb-side .find svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#aab1d9}' +
-    '.tb-side .off-t{display:flex;align-items:center;gap:6px;width:100%;margin-top:6px;padding:6px 2px;border:0;background:none;color:#aab1d9;font:700 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}' +
-    '.tb-side .msg{margin:0;color:#aab1d9;font-size:13px}' +
+    '.tb-side .find input{width:100%;padding:9px 12px 9px 32px;border:1px solid var(--tb-line);border-radius:999px;background:var(--tb-field);color:var(--tb-fg);font:inherit}' +
+    '.tb-side .find svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--tb-muted)}' +
+    '.tb-side .off-t{display:flex;align-items:center;gap:6px;width:100%;margin-top:6px;padding:6px 2px;border:0;background:none;color:var(--tb-muted);font:700 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}' +
+    '.tb-side .msg{margin:0;color:var(--tb-muted);font-size:13px}' +
     'header.bar{padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 250px)!important}' +
     '.mark{display:none!important}' +
     (INGAME ? 'header.bar{display:none!important}' : '') +
@@ -69,43 +93,32 @@
   // page's search (or a game's chips) in the middle, theme and account on the right. In a game
   // (<html data-soil-ingame>) they float as the pill instead.
   if (!INGAME && !GUEST) css +=
-    '.tb-top{position:fixed;top:0;left:0;right:0;z-index:40;height:48px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:env(safe-area-inset-top,0px) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));background:#0b1147;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06)}' +
+    '.tb-top{position:fixed;top:0;left:0;right:0;z-index:40;height:48px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:env(safe-area-inset-top,0px) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));background:var(--tb-bg);color:var(--tb-fg);box-shadow:0 1px 0 var(--tb-line)}' +
     '.tb-top .brand{display:flex;align-items:center;gap:8px;justify-self:start;color:inherit;text-decoration:none;font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em}' +
     '.tb-top .brand img{height:30px;width:auto;display:block}' +
     '.tb-top .mid{min-width:0;display:flex;justify-content:center}' +
     '.tb-top .mid .search{flex:none!important;width:min(340px,38vw);margin:0!important}' +
-    '.tb-top .mid .search input{background:#141b5a!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important;padding:6px 12px 6px 32px!important;font-size:.85rem!important}' +
-    '.tb-top .mid .search input::placeholder{color:#aab1d9!important}' +
-    '.tb-top .mid .search svg{color:#aab1d9!important}' +
-    '.tb-top .tb button:hover{background:rgba(255,255,255,.12)}' +
+    '.tb-top .mid .search input{background:var(--tb-field)!important;border-color:var(--tb-line)!important;color:var(--tb-fg)!important;padding:6px 12px 6px 32px!important;font-size:.85rem!important}' +
+    '.tb-top .mid .search input::placeholder{color:var(--tb-muted)!important}' +
+    '.tb-top .mid .search svg{color:var(--tb-muted)!important}' +
+    '.tb-top .tb button:hover{background:var(--tb-hover)}' +
     
     
-    ':root[data-theme="dark"] .tb-top{background:#2a3046;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06)}' +
-    ':root[data-theme="dark"] .tb-top .mid .search input{background:#343b55!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important}' +
-    ':root[data-theme="dark"] .tb-top .mid .search input::placeholder,:root[data-theme="dark"] .tb-top .mid .search svg{color:#aab1d9!important}' +
-    ':root[data-theme="dark"] .tb-top .tb button:hover{background:rgba(255,255,255,.12)}' +
-    ':root[data-theme="dark"] .tb-top .chip{background:#343b55;border-color:rgba(255,255,255,.18);color:#fff}' +
-    '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tb-top{background:#0b1147;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06)}' +
-    ':root:not([data-theme="light"]) .tb-top .mid .search input{background:#141b5a!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important}' +
-    ':root:not([data-theme="light"]) .tb-top .mid .search input::placeholder,:root:not([data-theme="light"]) .tb-top .mid .search svg{color:#aab1d9!important}' +
-    ':root:not([data-theme="light"]) .tb-top .tb button:hover{background:rgba(255,255,255,.12)}' +
-    ':root:not([data-theme="light"]) .tb-top .chip{background:#141b5a;border-color:rgba(255,255,255,.18);color:#fff}}' +
     '.tb-top .mid .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:14px;height:14px}' +
     '.tb-top .mid .search input{width:100%;border:1px solid;border-radius:999px;font:inherit}' +
     '.tb-top .chips{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden}' +
-    '.tb-top .chip{padding:5px 12px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:#141b5a;color:#fff;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap}' +
+    '.tb-top .chip{padding:5px 12px;border:1px solid var(--tb-line);border-radius:999px;background:var(--tb-field);color:var(--tb-fg);font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap}' +
     '.tb-top .tb{position:static;justify-self:end;background:none;box-shadow:none;padding:0;color:inherit}' +
     '.tb-top .tb .fs{display:none}' +
     '.tb-top~.tb-menu{top:calc(env(safe-area-inset-top,0px) + 52px)}' +
     '.tb-top~.tb-tab{top:calc(env(safe-area-inset-top,0px) + 58px)}' +
     '.tb-top~.tb-side{padding-top:calc(env(safe-area-inset-top,0px) + 96px)}' +
     'body.has-tb-top{padding-top:calc(48px + env(safe-area-inset-top,0px))}' +
-    'html.tb-docked,html.tb-docked body{overflow:hidden}html.tb-docked body{position:fixed;top:0;left:0;bottom:0;right:280px;overflow-y:auto;overflow-x:hidden}html.tb-docked .tb-side{width:280px;box-shadow:none;border-left:1px solid rgba(255,255,255,.08)}html.tb-docked .tb-tab{display:none}' +
+    'html.tb-docked,html.tb-docked body{overflow:hidden}html.tb-docked body{position:fixed;top:0;left:0;bottom:0;right:280px;overflow-y:auto;overflow-x:hidden}html.tb-docked .tb-side{width:280px;box-shadow:none;border-left:1px solid var(--tb-line)}html.tb-docked .tb-tab{display:none}' +
     'body.has-tb-top>.bar,body.has-tb-top header.bar{display:none!important}' +
     '@media (max-width:600px){.tb-top .brand span{display:none}.tb-top .mid .search{width:46vw}}';
   if (DARK_TOKENS) css +=
-    ':root[data-theme="dark"]{--card:#2a3046;--ink:#eef1f8;--muted:#a9b0c6;--line:rgba(255,255,255,.14);--field:#343b55;color-scheme:dark}' +
-    ':root[data-theme="dark"] .tb-side,:root[data-theme="dark"] .tb-menu,:root[data-theme="dark"] .tb,:root[data-theme="dark"] .tb-tab{background:#2a3046}' +
+    ':root[data-theme="dark"]{--card:#2a3046;--ink:#eef1f8;--muted:#a9b0c6;--line:var(--tb-line);--field:#343b55;color-scheme:dark}' +
     ':root[data-theme="dark"] .map{background:#161b2c}';
   var st = document.createElement("style");
   st.textContent = css;
@@ -244,13 +257,13 @@
       });
   }
   css = '' +
-    '.tb-dlg{border:0;border-radius:16px;padding:20px;width:min(360px,92vw);background:#11174a;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.45);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}' +
+    '.tb-dlg{border:0;border-radius:16px;padding:20px;width:min(360px,92vw);background:var(--tb-bg);color:var(--tb-fg);box-shadow:0 20px 50px rgba(0,0,0,.45);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}' +
     '.tb-dlg::backdrop{background:rgba(5,8,30,.55)}' +
     '.tb-dlg h3{margin:0 0 12px;font-size:1.1rem}' +
     '.tb-dlg label{display:block;margin:10px 0 4px;font-size:.85rem;color:#c9cff0}' +
-    '.tb-dlg input[type=password],.tb-dlg input[type=email]{width:100%;padding:9px 12px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:#0b1147;color:#fff;font:inherit}' +
+    '.tb-dlg input[type=password],.tb-dlg input[type=email]{width:100%;padding:9px 12px;border:1px solid var(--tb-line);border-radius:10px;background:var(--tb-field);color:var(--tb-fg);font:inherit}' +
     '.tb-dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}' +
-    '.tb-dlg .acts button{padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:none;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}' +
+    '.tb-dlg .acts button{padding:8px 14px;border-radius:10px;border:1px solid var(--tb-line);background:none;color:var(--tb-fg);font:700 14px system-ui,sans-serif;cursor:pointer}' +
     '.tb-dlg .acts .go{background:#f2690d;border-color:#f2690d}' +
     '.tb-dlg .err{margin:10px 0 0;color:#ff8a80;font-size:.9rem;min-height:1em}' +
     '.tb-dlg canvas{display:block;width:200px;height:200px;margin:8px auto;border-radius:50%;background:#0b1147;cursor:grab;touch-action:none}' +
@@ -343,8 +356,114 @@
   }
 
   // ---------- the sidebar: your party and friends, from brobro ----------
-  var side = null, tab = null, partyBox, findIn, onList, offBtn, offList, msg;
-  var state = { me: null, party: null, presence: [], friends: null, showOff: false, query: "", socket: null };
+  var side = null, tab = null, partyBox, findIn, onList, offBtn, offList, msg, chatDock;
+  var state = { me: null, party: null, presence: [], showOff: false, query: "", socket: null };
+
+  // ---------- chat with friends: BroBro's own chat (same server events as its app.js), so a
+  // conversation is the same one on both sites. Kept on window so it survives route.js page swaps. ----------
+  var chat = window.__tbChat || (window.__tbChat = { open: false, with: null, unread: {}, threads: {} });
+  var chatEls = {};
+  function ack(ev, payload) {
+    return new Promise(function (resolve) {
+      if (!state.socket) { resolve(null); return; }
+      var done = false, t = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 8000);
+      state.socket.emit(ev, payload || {}, function (res) { if (done) return; done = true; clearTimeout(t); resolve(res && res.ok ? res : null); });
+    });
+  }
+  function friendById(id) { for (var i = 0; i < state.presence.length; i++) { var p = state.presence[i]; if (p.id === id && p.rel === "friend") return p; } return null; }
+  function buildChat() {
+    var d = el("div", "tb-chat"); d.hidden = true;
+    var head = el("div", "ch-h"); var title = el("div", "ch-t");
+    var x = el("button", "ch-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close chat");
+    x.addEventListener("click", function () { closeChat(); });
+    head.appendChild(title); head.appendChild(x);
+    var msgs = el("div", "ch-m");
+    var form = el("form", "ch-f"); var inp = el("input"); inp.type = "text"; inp.maxLength = 500; inp.placeholder = "Message"; inp.setAttribute("aria-label", "Message");
+    var send = el("button", "", "Send"); send.type = "submit";
+    form.appendChild(inp); form.appendChild(send);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var text = inp.value.trim(); if (!text || !chat.with) return;
+      inp.value = "";
+      ack("chat:send", { userId: chat.with, text: text }).then(function (r) { if (!r) inp.value = text; }); // keep it to try again
+    });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Escape") closeChat(); });
+    d.appendChild(head); d.appendChild(msgs); d.appendChild(form);
+    chatEls = { dock: d, title: title, msgs: msgs, input: inp };
+    return d;
+  }
+  function renderChatMsgs() {
+    var box = chatEls.msgs; if (!box) return;
+    var list = chat.threads[chat.with]; box.textContent = "";
+    if (!list) { box.appendChild(el("p", "ch-e", "Loading…")); return; }
+    if (!list.length) { box.appendChild(el("p", "ch-e", "No messages yet. Say hi!")); return; }
+    var lastDay = "";
+    list.forEach(function (m) {
+      var d = new Date(m.at), day = d.toDateString();
+      if (day !== lastDay) { box.appendChild(el("div", "ch-d", day === new Date().toDateString() ? "Today" : d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }))); lastDay = day; }
+      var mine = state.me && m.from === state.me.id;
+      var row = el("div", "ch-r " + (mine ? "mine" : "theirs"));
+      row.appendChild(el("span", "b", m.text)); row.appendChild(el("time", "", d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })));
+      box.appendChild(row);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+  function renderChat() {
+    if (!chatEls.dock) return;
+    var total = 0; for (var k in chat.unread) total += chat.unread[k] || 0;
+    if (tab) { tab.setAttribute("data-unread", total ? (total > 99 ? "99+" : String(total)) : ""); }
+    var f = chat.with && friendById(chat.with);
+    if (chat.open && !f && state.presence.length) { chat.open = false; chat.with = null; }
+    chatEls.dock.hidden = !(chat.open && f);
+    if (chatEls.dock.hidden) return;
+    chatEls.title.textContent = ""; chatEls.title.appendChild(face(f));
+    chatEls.title.appendChild(el("b", "", f.username));
+    chatEls.title.appendChild(el("span", "ch-s " + (f.status === "offline" ? "off" : "on"), f.status === "offline" ? "offline" : "online"));
+    renderChatMsgs();
+  }
+  function openChat(id) {
+    if (!id) return;
+    chat.open = true; chat.with = id; delete chat.unread[id];
+    if (side && side.hidden && tab) tab.click(); // small screens: the chat is in the pop-out
+    if (window.__tbRenderPeople) window.__tbRenderPeople();
+    renderChat();
+    ack("chat:open", { userId: id }).then(function (r) {
+      if (r && chat.with === id) { chat.threads[id] = r.messages || []; renderChatMsgs(); }
+      else if (!r && chat.with === id && !chat.threads[id]) { chat.threads[id] = []; renderChatMsgs(); }
+      if (chat.with === id && chatEls.input) chatEls.input.focus();
+    });
+  }
+  function closeChat() { chat.open = false; chat.with = null; renderChat(); if (window.__tbRenderPeople) window.__tbRenderPeople(); }
+  function chatGotMessage(data) {
+    if (!data || !data.message) return;
+    var other = data["with"], m = data.message, list = chat.threads[other];
+    if (list && !list.some(function (x) { return x.at === m.at && x.from === m.from; })) list.push(m);
+    var isOpen = chat.open && chat.with === other;
+    if (!(state.me && m.from === state.me.id)) {
+      if (isOpen && !document.hidden) { if (state.socket) state.socket.emit("chat:read", { userId: other }); }
+      else {
+        chat.unread[other] = (chat.unread[other] || 0) + 1;
+        if (!isOpen) showText(other, data.username, m.text);
+        if (window.__tbRenderPeople) window.__tbRenderPeople();
+      }
+    }
+    renderChat();
+  }
+  // a text on screen for a few seconds (three at most), like BroBro's: click it to answer
+  function showText(id, username, text) {
+    var box = document.querySelector(".tb-tiles");
+    if (!box) { box = el("div", "tb-tiles"); document.body.appendChild(box); }
+    var t = el("button", "tb-tile"); t.type = "button";
+    t.appendChild(face(friendById(id) || { username: username }));
+    var s = el("span"); s.appendChild(el("b", "", username || "A friend")); s.appendChild(el("span", "", text)); t.appendChild(s);
+    t.addEventListener("click", function () { t.remove(); openChat(id); });
+    box.appendChild(t);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(function () { t.remove(); }, 7000);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && chat.open && chat.with && state.socket) state.socket.emit("chat:read", { userId: chat.with });
+  });
   if (!GUEST) {
     side = el("aside", "tb-side"); side.setAttribute("aria-label", "Party and friends");
     partyBox = el("div", "box");
@@ -354,7 +473,8 @@
     var onHead = el("h4"); onList = el("div");
     offBtn = el("button", "off-t"); offBtn.type = "button"; offList = el("div"); offList.hidden = true;
     msg = el("p", "msg");
-    side.appendChild(partyBox); side.appendChild(find); side.appendChild(onHead); side.appendChild(onList); side.appendChild(offBtn); side.appendChild(offList); side.appendChild(msg);
+    chatDock = buildChat();
+    side.appendChild(partyBox); side.appendChild(chatDock); side.appendChild(find); side.appendChild(onHead); side.appendChild(onList); side.appendChild(offBtn); side.appendChild(offList); side.appendChild(msg);
     findIn.addEventListener("input", function () { state.query = findIn.value.trim().toLowerCase(); renderPeople(); });
     offBtn.addEventListener("click", function () { state.showOff = !state.showOff; renderPeople(); });
 
@@ -405,35 +525,51 @@
         partyBox.appendChild(row(m, "", false, chips));
       });
       var leave = el("button", "leave", "Leave party"); leave.type = "button";
-      leave.addEventListener("click", function () { if (state.socket) state.socket.emit("party:leave"); });
+      // like BroBro: leaving the party takes you back to the home screen (and out of a fallback game run by Soilguessr)
+      leave.addEventListener("click", function () {
+        if (window.SoilHost && SoilHost.session()) SoilHost.session().emit("party:leave");
+        if (state.socket) state.socket.emit("party:leave");
+        var here = (window.SoilRoute && SoilRoute.current()) || document.documentElement.getAttribute("data-soil-page");
+        if (here !== "landing") { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }
+      });
       partyBox.appendChild(leave);
     };
-    // BroBro's `presence` list can hold players who aren't your friends. Show only the ones BroBro marks as a
-    // friend, and as online only the ones it marks online: anything not marked is left out, never assumed.
-    // TODO: replace with BroBro's own rule from its app.js (docs/brobro-requests.md, item J).
-    // a friends list from BroBro (if it sends one), by id: friends not in `presence` are offline
-    function friendIds() { var o = {}; (state.friends || []).forEach(function (f) { var id = f && (f.id != null ? f.id : f.userId != null ? f.userId : f); if (id != null) o[id] = 1; }); return o; }
-    function isFriend(u) {
-      if (state.friends && u && !(state.me && u.id === state.me.id)) return !!friendIds()[u.id];
-      if (!u || (state.me && u.id === state.me.id)) return false;
-      return u.friend === true || u.isFriend === true || u.friends === true || u.relation === "friend" || u.status === "friend" || u.friendship === "accepted";
+    // BroBro's own rule (its app.js, renderPlayers): every `presence` entry has `rel` (me, friend, incoming,
+    // outgoing, none) and `status` (playing, online, offline, or hidden for anyone who isn't a friend, though
+    // people in your party still show). A row is shown when status isn't "hidden"; "offline" ones fold under "N offline".
+    function isFriend(u) { return !!u && u.status !== "hidden" && !(state.me && u.id === state.me.id); }
+    function isOnline(u) { return u.status === "playing" || u.status === "online"; }
+    var ORDER = { playing: 0, online: 1, offline: 2 };
+    function joinBtn(u) {
+      // BroBro's Join: a friend in a party that isn't yours (daily challenges and streaks are played alone)
+      var g = u.game || {};
+      if (!u.partyId || (state.party && state.party.id === u.partyId) || g.daily || g.kind === "streak") return [];
+      var b = el("button", "join", "Join"); b.type = "button";
+      b.addEventListener("click", function (e) { e.stopPropagation(); if (state.socket) state.socket.emit("party:join", { partyId: u.partyId }); });
+      return [b];
     }
-    function isOnline(u) { return u.online === true || u.status === "online" || !!u.game; }
+    // BroBro's chat button on a friend's row, with the unread count
+    function chatBtn(u) {
+      if (u.rel !== "friend") return [];
+      var n = chat.unread[u.id] || 0;
+      var b = el("button", "chat-b" + (chat.open && chat.with === u.id ? " on" : "")); b.type = "button";
+      b.title = "Chat with " + (u.username || ""); b.setAttribute("aria-label", b.title);
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>';
+      if (n) b.appendChild(el("span", "n", n > 99 ? "99+" : String(n)));
+      b.addEventListener("click", function (e) { e.stopPropagation(); if (chat.open && chat.with === u.id) closeChat(); else openChat(u.id); });
+      return [b];
+    }
     function renderPeople() {
       var q = state.query;
       var match = function (u) { return !q || (u.username || "").toLowerCase().indexOf(q) !== -1; };
-      var friends = state.presence.filter(isFriend);
-      // friends BroBro lists but who aren't in presence: offline, as BroBro's "N offline"
-      if (state.friends) {
-        var seen = {}; friends.forEach(function (u) { seen[u.id] = 1; });
-        state.friends.forEach(function (f) { if (f && typeof f === "object" && f.id != null && !seen[f.id]) friends.push({ id: f.id, username: f.username || f.name, avatar: f.avatar, avatarUrl: f.avatarUrl, online: false }); });
-      }
+      var friends = state.presence.filter(isFriend).sort(function (a, b) { return (ORDER[a.status] - ORDER[b.status]) || (a.username || "").localeCompare(b.username || ""); });
       var on = friends.filter(function (u) { return isOnline(u) && match(u); });
       var off = friends.filter(function (u) { return !isOnline(u) && match(u); });
       onHead.textContent = "Friends · " + on.length + " online";
       onList.textContent = ""; offList.textContent = "";
-      on.forEach(function (u) { onList.appendChild(row(u, gameText(u.game), false)); });
-      off.forEach(function (u) { offList.appendChild(row(u, "", true)); });
+      on.forEach(function (u) { onList.appendChild(row(u, u.status === "playing" ? (gameText(u.game) || u.detail || "Playing") : "Online", false, joinBtn(u).concat(chatBtn(u)))); });
+      off.forEach(function (u) { offList.appendChild(row(u, "Offline", true, chatBtn(u))); });
+      renderChat();
       offBtn.hidden = !off.length;
       offBtn.textContent = (state.showOff ? "▾ " : "▸ ") + off.length + " offline";
       offList.hidden = !state.showOff;
@@ -443,14 +579,6 @@
     onHead.textContent = "Friends";
   }
 
-  // A diagnostic, off unless switched on in the browser console with localStorage.setItem("soilguessr-debug", "1"):
-  // logs only the FIELD NAMES of what BroBro sends (no names, ids or other values), to match BroBro's friends rule.
-  function debugShape(ev, data) {
-    if (store.get("soilguessr-debug") !== "1") return;
-    var first = Array.isArray(data) ? data[0] : data && Array.isArray(data.friends) ? data.friends[0] : data;
-    var shape = function (o) { return o && typeof o === "object" ? Object.keys(o).map(function (k) { var v = o[k]; return k + ":" + (v === null ? "null" : Array.isArray(v) ? "array" : typeof v === "object" ? "{" + Object.keys(v).join(",") + "}" : typeof v); }).join(" ") : typeof o; };
-    try { console.info("[soilguessr] " + ev + (Array.isArray(data) ? " (" + data.length + " entries)" : "") + ": " + shape(first)); } catch (e) {}
-  }
   // ---------- connect to brobro's live server with the Soilguessr login token ----------
   function connect() {
     if (GUEST || !window.BroBro || !BroBro.hasToken()) { if (msg) msg.textContent = "Log in with BroBro to see your party and friends."; return; }
@@ -476,18 +604,15 @@
           ? "BroBro didn't accept the connection, so your party and friends aren't shown here."
           : "Couldn't connect to BroBro.";
       });
-      sock.on("presence", function (list) { state.presence = Array.isArray(list) ? list : []; debugShape("presence", list); window.__tbRenderPeople(); });
-      // BroBro's friends list, if it sends one under any of these names (with offline friends in it)
-      ["friends", "friends:list", "friends:state", "friend:list"].forEach(function (ev) {
-        sock.on(ev, function (list) {
-          var l = Array.isArray(list) ? list : list && Array.isArray(list.friends) ? list.friends : null;
-          debugShape(ev, list); if (!l) return; state.friends = l; window.__tbRenderPeople();
-        });
-      });
+      sock.on("presence", function (list) { state.presence = Array.isArray(list) ? list : []; window.__tbRenderPeople(); });
+      // BroBro's chat, the same conversations as on brobro.druvce.pro
+      sock.on("chat:unread", function (u) { chat.unread = u || {}; window.__tbRenderPeople(); });
+      sock.on("chat:message", chatGotMessage);
       sock.on("party:state", function (p) {
         state.party = p || null; window.__tbRenderParty();
         renderMid(p);
         partyListeners.forEach(function (fn) { try { fn(p || null); } catch (e) {} });
+        watchFallback(p);
         // a soil game plays on Soilguessr's own game page; any other party game is BroBro's
         var soil = window.SoilParty && SoilParty.isSoil(p);
         var page = soil && (p.kind === "soil-satellite" ? "satsoil" : p.kind === "soil-voicememo" ? "voicememo" : "game");
@@ -523,6 +648,17 @@
     [soil ? "Soilguessr: " + soil : p.map && p.map.name, soil ? null : mode ? (MODES[mode] || String(mode)) : null, p.round ? "Round " + p.round + (total ? " / " + total : "") : null]
       .forEach(function (t) { if (t && typeof t === "string") m.chips.appendChild(el("span", "chip", t)); });
   }
+  // If BroBro didn't start a soil game, the party's host runs it in their browser (js/soil-host.js): while you're in
+  // a BroBro party someone else hosts, look for that game, and go to it when it starts
+  function watchFallback(p) {
+    if (GUEST || !state.me) return;
+    var need = p && p.members && p.members.length > 1 && p.hostId !== state.me.id;
+    if (!need && !window.SoilHost) return;
+    var go = function () { SoilHost.watch(p, { id: state.me.id, username: state.me.username, avatar: state.me.avatar || null }); };
+    if (window.SoilHost) { go(); return; }
+    var s = document.createElement("script"); s.src = "js/soil-host.js"; s.onload = go; document.head.appendChild(s);
+  }
+  if (window.SoilHost) SoilHost.wake(); // page swaps stop timers: restart the fallback's clock
   // Soilguessr's games inside BroBro parties ("kind" on the party and on a friend's presence game)
   function soilName(kind) { return { "soil-classic": "Soil Classic", "soil-satellite": "Satellite Soil", "soil-voicememo": "Streetview Voice Memos" }[kind] || null; }
 

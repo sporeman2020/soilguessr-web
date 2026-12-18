@@ -1,33 +1,88 @@
-// Soil games are BroBro parties: BroBro's server holds the party and moves it through
+// Soil games are BroBro parties first: BroBro's server holds the party and moves it through
 // lobby -> round -> results -> final, keeps the answer until the round closes, runs the clock, scores and
-// stores the game (docs/brobro-requests.md, item 11). Soilguessr has no party system of its own: the game
-// page only draws BroBro's `party:state` and sends BroBro's events (party:create, party:settings,
-// party:start, party:guess, party:endRound, party:next, party:toLobby, party:leave) over the toolbar's
-// socket, each answered { ok, error }.
+// stores the game (docs/brobro-requests.md, item 11). The game page draws BroBro's `party:state` and sends
+// BroBro's events (party:create, party:settings, party:start, party:guess, party:endRound, party:next,
+// party:toLobby, party:leave) over the toolbar's socket, each answered { ok, error }.
+//
+// Fallback: if BroBro doesn't start the soil game (it refuses the kind, isn't reachable, or no soil party:state
+// arrives), js/soil-host.js runs the same game in the host's browser for the same BroBro party, and the page
+// can't tell the difference: the same events, answers and party:state.
 window.SoilParty = (function () {
   "use strict";
   var MAX = 2500;
   var KINDS = { "soil-classic": "Soil Classic", "soil-satellite": "Satellite Soil", "soil-voicememo": "Streetview Voice Memos" };
+  var LOCAL = { "soil-classic": 1, "soil-satellite": 1 }; // the fallback plays these (Voice Memos needs BroBro's memo storage)
+
+  function me() {
+    var u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser();
+    return u ? { id: u.id, username: u.username, avatar: u.avatar || null } : { id: "guest", username: "You" };
+  }
 
   function connect(onState) {
-    // wait for the toolbar's BroBro socket (up to 10 s), then hear every party:state
+    var local = null;
+    function useLocal(s) {
+      local = s;
+      s.onState(function (p) { if (local === s) { if (!p) local = null; onState(p); } });
+      var c = s.current(); if (c) onState(c);
+    }
+    // a member whose browser already joined the host's fallback game (from the toolbar) keeps playing it here
+    if (window.SoilHost && SoilHost.session()) useLocal(SoilHost.session());
+    // ...or joins it while this page is open
+    var look = setInterval(function () { if (!local && window.SoilHost && SoilHost.session()) useLocal(SoilHost.session()); }, 1000);
+    window.addEventListener("pagehide", function () { clearInterval(look); });
     var ready = new Promise(function (done) {
       var waited = 0;
       (function hook() {
         if (window.SoilToolbar && SoilToolbar.onParty) {
-          if (!hook.on) { SoilToolbar.onParty(onState); hook.on = true; var p = SoilToolbar.party(); if (p) onState(p); }
+          if (!hook.on) {
+            hook.on = true;
+            SoilToolbar.onParty(function (p) { if (window.SoilHost) SoilHost.roster(p); if (!local) onState(p); });
+            var p = SoilToolbar.party(); if (p && !local) onState(p);
+          }
           if (SoilToolbar.connected() || waited > 10000) { done(); return; }
         }
         waited += 100; setTimeout(hook, 100);
       })();
     });
+    function bro(event, data) {
+      if (!window.SoilToolbar) return Promise.resolve({ ok: false, error: "not_connected" });
+      return SoilToolbar.emit(event, data || {}).then(function (r) { return r || { ok: true }; },
+        function (e) { return { ok: false, error: e && e.message === "not_connected" ? "not_connected" : (e && e.message) || "BroBro said no." }; });
+    }
+    // BroBro said yes: does a party:state of that soil kind actually come? (An older BroBro may make a plain party.)
+    function soilArrives(kind, ms) {
+      return new Promise(function (ok) {
+        var t0 = Date.now();
+        (function look() {
+          var p = window.SoilToolbar && SoilToolbar.party();
+          if (p && p.kind === kind) { ok(true); return; }
+          if (Date.now() - t0 > ms) { ok(false); return; }
+          setTimeout(look, 200);
+        })();
+      });
+    }
+    function startLocal(data) {
+      if (!window.SoilHost) return Promise.resolve({ ok: false, error: "BroBro couldn't start the game." });
+      var bb = window.SoilToolbar && SoilToolbar.party();
+      // only the BroBro party's host runs it for the party (anyone else plays it alone)
+      if (bb && bb.hostId !== me().id) bb = null;
+      return SoilHost.host(data.kind, data.mapId, me(), bb).then(function (s) { useLocal(s); return { ok: true, local: true }; },
+        function (e) { return { ok: false, error: (e && e.message) || "Couldn't start the game." }; });
+    }
     return {
       emit: function (event, data) {
-        return SoilToolbar.emit(event, data || {}).then(function (r) { return r || { ok: true }; },
-          function (e) { return { ok: false, error: e && e.message === "not_connected" ? "not_connected" : (e && e.message) || "BroBro said no." }; });
+        if (local) return local.emit(event, data);
+        if (event === "party:create" && data && LOCAL[data.kind]) {
+          return bro(event, data).then(function (r) {
+            if (!r.ok) return startLocal(data);
+            return soilArrives(data.kind, 4000).then(function (yes) { return yes ? r : startLocal(data); });
+          });
+        }
+        return bro(event, data);
       },
-      current: function () { return window.SoilToolbar ? SoilToolbar.party() : null; },
-      connected: function () { return !!(window.SoilToolbar && SoilToolbar.connected()); },
+      current: function () { return local ? local.current() : window.SoilToolbar ? SoilToolbar.party() : null; },
+      connected: function () { return !!local || !!(window.SoilToolbar && SoilToolbar.connected()); },
+      isLocal: function () { return !!local; },
       ready: ready
     };
   }

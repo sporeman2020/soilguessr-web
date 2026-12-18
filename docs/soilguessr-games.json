@@ -126,19 +126,36 @@
       "id": "sentinel",
       "name": "Sentinel",
       "cardName": "Sentinel",
-      "cardDescription": "Real satellite photos of busy shipping lanes. Pin where in the world they were taken.",
-      "status": "Prototype. Plays on one device only (not a BroBro party). Ship-lane AIS tracks not added yet.",
+      "cardDescription": "Follow a real ship: its name, type and flag and the satellite picture around it. Pin where it was.",
+      "status": "Ship tracking only (the shipping-lanes photo mode is switched off). Plays on one device only (not a BroBro party).",
       "page": "sentinel.html (#sentinel)",
       "hostedBy": "Soilguessr, single player",
-      "players": { "min": 1, "max": 1 },
-      "goal": "Recognise a busy shipping lane from a Sentinel-2 satellite photo and pin it.",
-      "whatYouSee": "A Sentinel-2 photo of a shipping lane (for example the Singapore Strait); after guessing, a note about the place.",
-      "whatYouDo": ["Study the photo.", "Click the world map to place a pin.", "Press Guess, then Next."],
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "goal": "Find where a real ship was from who it is and the satellite picture around it.",
+      "whatYouSee": "The Sentinel-2 cloudless picture around the ship, full screen, with the ship drawn as an arrow tip on its heading and the path it came along (the two hours before). A card with only its name, type and flag (no place, date, speed or heading). The world map is a small window bottom right; Swap switches the two.",
+      "whatYouDo": [
+        "Study the picture: coastline, ports, the ship's heading and path.",
+        "Click the world map to place a pin (Swap for a full-screen map).",
+        "Press Guess, then Next."
+      ],
       "rounds": 5,
       "timeLimitSeconds": null,
-      "scoring": { "maxPerRound": 5000, "formula": "round(5000 * e^(-km / 1500))" },
-      "endOfGame": "Total and a table of every round; Play again. Not saved anywhere.",
-      "notes": ""
+      "scoring": {
+        "maxPerRound": 5000,
+        "formula": "round(5000 * e^(-km / 300))"
+      },
+      "endOfGame": "Total and a table of every round; Play again. Not saved anywhere. The answer screen shows the area, time, speed and heading, and the track around the moment (solid before, dashed after).",
+      "notes": "Positions are not live: each round is one moment from a one-day archive file. Live tracking would need a paid feed (MarineTraffic, VesselFinder, Spire) or a receiver of our own (AISHub), so it is out of scope while the game must stay free.",
+      "data": "maps/ship-rounds.json, made by tools/ship_rounds.py from free, historical AIS files (not live): NOAA MarineCadastre 15 June 2023 (US waters) and the Danish Maritime Authority 15 June 2025 (Danish waters). 115 rounds; cargo ships and tankers of 100 m or more. Each round keeps about 2 hours of track either side of the moment (one point per 10 minutes). Flag from the MMSI's first three digits.",
+      "futureIdeas": [
+        "Longer tracks: rebuild the rounds keeping more of each ship's track (up to the whole day in the source file, or several daily files in a row for the same ship by MMSI), instead of about 2 hours either side. tools/ship_rounds.py's 8-hour window and 10-minute spacing are the settings to change; the raw files are large (NOAA about 300 MB, DMA about 600 MB a day), so only the trimmed JSON is committed.",
+        "Track timeline: after the guess (or as a hint), a timeline slider that moves the ship along the track points we already have, with a timestamp for each point, so you can watch where it came from and where it went.",
+        "Zoom out along the path: let the picture zoom out further and follow the drawn path, using only the satellite imagery around the ship's main position (no new imagery per point); the path, ship arrow and timestamps are drawn over it.",
+        "More ship facts from the same AIS data as optional hints: length and width, draught, IMO number, call sign, navigational status; the destination and ETA give the area away, so only as a late hint. Danish data also has the cargo type."
+      ]
     },
     {
       "id": "soil-duels",

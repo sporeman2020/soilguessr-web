@@ -1,10 +1,11 @@
 """Make Sentinel's ship-tracking rounds from open AIS ship positions.
 
-    python -I tools/ship_rounds.py --suez boat-positions.csv --noaa AIS_2023_06_15.zip [--noaa ...] -o maps/ship-rounds.json
+    python -I tools/ship_rounds.py --suez boat-positions.csv --noaa AIS_2023_06_15.zip --dma aisdk-2025-06-15.zip -o maps/ship-rounds.json
 
-Each round is one ship at one moment T, picked while it is under way. The player gets a little of its route
-(where it was a few hours earlier and when, its speed and heading at T) and the Sentinel-2 picture around its
-position at T, and guesses where it was at T. The track around T is kept (one point per 10 minutes) for the reveal.
+Each round is one ship at one moment T, picked while it is under way. The player gets its name, type and flag
+and the Sentinel-2 picture around its position at T, with the ship drawn as an arrow on its heading and the path it
+came along; no written clues (no place, date, speed or heading). They guess where it was at T.
+Only ships with a real name, type and flag make rounds, so Suez (anonymised ids) is left out unless --suez is given. The track around T is kept (one point per 10 minutes) for the reveal.
 
 Sources (both public):
   --suez  MovingPandas' Suez Canal positions, 20-24 March 2021 (the Ever Given blockage), anonymised ship ids:
@@ -13,6 +14,12 @@ Sources (both public):
   --noaa  NOAA MarineCadastre daily AIS files (US waters, public domain), e.g.
           https://coast.noaa.gov/htdata/CMSP/AISDataHandler/2023/AIS_2023_06_15.zip
           Only cargo ships and tankers of 100 m or more, in the port areas listed in NOAA_AREAS.
+  --dma   Danish Maritime Authority daily AIS files (free, no login; about 600 MB zipped each), e.g.
+          http://aisdata.ais.dk/aisdk-2025-06-15.zip  (older years under http://aisdata.ais.dk/2023/ etc.)
+          Same filter (Class A cargo ships and tankers of 100 m or more), in the areas listed in DMA_AREAS.
+
+Not used: Norway's Kystverket has no direct-download file (its historic AIS is an interactive map service), and the
+free Singapore data found (Mendeley "AIS Data from 11 ports") sits behind a browser challenge, so no plain download.
 """
 import argparse, csv, io, json, math, random, zipfile, zlib
 from datetime import datetime, timezone
@@ -48,6 +55,26 @@ NOAA_AREAS = {  # name: (south, west, north, east), and the places named in clue
     "Savannah": ((31.85, -81.25, 32.20, -80.60), [
         ("the Savannah River entrance", 32.03, -80.85), ("the Port of Savannah", 32.12, -81.14), ("Tybee Roads", 32.02, -80.90)]),
 }
+DMA_AREAS = {  # Danish waters, same layout as NOAA_AREAS
+    "Oresund": ((55.30, 12.40, 56.20, 13.05), [
+        ("Helsingor and Helsingborg", 56.04, 12.65), ("Copenhagen", 55.69, 12.60), ("the Drogden channel", 55.53, 12.72),
+        ("the Oresund Bridge", 55.57, 12.85), ("Malmo", 55.61, 12.98), ("Ven island", 55.91, 12.69)]),
+    "Great Belt": ((54.75, 10.55, 55.95, 11.40), [
+        ("the Great Belt Bridge", 55.34, 11.03), ("Nyborg", 55.31, 10.80), ("Korsor", 55.33, 11.14), ("Sprogo", 55.33, 10.97),
+        ("the south tip of Langeland", 54.73, 10.73), ("Kalundborg Fjord", 55.68, 11.00), ("Rosnaes", 55.73, 10.87)]),
+    "Skagen and the north Kattegat": ((57.00, 9.80, 58.10, 11.30), [
+        ("Grenen, Skagen", 57.75, 10.64), ("Skagen harbour", 57.72, 10.59), ("Hirtshals", 57.59, 9.96),
+        ("Frederikshavn", 57.44, 10.55), ("Laeso", 57.27, 11.00), ("the Skagen anchorage", 57.65, 10.75)]),
+    "Kattegat": ((55.95, 10.60, 57.00, 12.30), [
+        ("Anholt", 56.70, 11.55), ("Hjelm island", 56.13, 10.80), ("Kullen", 56.30, 12.45), ("Grenaa", 56.41, 10.93),
+        ("Sjaellands Odde", 55.98, 11.28), ("the Aarhus Bay entrance", 56.10, 10.45)]),
+    "Fehmarn Belt and Kadet Channel": ((54.25, 10.80, 54.85, 12.70), [
+        ("Fehmarn", 54.45, 11.15), ("Rodby", 54.65, 11.35), ("Gedser", 54.57, 11.93), ("the Kadet Channel", 54.45, 12.15),
+        ("Darsser Ort", 54.48, 12.50), ("Kiel Bight", 54.50, 10.60)]),
+    "Bornholm": ((54.75, 14.20, 55.60, 15.50), [
+        ("Ronne", 55.10, 14.69), ("Hammer Odde", 55.30, 14.77), ("Christianso", 55.32, 15.19), ("Bornholmsgat", 55.30, 14.40),
+        ("Dueodde", 54.99, 15.07), ("Nexo", 55.06, 15.13)]),
+}
 NAMES = ["Kestrel Bay", "Amber Coast", "Nordic Harrier", "Silver Tern", "Ocean Lark", "Cape Marlin", "Blue Heron", "Iron Gull",
          "Coral Dawn", "Atlas Ridge", "Morning Swift", "Granite Sound", "Polar Wren", "Saffron Tide", "Copper Bay", "Jade Horizon",
          "Delta Plover", "Saltmarsh", "Harbour Finch", "Ember Strait", "Tidewater Rose", "North Cormorant", "Basalt Star", "Linen Cape"]
@@ -75,6 +102,32 @@ def near(places, lat, lng):
 
 def when(t):
     return datetime.fromtimestamp(t, timezone.utc).strftime("%d %b %Y, %H:%M UTC").lstrip("0")
+
+# Flag state from the first three digits of the MMSI (the ITU Maritime Identification Digits)
+MID = {
+    "201": "Albania", "205": "Belgium", "209": "Cyprus", "210": "Cyprus", "211": "Germany", "212": "Cyprus", "215": "Malta",
+    "218": "Germany", "219": "Denmark", "220": "Denmark", "224": "Spain", "225": "Spain", "226": "France", "227": "France",
+    "228": "France", "229": "Malta", "230": "Finland", "231": "Faroe Islands", "232": "United Kingdom", "233": "United Kingdom",
+    "234": "United Kingdom", "235": "United Kingdom", "236": "Gibraltar", "237": "Greece", "238": "Croatia", "239": "Greece",
+    "240": "Greece", "241": "Greece", "242": "Morocco", "244": "Netherlands", "245": "Netherlands", "246": "Netherlands",
+    "247": "Italy", "248": "Malta", "249": "Malta", "250": "Ireland", "251": "Iceland", "253": "Luxembourg", "255": "Portugal (Madeira)",
+    "256": "Malta", "257": "Norway", "258": "Norway", "259": "Norway", "261": "Poland", "263": "Portugal", "265": "Sweden",
+    "266": "Sweden", "271": "Turkey", "273": "Russia", "275": "Latvia", "276": "Estonia", "277": "Lithuania",
+    "303": "United States (Alaska)", "304": "Antigua and Barbuda", "305": "Antigua and Barbuda", "308": "Bahamas", "309": "Bahamas",
+    "311": "Bahamas", "314": "Barbados", "316": "Canada", "319": "Cayman Islands", "338": "United States", "341": "Saint Kitts and Nevis",
+    "351": "Panama", "352": "Panama", "353": "Panama", "354": "Panama", "355": "Panama", "356": "Panama", "357": "Panama",
+    "366": "United States", "367": "United States", "368": "United States", "369": "United States", "370": "Panama", "371": "Panama",
+    "372": "Panama", "373": "Panama", "374": "Panama", "375": "Saint Vincent and the Grenadines", "376": "Saint Vincent and the Grenadines",
+    "377": "Saint Vincent and the Grenadines", "412": "China", "413": "China", "414": "China", "416": "Taiwan", "419": "India",
+    "431": "Japan", "432": "Japan", "440": "South Korea", "441": "South Korea", "470": "United Arab Emirates", "477": "Hong Kong",
+    "503": "Australia", "518": "Cook Islands", "525": "Indonesia", "533": "Malaysia", "538": "Marshall Islands", "548": "Philippines",
+    "563": "Singapore", "564": "Singapore", "565": "Singapore", "566": "Singapore", "567": "Thailand", "572": "Tuvalu", "574": "Vietnam",
+    "576": "Vanuatu", "577": "Vanuatu", "613": "Cameroon", "620": "Comoros", "636": "Liberia", "637": "Liberia", "657": "Nigeria",
+    "664": "Seychelles", "667": "Sierra Leone", "671": "Togo", "710": "Brazil", "725": "Chile"}
+def flag_of(key):
+    """'noaa-366123456' -> 'United States'; None when the source has no MMSI (Suez) or the code isn't listed."""
+    mmsi = key.split("-", 1)[1] if "-" in key else ""
+    return MID.get(mmsi[:3]) if len(mmsi) == 9 and mmsi.isdigit() else None
 
 # ---------------------------------------------------------------- reading
 def read_suez(path):
@@ -108,6 +161,40 @@ def read_noaa(path):
                                "length": round(ln), "area": area[0], "places": area[2], "source": "noaa"}
     return tracks, meta
 
+def read_dma(path):
+    """Danish Maritime Authority daily file (aisdk-YYYY-MM-DD.zip): one big CSV, decimal points, text ship types."""
+    # The whole track in Danish waters is kept (ships pass through several areas); the area is the one the ship is in
+    # at T (see rounds_for), and clues name the nearest place in any area.
+    tracks, meta, last = {}, {}, {}
+    S, W, N, E = 54.2, 7.5, 58.3, 15.6
+    places = [p for _, ps in DMA_AREAS.values() for p in ps]
+    kinds = {"Cargo": "cargo ship", "Tanker": "tanker"}
+    with zipfile.ZipFile(path) as z:
+        with z.open(z.namelist()[0]) as raw:
+            rows = csv.reader(io.TextIOWrapper(raw, encoding="utf-8", errors="replace"))
+            next(rows)
+            for r in rows:
+                if len(r) < 17 or r[13] not in kinds or r[1] != "Class A": continue
+                try:
+                    ln = float(r[16] or 0)
+                    if ln < 100: continue
+                    lat, lng = float(r[3]), float(r[4])
+                except ValueError:
+                    continue
+                if not (S <= lat <= N and W <= lng <= E): continue
+                k = "dma-" + r[2]
+                t = datetime.strptime(r[0], "%d/%m/%Y %H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+                if t - last.get(k, -1e9) < 60: continue  # the file has a ping every few seconds; one a minute is plenty
+                last[k] = t
+                try: sog, cog = float(r[7]), float(r[8])
+                except ValueError: sog = cog = None
+                tracks.setdefault(k, []).append([t, lat, lng, sog, cog])
+                if k not in meta:
+                    nm = (r[12] or "").strip()
+                    meta[k] = {"name": nm.title() if nm and nm.lower() != "unknown" else None, "type": kinds[r[13]], "length": round(ln),
+                               "area": None, "areas": DMA_AREAS, "places": places, "source": "dma"}
+    return tracks, meta
+
 # ---------------------------------------------------------------- rounds
 def rounds_for(tracks, meta, per_area, rng):
     out, by_area = [], {}
@@ -123,9 +210,23 @@ def rounds_for(tracks, meta, per_area, rng):
         travelled = sum(km(pts[i - 1][1], pts[i - 1][2], pts[i][1], pts[i][2]) for i in range(1, len(pts)))
         if travelled < 25: continue
         # T: under way (5-25 kn), at least 2 h after the track starts and 30 min before it ends
-        cand = [i for i, p in enumerate(pts) if p[3] and 5 <= p[3] <= 25 and p[0] - pts[0][0] >= 2 * 3600 and pts[-1][0] - p[0] >= 1800]
+        # and with an earlier sighting 2-4 h before it
+        cand, j = [], 0
+        for i, p in enumerate(pts):
+            while pts[j][0] < p[0] - 4 * 3600: j += 1
+            if p[3] and 5 <= p[3] <= 25 and pts[-1][0] - p[0] >= 1800 and p[0] - pts[j][0] >= 2 * 3600:
+                cand.append(i)
+        area = meta[k]["area"]
+        if area is None and cand:  # tracks over several areas: the area holding most of the candidate moments
+            def area_of(p):
+                return next((a for a, (b, _) in meta[k]["areas"].items() if b[0] <= p[1] <= b[2] and b[1] <= p[2] <= b[3]), None)
+            names = [area_of(pts[i]) for i in cand]
+            counts = {a: names.count(a) for a in set(names) if a}
+            if not counts: continue
+            area = max(sorted(counts), key=counts.get)
+            cand = [i for i, a in zip(cand, names) if a == area]
         if not cand: continue
-        by_area.setdefault(meta[k]["area"], []).append((k, pts, cand))
+        by_area.setdefault(area, []).append((k, pts, cand))
     for area, ships in by_area.items():
         rng.shuffle(ships)
         for k, pts, cand in ships[:per_area]:
@@ -135,34 +236,33 @@ def rounds_for(tracks, meta, per_area, rng):
             back = [j for j in range(i) if 2 * 3600 <= T[0] - pts[j][0] <= 4 * 3600] or [0]
             e = pts[rng.choice(back)]
             name = m["name"] or NAMES[zlib.crc32(k.encode()) % len(NAMES)]
-            hours = (T[0] - e[0]) / 3600
-            clues = [
-                "Seen %s on %s." % (near(m["places"], e[1], e[2]), when(e[0])),
-                "%s later it was making %d knots, heading %s (%d°)." % (
-                    ("%d hours" % round(hours)) if hours >= 1.5 else "%d minutes" % round(hours * 60), round(T[3]), compass(T[4]), round(T[4]))]
             track, last = [], None
             for p in pts:
                 if abs(p[0] - T[0]) <= 8 * 3600 and (last is None or p[0] - last >= 600):
                     track.append([round(p[1], 4), round(p[2], 4), int((p[0] - T[0]) // 60)]); last = p[0]
             out.append({
-                "id": k, "name": name, "placeholderName": not m["name"], "type": m["type"], "length": m["length"],
+                "id": k, "name": name, "placeholderName": not m["name"], "type": m["type"], "flag": flag_of(k), "length": m["length"],
                 "area": area, "source": m["source"], "time": when(T[0]), "year": datetime.fromtimestamp(T[0], timezone.utc).year,
                 "answer": {"lat": round(T[1], 5), "lng": round(T[2], 5), "heading": round(T[4]), "knots": round(T[3], 1)},
-                "clues": clues, "track": track})
+                "track": track})
     return out
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--suez"); ap.add_argument("--noaa", action="append", default=[])
-    ap.add_argument("--per-area", type=int, default=12); ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--suez"); ap.add_argument("--noaa", action="append", default=[]); ap.add_argument("--dma", action="append", default=[])
+    ap.add_argument("--per-area", type=int, default=10, help="rounds per Danish area (Suez gets twice this)")
+    ap.add_argument("--per-area-us", type=int, default=8, help="rounds per US area, kept lower so the US does not dominate")
+    ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("-o", "--out", default="maps/ship-rounds.json")
     a = ap.parse_args()
     rng, rounds = random.Random(a.seed), []
     if a.suez: rounds += rounds_for(*read_suez(a.suez), a.per_area * 2, rng)
-    for f in a.noaa: rounds += rounds_for(*read_noaa(f), a.per_area, rng)
+    for f in a.noaa: rounds += rounds_for(*read_noaa(f), a.per_area_us, rng)
+    for f in a.dma: rounds += rounds_for(*read_dma(f), a.per_area, rng)
     sources = {
         "suez": "MovingPandas example data (VesselsValue AIS), Suez Canal, March 2021; ship names are placeholders",
-        "noaa": "NOAA Office for Coastal Management, MarineCadastre.gov AIS (public domain)"}
+        "noaa": "NOAA Office for Coastal Management, MarineCadastre.gov AIS (public domain)",
+        "dma": "Danish Maritime Authority historical AIS data (aisdata.ais.dk)"}
     json.dump({"about": "Sentinel ship-tracking rounds, made by tools/ship_rounds.py", "sources": sources, "rounds": rounds},
               open(a.out, "w", encoding="utf-8"), separators=(",", ":"))
     from collections import Counter

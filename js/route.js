@@ -28,18 +28,24 @@
     for (var i = id; i > 0 && i > id - 5000; i--) { clearTimeout(i); clearInterval(i); }
   }
 
+  // Two quick navigations (a double click, back then forward) put two fetches in flight, and the slower one used
+  // to write its page over the newer one. Each load takes a ticket; only the latest ticket may write the document.
+  // The counter lives on window, which survives document.open(), so the next page's copy of this script shares it.
   function load(name) {
     var file = PAGES[name] || PAGES.login;
+    var ticket = window.__soilRouteNav = (window.__soilRouteNav || 0) + 1;
+    var latest = function () { return ticket === window.__soilRouteNav; };
     return fetch(file, { cache: "no-cache" }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.text();
     }).then(function (html) {
+      if (!latest()) return; // a newer navigation has started: let it write
       stopTimers();
       window.__soilRoute = name;
       document.open();
       document.write(html);
       document.close();
-    }).catch(function () { location.href = "/" + file; }); // last resort: the page itself
+    }).catch(function () { if (latest()) location.href = "/" + file; }); // last resort: the page itself
   }
 
   // Go to a page. opts.args: query string for the page ("q=…"), opts.replace: no new history entry.
