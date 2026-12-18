@@ -8,16 +8,21 @@
 <title>Soilguessr Classic</title>
 <script>try { var _t = localStorage.getItem("soilguessr-theme"); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/bb-lobby.css">
 <style>
   :root { --ink: #1b2a4e; --muted: #5d6685; --card: #ffffff; --line: rgba(27,42,78,0.16); --field: #f3efe7; --red: #d93a3a; --navy: #0b1147; --gold: #f4ad34; --you: #2f6fd6; --true: #2f9e44; color-scheme: light; }
-  :root[data-theme="dark"] { --ink: #eef1f8; --muted: #a9b0c6; --card: #1d2236; --line: rgba(255,255,255,0.14); --field: #2a3046; color-scheme: dark; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #eef1f8; --muted: #a9b0c6; --card: #1d2236; --line: rgba(255,255,255,0.14); --field: #2a3046; color-scheme: dark; } }
+  :root[data-theme="dark"] { --ink: #eef1f8; --muted: #a9b0c6; --card: #2a3046; --line: rgba(255,255,255,0.14); --field: #343b55; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #eef1f8; --muted: #a9b0c6; --card: #2a3046; --line: rgba(255,255,255,0.14); --field: #343b55; color-scheme: dark; } }
   [hidden] { display: none !important; }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body { margin: 0; background: #000; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
   .view { position: fixed; inset: 0; background: #0b0f1d; display: grid; place-items: center; }
   .view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  /* Google's embed shows the address in a card at the top left; we can't change Google's frame, so a
+     blurred pane sits over that corner (it also blocks the card's "View on Google Maps" link) */
+  .view .embed-cover { position: absolute; top: 0; left: 0; width: 330px; max-width: 80%; height: 96px; z-index: 2;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: rgba(20, 24, 40, 0.25); border-bottom-right-radius: 14px; }
   .view p { color: #c9cff0; text-align: center; max-width: 420px; padding: 0 20px; }
   .view a { color: var(--gold); }
   .sat-tools { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; display: grid; gap: 8px; padding: 10px 12px; background: var(--card); color: var(--ink); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); font: 600 13px system-ui, sans-serif; max-width: 240px; }
@@ -26,6 +31,33 @@
   .sat-tools .seg button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
   .sat-tools label { display: grid; gap: 4px; }
   .sat-legend svg { width: 100%; max-width: 200px; display: block; }
+  /* Satellite Soil: find the place, not the soil. The soil layer is the only colour on the map. */
+  html.sat .no-sat, html:not(.sat) .sat-only { display: none !important; }
+  /* Expert: soil group, elevation and climate under the pin */
+  .expert { display: grid; gap: 8px; padding: 10px 12px; background: var(--card); border-bottom: 1px solid var(--line); pointer-events: auto; }
+  .ex-row { display: grid; gap: 4px; }
+  .ex-label { font: 700 12px system-ui, sans-serif; color: var(--muted); }
+  .ex-label b { color: var(--ink); }
+  .chips-pick { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips-pick button { padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--ink); font: 600 12px system-ui, sans-serif; cursor: pointer; }
+  .chips-pick button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+  #exElev { width: 100%; }
+  html.sat #resTableWrap th:nth-child(3), html.sat #resTableWrap th:nth-child(4), html.sat #resRows td:nth-child(3), html.sat #resRows td:nth-child(4),
+  html.sat #final .tbl:last-of-type th:nth-child(4), html.sat #final .tbl:last-of-type th:nth-child(5), html.sat #finalRows td:nth-child(4), html.sat #finalRows td:nth-child(5) { display: none; }
+  .grey-tiles { filter: grayscale(1) contrast(1.05); }
+  #satMap.plain { background: #9a9a96; }
+  #satMap .leaflet-relief-pane { mix-blend-mode: multiply; }
+  #satMap .leaflet-control-scale-line { background: rgba(255,255,255,0.85); border-color: #222; color: #222; font: 700 11px system-ui, sans-serif; }
+  /* Swapped: the world map fills the screen and the clue (Street View or the soil map) sits in the guess window */
+  .swap { justify-self: end; padding: 6px 10px; border: 0; border-radius: 8px; background: var(--card); color: var(--ink); font: 700 12px system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  html.swapped #map { position: fixed; inset: 0; z-index: 1; }
+  html.swapped .panel .box { background: transparent; box-shadow: none; pointer-events: none; }
+  html.swapped .panel .box #map { pointer-events: auto; }
+  html.swapped .view { inset: auto; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 60px);
+    width: min(420px, calc(100vw - 24px)); height: min(320px, 42vh); z-index: 21; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+  html.swapped .sat-tools { display: none; }
+  html.swapped .chips, html.swapped .toast { z-index: 22; }
+  html.swapped .panel > button, html.swapped .panel > .locked { position: relative; z-index: 2; }
   .leaflet-image-layer.soil-layer { image-rendering: pixelated; }
   .sat-tools img { max-width: 100%; max-height: 180px; object-fit: contain; object-position: left top; background: #fff; border-radius: 6px; }
   .chips { position: fixed; top: max(10px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; }
@@ -96,36 +128,62 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <div class="sat-tools" id="satTools" hidden>
-  <div class="seg" role="group" aria-label="Background"><button type="button" data-base="sat" class="on">Satellite</button><button type="button" data-base="map">Map</button></div>
+  <div class="seg" role="group" aria-label="Background"><button type="button" data-base="map" class="on">Grey map</button><button type="button" data-base="none">No map</button></div>
+  <div class="seg" role="group" aria-label="Relief"><button type="button" data-relief="shade" class="on">Shaded</button><button type="button" data-relief="topo">Topo</button><button type="button" data-relief="lines">Lines</button></div>
   <div class="sat-legend" id="satLegend" aria-hidden="true"></div>
   <label>Soil layer <input type="range" id="satOpacity" min="0" max="1" step="0.05" value="0.7"></label>
   <small id="satNote" style="color:var(--muted)"></small>
 </div>
 <div class="panel" id="panel" hidden>
   <button type="button" class="end-round" id="endRound" hidden>End round now</button>
+  <button type="button" class="swap" id="swap" aria-pressed="false" title="Swap the world map and the clue">&#x2922; Full-screen guess map</button>
   <div class="box" id="guessBox">
-    <div class="tabs" role="tablist">
+    <div class="tabs no-sat" role="tablist">
       <button type="button" role="tab" id="tabSoil" aria-selected="true">Soil<span class="done" id="doneSoil" hidden>&check;</span></button>
       <button type="button" role="tab" id="tabMap" aria-selected="false">Location<span class="done" id="doneMap" hidden>&check;</span></button>
     </div>
     <div class="pane" id="paneSoil"><div class="tri-wrap" id="tri"></div><div class="tri-read" id="triRead">Tap the triangle: sand, silt and clay</div></div>
+    <div class="expert" id="expertBox" hidden>
+      <div class="ex-row"><span class="ex-label">Soil group</span><div class="chips-pick" id="exWrb"></div></div>
+      <div class="ex-row"><label class="ex-label" for="exElev">Elevation <b id="exElevVal">not set</b></label><input type="range" id="exElev" min="0" max="5000" step="10" value="0"></div>
+      <div class="ex-row"><span class="ex-label">Climate</span><div class="chips-pick" id="exClimate"></div></div>
+    </div>
     <div class="pane" id="paneMap" hidden><div id="map"></div></div>
   </div>
   <button type="button" class="guess" id="guess" disabled>Place the soil and the pin</button>
   <div class="locked" id="locked" role="status" hidden></div>
 </div>
 
-<div class="results" id="lobby" hidden>
-  <div class="card narrow lobby">
-    <h2 id="lobKind"></h2>
-    <p class="sub" id="lobDesc"></p>
-    <div class="rows">
-      <div class="row"><span>Map</span><b id="lobMap"></b></div>
-      <div class="row"><span>Rounds</span><b id="lobRounds"></b></div>
-      <div class="row"><label for="lobTime">Time per round</label><select id="lobTime"></select><b id="lobTimeVal" hidden></b></div>
-      <div class="row"><span id="lobTitle">Solo game</span><span class="who-list" id="lobPlayers"></span></div>
+<!-- the lobby, laid out like BroBro's party lobby (css/bb-lobby.css): BroBro's party, drawn here -->
+<div class="results bbl" id="lobby" hidden>
+  <div class="bbl-wrap">
+    <header class="bbl-hero" id="lobHero"><h1 id="lobMap"></h1><p id="lobMapDesc"></p><div class="bbl-pills" id="lobPills"></div></header>
+    <div class="bbl-card">
+      <div class="bbl-main">
+        <div class="bbl-line"><span class="bbl-k">Game</span><div><div class="bbl-game"><i class="bbl-ico" aria-hidden="true">&#9679;</i><span id="lobKind"></span></div><p class="bbl-desc" id="lobDesc"></p></div></div>
+        <div class="bbl-line"><span class="bbl-k">Rules</span><div>
+          <div class="bbl-rules">
+            <span class="bbl-r">Rounds <b id="lobRounds"></b></span>
+            <span class="bbl-r"><label for="lobTime">Time</label><select id="lobTime"></select><b id="lobTimeVal" hidden></b></span>
+            <span class="bbl-r sat-only"><label for="lobExpert">Expert</label><input type="checkbox" id="lobExpert"><b id="lobExpertVal" hidden></b></span>
+          </div>
+          <p class="bbl-note sat-only">Expert also asks for the soil group, elevation and climate each round: up to 50,000 instead of 25,000.</p>
+        </div></div>
+      </div>
+      <aside class="bbl-side">
+        <small id="lobTitle">Solo game</small>
+        <h3 id="lobSideKind"></h3>
+        <p class="bbl-rounds" id="lobSideRounds"></p>
+        <small>Players</small>
+        <div class="bbl-faces" id="lobPlayers"></div>
+        <div class="bbl-acts" id="lobActs"></div>
+        <p class="bbl-hint">Friends can still join until you start.</p>
+      </aside>
     </div>
-    <div class="acts" id="lobActs"></div>
+    <section class="bbl-board" id="lobBoardWrap" hidden>
+      <h4>Best on this map</h4>
+      <table><thead><tr><th></th><th>Player</th><th class="num">Best game</th><th class="num">Avg per round</th><th class="num">Games</th></tr></thead><tbody id="lobBoard"></tbody></table>
+    </section>
   </div>
 </div>
 
@@ -134,13 +192,14 @@
     <h2 id="resTitle"></h2>
     <p class="sub" id="resSub"></p>
     <div class="res-grid">
-      <div><div class="tri-box" id="resTri"></div><div class="legend"><span><i style="background:var(--you)"></i>Your guess</span><span><i style="background:var(--true)"></i>The soil here</span><span id="resOthersKey" hidden><i style="background:#8a90a8"></i>Others</span></div></div>
+      <div class="no-sat"><div class="tri-box" id="resTri"></div><div class="legend"><span><i style="background:var(--you)"></i>Your guess</span><span><i style="background:var(--true)"></i>The soil here</span><span id="resOthersKey" hidden><i style="background:#8a90a8"></i>Others</span></div></div>
       <div><div id="resMap"></div><div class="legend"><span><i style="background:var(--you)"></i>Your pin</span><span><i style="background:var(--true)"></i>The spot</span></div></div>
     </div>
     <div class="score-row">
-      <div class="score"><b id="resSoil">0</b><span id="resSoilNote"></span><div class="bar"><i id="barSoil"></i></div></div>
+      <div class="score no-sat"><b id="resSoil">0</b><span id="resSoilNote"></span><div class="bar"><i id="barSoil"></i></div></div>
       <div class="score"><b id="resPlace">0</b><span id="resPlaceNote"></span><div class="bar"><i id="barPlace"></i></div></div>
-      <div class="score"><b id="resTotal">0</b><span>this round, of 5,000</span><div class="bar"><i id="barTotal"></i></div></div>
+      <div class="score" id="resExpertBox" hidden><b id="resExpert">0</b><span id="resExpertNote"></span><div class="bar"><i id="barExpert"></i></div></div>
+      <div class="score"><b id="resTotal">0</b><span id="resTotalNote">this round, of 5,000</span><div class="bar"><i id="barTotal"></i></div></div>
     </div>
     <div class="tbl" id="resTableWrap" hidden><table><thead><tr><th>#</th><th>Player</th><th>Soil</th><th class="num">Soil pts</th><th class="num">Distance</th><th class="num">Place pts</th><th class="num">Time</th><th class="num">Points</th><th class="num">Total</th></tr></thead><tbody id="resRows"></tbody></table></div>
     <div class="acts" id="resActs"></div>
@@ -163,11 +222,15 @@
 <script src="js/soil.js"></script>
 <script src="js/brobro.js"></script>
 <script src="js/soil-party.js"></script>
+<script src="js/bb-lobby.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   // Satellite Soil (/#satsoil): a top-down map with SoilGrids over it instead of Street View
   var SAT = (window.SoilRoute && SoilRoute.current() === "satsoil") || location.hash === "#satsoil";
+  // Satellite Soil is a place-only game: the soil is on screen, so there's nothing to guess about it
+  document.documentElement.classList.toggle("sat", SAT);
+  var needSoil = !SAT;
   var MAX = SoilParty.MAX;
   var KEY = (window.SOILGUESSR_CONFIG || {}).googleMapsKey || "";
   var NS = "http://www.w3.org/2000/svg";
@@ -196,9 +259,9 @@
     var sand = Math.max(0, 100 - clay - silt);
     return { sand: Math.round(sand), silt: Math.round(100 - Math.round(sand) - Math.round(clay)), clay: Math.round(clay) };
   }
-  // Soil colours: clay dark brown, silt orange, sand yellow, blended by the mix. The triangle and
+  // Soil colours: clay orange, silt dark brown, sand yellow, blended by the mix. The triangle and
   // Satellite Soil's map use the same colours, so a colour on the map is a spot on the triangle.
-  var CORNER = { sand: [242, 211, 90], silt: [226, 124, 38], clay: [74, 40, 18] };
+  var CORNER = { sand: [242, 211, 90], silt: [74, 40, 18], clay: [226, 124, 38] };
   function soilRGB(sand, silt, clay) {
     var t = sand + silt + clay || 1;
     return [0, 1, 2].map(function (k) { return Math.round((CORNER.sand[k] * sand + CORNER.silt[k] * silt + CORNER.clay[k] * clay) / t); });
@@ -250,7 +313,7 @@
   // ---------- the party, as BroBro's server sends it (party:state, via js/soil-party.js) ----------
   var KIND = SAT ? "soil-satellite" : "soil-classic";
   var KIND_NAME = SoilParty.KINDS[KIND];
-  var DESC = SAT ? "A top-down map with SoilGrids over it. Place the soil on the texture triangle and pin where it is."
+  var DESC = SAT ? "A colourless map where the only colour is the soil. Zoom in and out, read the soil's patterns, and pin where it is."
     : "Street View, then place its soil on the texture triangle and pin where it is.";
   var user = window.BroBro && BroBro.cachedUser();
   var ME = user ? { id: user.id, username: user.username, avatar: user.avatar || null, real: true } : { id: "guest", username: "You", real: false };
@@ -271,7 +334,7 @@
   document.title = KIND_NAME + " · Soilguessr";
   $("chipKind").textContent = KIND_NAME;
   $("lobKind").textContent = KIND_NAME; $("lobDesc").textContent = DESC;
-  $("satOpacity").addEventListener("input", function () { if (satLayer) satLayer.setOpacity(Number(this.value)); });
+  $("satOpacity").addEventListener("input", function () { if (satMap) satMap.getPane("soil").style.opacity = this.value; });
   // locked: the round is over, or your guess is in (or you joined part-way and watch this one)
   function locked() { var m = me(); return !party || party.phase !== "round" || submitted || !m || !m.participating || m.guessed; }
 
@@ -307,34 +370,171 @@
     $("paneSoil").hidden = which !== "soil"; $("paneMap").hidden = which !== "map";
     if (which === "map") setTimeout(function () { map.invalidateSize(); }, 0);
   }
+  // the swap: the world map full screen, the clue in the small window (and back)
+  function swap(on) {
+    document.documentElement.classList.toggle("swapped", on);
+    $("swap").setAttribute("aria-pressed", String(on));
+    $("swap").textContent = on ? "⤡ Back to the clue" : "⤢ Full-screen guess map";
+    if (on) tab("map");
+    setTimeout(function () { map.invalidateSize(); if (satMap) satMap.invalidateSize(); }, 30);
+  }
+  $("swap").addEventListener("click", function () { swap(!document.documentElement.classList.contains("swapped")); });
+  $("tabSoil").addEventListener("click", function () { if (document.documentElement.classList.contains("swapped")) swap(false); });
   $("tabSoil").addEventListener("click", function () { tab("soil"); });
   $("tabMap").addEventListener("click", function () { tab("map"); });
   function ready() {
     var b = $("guess");
-    b.disabled = !(guessSoil && guessPin) || submitted;
-    b.textContent = guessSoil && guessPin ? "Guess" : !guessSoil ? "Place the soil on the triangle" : "Drop a pin on the map";
+    var all = complete();
+    b.disabled = !all || submitted;
+    b.textContent = all ? "Guess" : needSoil && !guessSoil ? "Place the soil on the triangle" : !guessPin ? "Drop a pin on the map"
+      : "Set the soil group, elevation and climate";
+  }
+  function complete() {
+    return !!((guessSoil || !needSoil) && guessPin && (!expertOn() || (extra.wrb && extra.elevation != null && extra.climate)));
   }
 
+  // ---------- Expert (Satellite Soil): soil group, elevation and climate, ~1,667 points each on top of the place ----------
+  // BroBro sends the four choices for each with the round (party.location.expert); the answers come with the results.
+  var extra = { wrb: null, elevation: null, climate: null };
+  function expertOn() { return SAT && !!(party && party.settings && party.settings.expert); }
+  function chipPick(box, list, key, label) {
+    box.textContent = "";
+    (list || []).forEach(function (c) {
+      var v = typeof c === "string" ? c : c.code, b = button(label(c), "", function () {
+        if (locked()) return;
+        extra[key] = v; box.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); ready();
+      });
+      box.appendChild(b);
+    });
+  }
+  function enterExpert() {
+    extra = { wrb: null, elevation: null, climate: null };
+    var on = expertOn(), ch = (party.location && party.location.expert) || {};
+    $("expertBox").hidden = !on;
+    if (!on) return;
+    chipPick($("exWrb"), ch.wrbChoices, "wrb", function (c) { return c; });
+    chipPick($("exClimate"), ch.climateChoices, "climate", function (c) { return c.name ? c.name + " (" + c.code + ")" : c.code; });
+    $("exElev").value = 0; $("exElevVal").textContent = "not set";
+  }
+  $("exElev").addEventListener("input", function () {
+    if (locked()) return;
+    extra.elevation = Number(this.value); $("exElevVal").textContent = fmt(extra.elevation) + " m"; ready();
+  });
+
   // ---------- rounds ----------
-  var satMap = null, satLayer = null, satReq = 0, satBases = null;
-  // SoilGrids' own numbers (sand, silt, clay in g/kg, top 5 cm) for the box around the spot, from its WCS
-  function wcs(prop, b) {
+  // How far Satellite Soil lets you look: the soil layer covers LOOK_DEG of latitude each way from the
+  // spot (about 165 km), and you can zoom out to MIN_ZOOM. Raise LOOK_DEG or lower MIN_ZOOM to make it easier.
+  var LOOK_DEG = 1.5, MIN_ZOOM = 9, NEAR_DEG = 0.14;
+  var satMap = null, satLayers = [], satReq = 0, satBases = null;
+  // SoilGrids' own numbers (sand, silt, clay in g/kg, top 5 cm) for a box, from its WCS. `size` asks
+  // SoilGrids to shrink the box to that many cells across (the wide view); without it, full 250 m detail.
+  function wcs(prop, b, size) {
     return fetch("https://maps.isric.org/mapserv?map=/map/" + prop + ".map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=" + prop + "_0-5cm_mean&FORMAT=image/tiff"
       + "&SUBSET=long(" + b[1].toFixed(4) + "," + b[3].toFixed(4) + ")&SUBSET=lat(" + b[0].toFixed(4) + "," + b[2].toFixed(4) + ")"
-      + "&SUBSETTINGCRS=http://www.opengis.net/def/crs/EPSG/0/4326&OUTPUTCRS=http://www.opengis.net/def/crs/EPSG/0/4326")
+      + "&SUBSETTINGCRS=http://www.opengis.net/def/crs/EPSG/0/4326&OUTPUTCRS=http://www.opengis.net/def/crs/EPSG/0/4326"
+      + (size ? "&SCALESIZE=long(" + size + "),lat(" + size + ")" : ""))
       .then(function (r) { if (!r.ok) throw new Error(prop); return r.arrayBuffer(); })
       .then(function (buf) { return GeoTIFF.fromArrayBuffer(buf); })
       .then(function (t) { return t.getImage(); })
       .then(function (img) { return img.readRasters().then(function (r) { return { v: r[0], w: img.getWidth(), h: img.getHeight(), box: img.getBoundingBox() }; }); });
   }
   // every SoilGrids cell painted the colour of its mix on the triangle
-  function satOverlay(b) {
+  // Two layers: the wide one (shrunk, ~600 cells across) for zooming out, and full detail near the spot on top
+  function satOverlay(spot) {
     var n = ++satReq;
-    if (satLayer) { satMap.removeLayer(satLayer); satLayer = null; }
+    satLayers.forEach(function (l) { satMap.removeLayer(l); }); satLayers = [];
     $("satNote").textContent = "Loading the soil around the spot\u2026";
     if (!window.GeoTIFF) { $("satNote").textContent = "Couldn't load the soil layer."; return; }
-    Promise.all(["sand", "silt", "clay"].map(function (pr) { return wcs(pr, b); })).then(function (g) {
+    var box = function (deg) { var dl = deg / Math.max(0.2, Math.cos(spot.lat * Math.PI / 180)); return [spot.lat - deg, spot.lng - dl, spot.lat + deg, spot.lng + dl]; };
+    var wide = satPaint(n, box(LOOK_DEG), 600, 1), near = satPaint(n, box(NEAR_DEG), 0, 2);
+    Promise.all([wide, near.catch(function () { return null; })]).then(function () {
+      if (n === satReq) $("satNote").textContent = "SoilGrids, top 5 cm: the only colour on the map. Zoom out to read the patterns.";
+    }, function () { if (n === satReq) $("satNote").textContent = "SoilGrids didn't answer, so there's no soil layer this round."; });
+  }
+  // SoilGrids leaves holes inside land: cities, and gaps even in farmland. Fill a hole cell when there is
+  // soil within GAP_KM of it in at least 3 of the 4 directions (left, right, up, down): soil around it, as
+  // in a city or a gap between fields. Sea along a coast has soil on one side only, so it stays empty, and
+  // so do lakes wider than about 2 x GAP_KM. The fill is a blend of the soil around it: grown inward from
+  // the edges, then smoothed into a gradient from one side to the other. A cell has soil when sand, silt
+  // and clay are all > 0. kmPerCell is the cell size, so the reach is the same in both layers.
+  var GAP_KM = 15;
+  function fillGaps(v, w, h, kmPerCell) {
+    var N = w * h, has = new Uint8Array(N), k, i, x, y, R = Math.max(2, Math.round(GAP_KM / kmPerCell));
+    for (k = 0; k < N; k++) has[k] = v[0][k] > 0 && v[1][k] > 0 && v[2][k] > 0 ? 1 : 0;
+    var sides = new Uint8Array(N), last;
+    for (y = 0; y < h; y++) { // left and right
+      for (last = -1e9, x = 0; x < w; x++) { k = y * w + x; if (has[k]) last = x; else if (x - last <= R) sides[k]++; }
+      for (last = 1e9, x = w - 1; x >= 0; x--) { k = y * w + x; if (has[k]) last = x; else if (last - x <= R) sides[k]++; }
+    }
+    for (x = 0; x < w; x++) { // up and down
+      for (last = -1e9, y = 0; y < h; y++) { k = y * w + x; if (has[k]) last = y; else if (y - last <= R) sides[k]++; }
+      for (last = 1e9, y = h - 1; y >= 0; y--) { k = y * w + x; if (has[k]) last = y; else if (last - y <= R) sides[k]++; }
+    }
+    var todo = []; for (k = 0; k < N; k++) if (!has[k] && sides[k] >= 3) todo.push(k);
+    if (!todo.length) return;
+    var known = has.slice(), left = todo;
+    while (left.length) { // grow inward: each ring takes the mean of its known neighbours
+      var next = [], ring = [];
+      for (i = 0; i < left.length; i++) {
+        var c2 = left[i], x2 = c2 % w, y2 = (c2 - x2) / w, s = [0, 0, 0], m = 0;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var xx = x2 + dx, yy = y2 + dy; if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          var q2 = yy * w + xx; if (known[q2]) { s[0] += v[0][q2]; s[1] += v[1][q2]; s[2] += v[2][q2]; m++; }
+        }
+        if (m) ring.push([c2, s[0] / m, s[1] / m, s[2] / m]); else next.push(c2);
+      }
+      if (!ring.length) break;
+      ring.forEach(function (r) { v[0][r[0]] = r[1]; v[1][r[0]] = r[2]; v[2][r[0]] = r[3]; known[r[0]] = 1; });
+      left = next;
+    }
+    for (var it = 0; it < 30; it++) for (i = 0; i < todo.length; i++) { // smooth the filled cells into a gradient
+      var c3 = todo[i], x3 = c3 % w, y3 = (c3 - x3) / w;
+      var ns = [x3 > 0 ? c3 - 1 : c3, x3 < w - 1 ? c3 + 1 : c3, y3 > 0 ? c3 - w : c3, y3 < h - 1 ? c3 + w : c3];
+      for (var p = 0; p < 3; p++) v[p][c3] = (v[p][ns[0]] + v[p][ns[1]] + v[p][ns[2]] + v[p][ns[3]]) / 4;
+    }
+  }
+  // Topo and Lines are drawn here from AWS's open elevation tiles (Terrarium: height = R*256 + G + B/256 - 32768 m),
+  // in greys only, multiplied over the soil like the hillshade. Topo: elevation bands, darker the higher. Lines:
+  // contour lines, every 10-100 m depending on the zoom, with every fifth line darker.
+  function contourStep(z) { return z >= 14 ? 10 : z >= 12 ? 20 : z >= 10 ? 50 : 100; }
+  function elevationLayer(style) {
+    var Layer = L.GridLayer.extend({
+      createTile: function (c, done) {
+        var cv = document.createElement("canvas"); cv.width = cv.height = 256;
+        var z = Math.min(c.z, 15), f = Math.pow(2, c.z - z), img = new Image(); img.crossOrigin = "anonymous";
+        img.onload = function () {
+          var t = document.createElement("canvas"); t.width = t.height = 256;
+          var tx = t.getContext("2d"); tx.imageSmoothingEnabled = false;
+          // past zoom 15, enlarge the matching part of the zoom-15 tile
+          tx.drawImage(img, (c.x % f) * 256 / f, (c.y % f) * 256 / f, 256 / f, 256 / f, 0, 0, 256, 256);
+          var src = tx.getImageData(0, 0, 256, 256).data, e = new Float32Array(65536), k;
+          for (k = 0; k < 65536; k++) e[k] = src[k * 4] * 256 + src[k * 4 + 1] + src[k * 4 + 2] / 256 - 32768;
+          var ctx = cv.getContext("2d"), out = ctx.createImageData(256, 256), d = out.data, step = contourStep(c.z);
+          for (k = 0; k < 65536; k++) {
+            var g = 255, a = 0, x = k & 255, y = k >> 8;
+            if (style === "topo") {
+              var band = Math.floor(Math.max(0, e[k]) / (step * 2));
+              g = 255 - Math.min(150, band * 12); a = 255;
+            } else if (x < 255 && y < 255) {
+              var b0 = Math.floor(e[k] / step), br = Math.floor(e[k + 1] / step), bd = Math.floor(e[k + 256] / step);
+              if (b0 !== br || b0 !== bd) { var hi = Math.max(b0, br, bd); g = hi % 5 === 0 ? 40 : 110; a = 255; }
+            }
+            d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = g; d[k * 4 + 3] = a;
+          }
+          ctx.putImageData(out, 0, 0); done(null, cv);
+        };
+        img.onerror = function () { done(null, cv); };
+        img.src = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + z + "/" + Math.floor(c.x / f) + "/" + Math.floor(c.y / f) + ".png";
+        return cv;
+      }
+    });
+    return new Layer({ pane: "relief", maxZoom: 19, opacity: style === "topo" ? 0.6 : 0.8, attribution: "Elevation: AWS Terrain Tiles (Mapzen)" });
+  }
+  function satPaint(n, b, size, z) {
+    return Promise.all(["sand", "silt", "clay"].map(function (pr) { return wcs(pr, b, size); })).then(function (g) {
       if (n !== satReq) return;
+      g.forEach(function (x) { x.v = Float32Array.from(x.v); }); // so filled cells can hold blends
+      fillGaps([g[0].v, g[1].v, g[2].v], g[0].w, g[0].h, (b[2] - b[0]) * 111 / g[0].h);
       var w = g[0].w, h = g[0].h, c = document.createElement("canvas"); c.width = w; c.height = h;
       var ctx = c.getContext("2d"), im = ctx.createImageData(w, h), d = im.data;
       for (var k = 0; k < w * h; k++) {
@@ -345,28 +545,47 @@
       }
       ctx.putImageData(im, 0, 0);
       var bx = g[0].box;
-      satLayer = L.imageOverlay(c.toDataURL(), [[bx[1], bx[0]], [bx[3], bx[2]]], { opacity: Number($("satOpacity").value), className: "soil-layer",
+      var lay = L.imageOverlay(c.toDataURL(), [[bx[1], bx[0]], [bx[3], bx[2]]], { pane: "soil", className: "soil-layer", zIndex: z,
         attribution: '<a href="https://soilgrids.org">ISRIC SoilGrids</a>' }).addTo(satMap);
-      $("satNote").textContent = "SoilGrids, top 5 cm, in the triangle's colours. The red dot is the spot.";
-    }).catch(function () { if (n === satReq) $("satNote").textContent = "SoilGrids didn't answer, so there's no soil layer this round."; });
+      satLayers.push(lay);
+    });
   }
   function showSat(spot) {
     var box = $("view");
     if (!satMap) {
       box.textContent = "";
       var d = document.createElement("div"); d.id = "satMap"; d.style.cssText = "position:absolute;inset:0"; box.appendChild(d);
-      satMap = L.map("satMap", { minZoom: 11, maxZoom: 16, maxBoundsViscosity: 1 });
-      // no place names, so the roads and towns don't say where it is: satellite photos, or Esri's
-      // label-free grey map (held at zoom 13, where it has no names, and enlarged past that)
+      satMap = L.map("satMap", { minZoom: MIN_ZOOM, maxZoom: 16, maxBoundsViscosity: 1 });
+      // The layers, bottom to top: a colourless base (Esri's label-free grey map, held at zoom 13 where it
+      // has no names, or nothing), the soil (the only colour), then the relief, always on: Esri's grey
+      // hillshade multiplied over everything so slopes and valleys shade the soil. Then the spot.
       satBases = {
-        sat: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }),
-        map: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 13, attribution: "Tiles &copy; Esri" })
+        map: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 13, className: "grey-tiles", attribution: "Tiles &copy; Esri" }),
+        none: L.layerGroup()
       };
-      satBases.sat.addTo(satMap);
+      satBases.map.addTo(satMap);
+      // both soil layers sit in one pane faded together, so the detailed one doesn't look darker than the wide one
+      satMap.createPane("soil"); satMap.getPane("soil").style.zIndex = 400; satMap.getPane("soil").style.opacity = $("satOpacity").value;
+      satMap.createPane("relief"); satMap.getPane("relief").style.zIndex = 450; satMap.getPane("relief").style.pointerEvents = "none";
+      var reliefs = {
+        shade: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}",
+          { pane: "relief", maxZoom: 19, maxNativeZoom: 16, opacity: 0.55, attribution: "Relief &copy; Esri" }),
+        topo: elevationLayer("topo"), lines: elevationLayer("lines")
+      };
+      reliefs.shade.addTo(satMap);
+      L.control.scale({ position: "topleft", imperial: false, maxWidth: 160 }).addTo(satMap); // how far you've zoomed, as a distance bar
+      document.querySelectorAll("#satTools [data-relief]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          Object.keys(reliefs).forEach(function (k) { satMap.removeLayer(reliefs[k]); });
+          reliefs[b.dataset.relief].addTo(satMap); // one relief is always on
+          document.querySelectorAll("#satTools [data-relief]").forEach(function (x) { x.classList.toggle("on", x === b); });
+        });
+      });
       document.querySelectorAll("#satTools [data-base]").forEach(function (b) {
         b.addEventListener("click", function () {
           Object.keys(satBases).forEach(function (k) { satMap.removeLayer(satBases[k]); });
           satBases[b.dataset.base].addTo(satMap);
+          $("satMap").classList.toggle("plain", b.dataset.base === "none");
           document.querySelectorAll("#satTools [data-base]").forEach(function (x) { x.classList.toggle("on", x === b); });
         });
       });
@@ -378,13 +597,13 @@
       $("satLegend").appendChild(lg);
       $("satTools").hidden = false;
     }
-    // you can look around the spot (about 15 km each way) but not zoom out to see the country
-    var dLat = 0.14, dLng = 0.14 / Math.max(0.2, Math.cos(spot.lat * Math.PI / 180));
+    // you can look around the spot (about 165 km each way) and zoom out to MIN_ZOOM, but not to the country
+    var dLat = LOOK_DEG, dLng = LOOK_DEG / Math.max(0.2, Math.cos(spot.lat * Math.PI / 180));
     satMap.setMaxBounds([[spot.lat - dLat, spot.lng - dLng], [spot.lat + dLat, spot.lng + dLng]]);
     satMap.setView([spot.lat, spot.lng], 12);
     if (satMap._mark) satMap.removeLayer(satMap._mark);
     satMap._mark = L.circleMarker([spot.lat, spot.lng], { radius: 9, color: "#fff", weight: 3, fillColor: "#d93a3a", fillOpacity: 1 }).addTo(satMap);
-    satOverlay([spot.lat - dLat, spot.lng - dLng, spot.lat + dLat, spot.lng + dLng]);
+    satOverlay(spot);
     setTimeout(function () { satMap.invalidateSize(); }, 0);
   }
   function showView(spot) {
@@ -396,6 +615,8 @@
     var f = document.createElement("iframe"); f.title = "Street View"; f.referrerPolicy = "no-referrer-when-downgrade";
     f.src = "https://www.google.com/maps/embed/v1/streetview?" + q.toString();
     box.appendChild(f);
+    var cover = document.createElement("div"); cover.className = "embed-cover"; cover.setAttribute("aria-hidden", "true");
+    box.appendChild(cover);
   }
   // ---------- one screen per phase, like brobro: lobby, round, results, final ----------
   function onState(p) {
@@ -425,25 +646,39 @@
 
   // ----- lobby: what you're about to play, the settings (host only), who's in, Start -----
   function updateLobby() {
-    var host = isHost(), st = party.settings, sel = $("lobTime");
-    $("lobMap").textContent = party.map.name + " · " + fmt(party.map.locationCount) + " spots";
+    var host = isHost(), st = party.settings, sel = $("lobTime"), mp = party.map || {};
+    // the banner: the map, its description and its numbers, as BroBro's lobby shows them
+    $("lobHero").dataset.kind = KIND;
+    $("lobMap").textContent = mp.name || KIND_NAME;
+    $("lobMapDesc").textContent = mp.description || "";
+    var pills = $("lobPills"); pills.textContent = "";
+    SoilLobby.pills(mp).forEach(function (t) { pills.appendChild(el("span", null, t)); });
     $("lobRounds").textContent = party.totalRounds;
-    if (sel.options.length !== party.options.timeLimit.length) {
+    $("lobSideKind").textContent = KIND_NAME;
+    $("lobSideRounds").textContent = party.totalRounds + " rounds";
+    // best on this map: BroBro's board for this map and game, when it sends one (party.board)
+    var perRound = (SAT && st.expert ? 4 : 2) * MAX;
+    SoilLobby.board(party.board || mp.board || null, $("lobBoard"), $("lobBoardWrap"), perRound * party.totalRounds);
+    var tl = (party.options && party.options.timeLimit) || [0, 30, 60, 90, 120, 180, 300]; // if BroBro leaves options out
+    if (sel.options.length !== tl.length) {
       sel.textContent = "";
-      party.options.timeLimit.forEach(function (t) { var o = el("option", null, fmtTime(t)); o.value = String(t); sel.appendChild(o); });
+      tl.forEach(function (t) { var o = el("option", null, fmtTime(t)); o.value = String(t); sel.appendChild(o); });
     }
     sel.value = String(st.timeLimit); sel.hidden = !host;
+    $("lobExpert").checked = !!st.expert; $("lobExpert").hidden = !host;
+    $("lobExpertVal").hidden = host; $("lobExpertVal").textContent = st.expert ? "On" : "Off";
     $("lobTimeVal").hidden = host; $("lobTimeVal").textContent = fmtTime(st.timeLimit);
     var solo = party.members.length === 1;
     $("lobTitle").textContent = solo ? "Solo game" : "Party of " + party.members.length;
     var pl = $("lobPlayers"); pl.textContent = "";
-    party.members.forEach(function (m) { pl.appendChild(el("span", null, m.username + (!solo && m.id === party.hostId ? " (host)" : ""))); });
-    var a = $("lobActs"); a.textContent = "";
-    if (!host) a.appendChild(el("span", "wait", "Waiting for " + hostName() + " to start…"));
+    party.members.forEach(function (m) { pl.appendChild(SoilLobby.face(m, solo ? null : party.hostId)); });
+    var a = $("lobActs"), hadFocus = a.contains(document.activeElement); a.textContent = "";
+    if (host) { var go = button("Start game", "", function (b) { b.disabled = true; send("party:start").then(function () { b.disabled = false; }); }); a.appendChild(go); if (hadFocus || !updateLobby.focused) { go.focus({ preventScroll: true }); updateLobby.focused = true; } }
+    else a.appendChild(el("span", "wait", "Waiting for " + hostName() + " to start…"));
     a.appendChild(button("Home", "alt", goHome));
-    if (host) { var go = button("Start", "", function (b) { b.disabled = true; send("party:start").then(function () { b.disabled = false; }); }); a.appendChild(go); go.focus(); }
   }
   $("lobTime").addEventListener("change", function () { send("party:settings", { timeLimit: Number(this.value) }); });
+  $("lobExpert").addEventListener("change", function () { send("party:settings", { expert: this.checked }); });
 
   // ----- round: the clue, the triangle and the pin; the guess goes to the server -----
   function enterRound() {
@@ -451,7 +686,8 @@
     tri.layer.textContent = ""; $("triRead").textContent = "Tap the triangle: sand, silt and clay";
     $("doneSoil").hidden = $("doneMap").hidden = true;
     if (pinMarker) { map.removeLayer(pinMarker); pinMarker = null; }
-    map.setView([20, 0], 1); tab("soil"); ready();
+    enterExpert();
+    map.setView([20, 0], 1); tab(needSoil ? "soil" : "map"); ready();
     showView(party.location);
   }
   function updateRound() {
@@ -467,15 +703,17 @@
   function submit(auto) {
     if (locked() || !(guessSoil || guessPin)) return;
     submitted = true; ready();
-    send("party:guess", { lat: guessPin ? guessPin.lat : null, lng: guessPin ? guessPin.lng : null, soil: guessSoil }, auto).then(function (ok) {
+    var g = { lat: guessPin ? guessPin.lat : null, lng: guessPin ? guessPin.lng : null, soil: guessSoil };
+    if (expertOn()) g.extra = { wrb: extra.wrb, elevation: extra.elevation, climate: extra.climate };
+    send("party:guess", g, auto).then(function (ok) {
       if (!ok) { submitted = false; ready(); }
       if (party && party.phase === "round") updateRound();
     });
   }
-  $("guess").addEventListener("click", function () { if (guessSoil && guessPin) submit(false); });
+  $("guess").addEventListener("click", function () { if (complete()) submit(false); });
   $("endRound").addEventListener("click", function () { send("party:endRound"); });
   document.addEventListener("keydown", function (e) {
-    if ((e.key === " " || e.key === "Enter") && guessSoil && guessPin && !locked() && !/^(SELECT|INPUT|BUTTON|A)$/.test(e.target.tagName)) { e.preventDefault(); submit(false); }
+    if ((e.key === " " || e.key === "Enter") && complete() && !locked() && !/^(SELECT|INPUT|BUTTON|A)$/.test(e.target.tagName)) { e.preventDefault(); submit(false); }
   });
   // the server's round clock; out of time, whatever you placed goes in (brobro sends a placed pin)
   setInterval(function () {
@@ -494,7 +732,7 @@
     var r = party.lastRound, loc = r.location, s = loc.soil;
     var mine = r.guesses.find(function (g) { return g.userId === ME.id; });
     $("resTitle").textContent = "Round " + r.round + " of " + party.totalRounds + ": " + (loc.label || "this spot");
-    $("resSub").textContent = s.texture + (s.wrb ? " · " + s.wrb : "") + (s.nearKm ? " (texture measured " + s.nearKm + " km away)" : "");
+    $("resSub").textContent = (SAT ? "The soil you saw: " : "") + s.texture + (s.wrb ? " · " + s.wrb : "") + (s.nearKm ? " (texture measured " + s.nearKm + " km away)" : "");
     var rt = triangle($("resTri")), others = r.guesses.filter(function (g) { return g.userId !== ME.id; });
     others.forEach(function (g) { if (g.soil) dot(rt.layer, g.soil, "#8a90a8", 5); });
     $("resOthersKey").hidden = !others.length;
@@ -508,8 +746,23 @@
     $("resSoilNote").textContent = mine && mine.soil ? "soil · you said " + mine.texture + ", " + mine.soilOff.toFixed(1) + " points off" : "soil · no soil guess";
     $("resPlace").textContent = fmt(placePts);
     $("resPlaceNote").textContent = mine && mine.lat != null ? "location · " + fmtKm(mine.distanceKm) + " away" : "location · no pin";
+    // Expert: BroBro sends the answers (loc.expert) and your points for each (mine.extraPts)
+    var ex = party.settings && party.settings.expert && SAT, xp = 0;
+    $("resExpertBox").hidden = !ex;
+    if (ex) {
+      var tx = loc.expert || {}, gx = (mine && mine.extra) || {}, ep = (mine && mine.extraPts) || {};
+      xp = (ep.wrb || 0) + (ep.elevation || 0) + (ep.climate || 0); pts += xp;
+      $("resExpert").textContent = fmt(xp);
+      $("resExpertNote").textContent = "expert · soil group " + (tx.wrb || "?") + (gx.wrb ? " (you: " + gx.wrb + ")" : "")
+        + " · " + (tx.elevation != null ? fmt(tx.elevation) + " m" : "?") + (gx.elevation != null ? " (you: " + fmt(gx.elevation) + " m)" : "")
+        + " · climate " + (tx.climate ? tx.climate.code : "?") + (gx.climate ? " (you: " + gx.climate + ")" : "");
+      $("barExpert").style.width = (xp / (2 * MAX) * 100) + "%";
+    }
+    $("resTotalNote").textContent = "this round, of " + fmt(ex ? 4 * MAX : 2 * MAX);
+    $("barTotal").style.width = (pts / ((ex ? 4 : 2) * MAX) * 100) + "%";
     $("resTotal").textContent = fmt(pts);
-    $("barSoil").style.width = (soilPts / MAX * 100) + "%"; $("barPlace").style.width = (placePts / MAX * 100) + "%"; $("barTotal").style.width = (pts / (2 * MAX) * 100) + "%";
+    // Satellite Soil: the place is the whole round, so it's scored out of 5,000
+    $("barSoil").style.width = (soilPts / MAX * 100) + "%"; $("barPlace").style.width = (placePts / (SAT ? 2 * MAX : MAX) * 100) + "%";
 
     if (!resMap) { resMap = L.map("resMap", { worldCopyJump: true }); L.tileLayer(TILES, { attribution: ATTR, maxZoom: 16 }).addTo(resMap); }
     if (resLayer) resMap.removeLayer(resLayer);
@@ -546,7 +799,8 @@
   // ----- final: the ranking, your rounds, and Play again / Change settings (host) -----
   function enterFinal() {
     var ranked = party.members.slice().sort(function (a, b) { return b.points - a.points; }), top = ranked[0];
-    var n = party.history.length, max = n * 2 * MAX, head = $("finalHead"); head.textContent = "";
+    // 5,000 a round; Expert Satellite Soil adds up to another 5,000 (25,000 -> 50,000 over five rounds)
+    var n = party.history.length, max = n * (SAT && party.settings && party.settings.expert ? 4 : 2) * MAX, head = $("finalHead"); head.textContent = "";
     if (ranked.length > 1) { head.appendChild(el("div", "big", "🏆 " + top.username)); head.appendChild(el("p", "sub", "wins with " + fmt(top.points) + " of " + fmt(max) + " points")); }
     else { head.appendChild(el("div", "big", fmt(top ? top.points : 0))); head.appendChild(el("p", "sub", "out of " + fmt(max) + " points")); }
     $("finalRankWrap").hidden = ranked.length < 2;
@@ -582,11 +836,16 @@
   }
   api.ready.then(function () {
     if (!api.connected()) { cant(ME.real ? "Couldn't connect to BroBro's party server." : "Soil games are BroBro parties, so they need the BroBro connection."); return; }
-    var c = api.current();
-    if (c && c.kind === KIND && c.phase !== "final") return;
-    api.emit("party:create", { mapId: "soilguessr:starter", kind: KIND }).then(function (r) {
-      if (!r.ok) cant(r.error === "not_connected" ? "Lost the connection to BroBro." : r.error || "BroBro couldn't start the game.");
-    });
+    // the home page creates the party on the map you picked and then opens this page, so BroBro's party:state may
+    // still be on its way: give it two seconds before opening a party here (on that same map if one was picked)
+    setTimeout(function () {
+      var c = api.current();
+      if (c && c.kind === KIND && c.phase !== "final") return;
+      var mapId = null; try { mapId = localStorage.getItem("soilguessr-map-" + KIND); } catch (e) {}
+      api.emit("party:create", { mapId: mapId || "soilguessr:starter", kind: KIND }).then(function (r) {
+        if (!r.ok) cant(r.error === "not_connected" ? "Lost the connection to BroBro." : r.error || "BroBro couldn't start the game.");
+      });
+    }, 2000);
   });
 })();
 </script>

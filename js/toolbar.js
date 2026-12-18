@@ -15,6 +15,9 @@
   var DARK_TOKENS = me_script && me_script.hasAttribute("data-dark-tokens");
   var SIDE_KEY = "soilguessr-sidebar";
   var INGAME = document.documentElement.hasAttribute("data-soil-ingame"); // a game, or the profile: the floating pill, no top bar
+  // the home and profile pages dock the party and friends sidebar like BroBro: always open, no hide button, and the page stops at
+  // its left edge. Narrow screens keep the slide-out sidebar.
+  var DOCK = /^(landing|profile)$/.test(document.documentElement.getAttribute("data-soil-page") || "") && !!(window.matchMedia && matchMedia("(min-width: 900px)").matches);
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -77,11 +80,11 @@
     '.tb-top .tb button:hover{background:rgba(255,255,255,.12)}' +
     
     
-    ':root[data-theme="dark"] .tb-top{background:#0b1147;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06)}' +
-    ':root[data-theme="dark"] .tb-top .mid .search input{background:#141b5a!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important}' +
+    ':root[data-theme="dark"] .tb-top{background:#2a3046;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06)}' +
+    ':root[data-theme="dark"] .tb-top .mid .search input{background:#343b55!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important}' +
     ':root[data-theme="dark"] .tb-top .mid .search input::placeholder,:root[data-theme="dark"] .tb-top .mid .search svg{color:#aab1d9!important}' +
     ':root[data-theme="dark"] .tb-top .tb button:hover{background:rgba(255,255,255,.12)}' +
-    ':root[data-theme="dark"] .tb-top .chip{background:#141b5a;border-color:rgba(255,255,255,.18);color:#fff}' +
+    ':root[data-theme="dark"] .tb-top .chip{background:#343b55;border-color:rgba(255,255,255,.18);color:#fff}' +
     '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tb-top{background:#0b1147;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06)}' +
     ':root:not([data-theme="light"]) .tb-top .mid .search input{background:#141b5a!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important}' +
     ':root:not([data-theme="light"]) .tb-top .mid .search input::placeholder,:root:not([data-theme="light"]) .tb-top .mid .search svg{color:#aab1d9!important}' +
@@ -97,10 +100,12 @@
     '.tb-top~.tb-tab{top:calc(env(safe-area-inset-top,0px) + 58px)}' +
     '.tb-top~.tb-side{padding-top:calc(env(safe-area-inset-top,0px) + 96px)}' +
     'body.has-tb-top{padding-top:calc(48px + env(safe-area-inset-top,0px))}' +
+    'html.tb-docked,html.tb-docked body{overflow:hidden}html.tb-docked body{position:fixed;top:0;left:0;bottom:0;right:280px;overflow-y:auto;overflow-x:hidden}html.tb-docked .tb-side{width:280px;box-shadow:none;border-left:1px solid rgba(255,255,255,.08)}html.tb-docked .tb-tab{display:none}' +
     'body.has-tb-top>.bar,body.has-tb-top header.bar{display:none!important}' +
     '@media (max-width:600px){.tb-top .brand span{display:none}.tb-top .mid .search{width:46vw}}';
   if (DARK_TOKENS) css +=
-    ':root[data-theme="dark"]{--card:#1d2236;--ink:#eef1f8;--muted:#a9b0c6;--line:rgba(255,255,255,.14);--field:#2a3046;color-scheme:dark}' +
+    ':root[data-theme="dark"]{--card:#2a3046;--ink:#eef1f8;--muted:#a9b0c6;--line:rgba(255,255,255,.14);--field:#343b55;color-scheme:dark}' +
+    ':root[data-theme="dark"] .tb-side,:root[data-theme="dark"] .tb-menu,:root[data-theme="dark"] .tb,:root[data-theme="dark"] .tb-tab{background:#2a3046}' +
     ':root[data-theme="dark"] .map{background:#161b2c}';
   var st = document.createElement("style");
   st.textContent = css;
@@ -339,7 +344,7 @@
 
   // ---------- the sidebar: your party and friends, from brobro ----------
   var side = null, tab = null, partyBox, findIn, onList, offBtn, offList, msg;
-  var state = { me: null, party: null, presence: [], showOff: false, query: "", socket: null };
+  var state = { me: null, party: null, presence: [], friends: null, showOff: false, query: "", socket: null };
   if (!GUEST) {
     side = el("aside", "tb-side"); side.setAttribute("aria-label", "Party and friends");
     partyBox = el("div", "box");
@@ -362,7 +367,8 @@
       store.set(SIDE_KEY, open ? "open" : "closed");
     }
     tab.addEventListener("click", function () { setSide(side.hidden); });
-    setSide(store.get(SIDE_KEY) === "open");
+    if (DOCK) { side.hidden = false; tab.hidden = true; document.documentElement.classList.add("tb-docked"); }
+    else { document.documentElement.classList.remove("tb-docked"); setSide(store.get(SIDE_KEY) === "open"); }
 
     function row(u, sub, off, extra) {
       var r = el("div", "row" + (off ? " off" : ""));
@@ -402,11 +408,28 @@
       leave.addEventListener("click", function () { if (state.socket) state.socket.emit("party:leave"); });
       partyBox.appendChild(leave);
     };
+    // BroBro's `presence` list can hold players who aren't your friends. Show only the ones BroBro marks as a
+    // friend, and as online only the ones it marks online: anything not marked is left out, never assumed.
+    // TODO: replace with BroBro's own rule from its app.js (docs/brobro-requests.md, item J).
+    // a friends list from BroBro (if it sends one), by id: friends not in `presence` are offline
+    function friendIds() { var o = {}; (state.friends || []).forEach(function (f) { var id = f && (f.id != null ? f.id : f.userId != null ? f.userId : f); if (id != null) o[id] = 1; }); return o; }
+    function isFriend(u) {
+      if (state.friends && u && !(state.me && u.id === state.me.id)) return !!friendIds()[u.id];
+      if (!u || (state.me && u.id === state.me.id)) return false;
+      return u.friend === true || u.isFriend === true || u.friends === true || u.relation === "friend" || u.status === "friend" || u.friendship === "accepted";
+    }
+    function isOnline(u) { return u.online === true || u.status === "online" || !!u.game; }
     function renderPeople() {
       var q = state.query;
       var match = function (u) { return !q || (u.username || "").toLowerCase().indexOf(q) !== -1; };
-      var on = state.presence.filter(function (u) { return u.online !== false && match(u); });
-      var off = state.presence.filter(function (u) { return u.online === false && match(u); });
+      var friends = state.presence.filter(isFriend);
+      // friends BroBro lists but who aren't in presence: offline, as BroBro's "N offline"
+      if (state.friends) {
+        var seen = {}; friends.forEach(function (u) { seen[u.id] = 1; });
+        state.friends.forEach(function (f) { if (f && typeof f === "object" && f.id != null && !seen[f.id]) friends.push({ id: f.id, username: f.username || f.name, avatar: f.avatar, avatarUrl: f.avatarUrl, online: false }); });
+      }
+      var on = friends.filter(function (u) { return isOnline(u) && match(u); });
+      var off = friends.filter(function (u) { return !isOnline(u) && match(u); });
       onHead.textContent = "Friends · " + on.length + " online";
       onList.textContent = ""; offList.textContent = "";
       on.forEach(function (u) { onList.appendChild(row(u, gameText(u.game), false)); });
@@ -420,6 +443,14 @@
     onHead.textContent = "Friends";
   }
 
+  // A diagnostic, off unless switched on in the browser console with localStorage.setItem("soilguessr-debug", "1"):
+  // logs only the FIELD NAMES of what BroBro sends (no names, ids or other values), to match BroBro's friends rule.
+  function debugShape(ev, data) {
+    if (store.get("soilguessr-debug") !== "1") return;
+    var first = Array.isArray(data) ? data[0] : data && Array.isArray(data.friends) ? data.friends[0] : data;
+    var shape = function (o) { return o && typeof o === "object" ? Object.keys(o).map(function (k) { var v = o[k]; return k + ":" + (v === null ? "null" : Array.isArray(v) ? "array" : typeof v === "object" ? "{" + Object.keys(v).join(",") + "}" : typeof v); }).join(" ") : typeof o; };
+    try { console.info("[soilguessr] " + ev + (Array.isArray(data) ? " (" + data.length + " entries)" : "") + ": " + shape(first)); } catch (e) {}
+  }
   // ---------- connect to brobro's live server with the Soilguessr login token ----------
   function connect() {
     if (GUEST || !window.BroBro || !BroBro.hasToken()) { if (msg) msg.textContent = "Log in with BroBro to see your party and friends."; return; }
@@ -430,19 +461,29 @@
       if (!window.io) { msg.textContent = "Couldn't reach BroBro."; return; }
       // one connection for the whole visit: pages are written in place, so the last page's socket is still open
       var sock = window.__tbSocket;
-      if (sock) { sock.off(); if (sock.connected) msg.textContent = ""; }
-      else sock = window.__tbSocket = window.io(BROBRO, { auth: { token: token, client: "soilguessr" }, transports: ["websocket", "polling"], reconnectionAttempts: 3 });
+      // route.js clears every timer when it writes a page in, which can leave the kept socket's reconnect stopped:
+      // wake it here. Keep retrying (BroBro may be restarting) rather than giving up after three tries.
+      if (sock) { sock.off(); if (sock.connected) msg.textContent = ""; else { try { sock.connect(); } catch (e) {} } }
+      else sock = window.__tbSocket = window.io(BROBRO, { auth: { token: token, client: "soilguessr" }, transports: ["websocket", "polling"], reconnectionDelayMax: 10000 });
       state.socket = sock;
       if (window.__tbLast) { state.presence = window.__tbLast.presence || []; state.party = window.__tbLast.party || null; window.__tbRenderPeople(); window.__tbRenderParty(); renderMid(state.party); }
       window.__tbLast = state;
       sock.on("connect", function () { msg.textContent = ""; });
       sock.on("connect_error", function (err) {
-        if (err && window.BroBro && BroBro.again(401, err.message)) return;
+        // BroBro answers an expired or old login with "unauthorized" on the socket: log in again once, like the REST 401
+        if (err && window.BroBro && BroBro.again(401, err.message === "unauthorized" ? "Log in with BroBro again to use this" : err.message)) return;
         msg.textContent = err && err.message === "unauthorized"
           ? "BroBro didn't accept the connection, so your party and friends aren't shown here."
           : "Couldn't connect to BroBro.";
       });
-      sock.on("presence", function (list) { state.presence = Array.isArray(list) ? list : []; window.__tbRenderPeople(); });
+      sock.on("presence", function (list) { state.presence = Array.isArray(list) ? list : []; debugShape("presence", list); window.__tbRenderPeople(); });
+      // BroBro's friends list, if it sends one under any of these names (with offline friends in it)
+      ["friends", "friends:list", "friends:state", "friend:list"].forEach(function (ev) {
+        sock.on(ev, function (list) {
+          var l = Array.isArray(list) ? list : list && Array.isArray(list.friends) ? list.friends : null;
+          debugShape(ev, list); if (!l) return; state.friends = l; window.__tbRenderPeople();
+        });
+      });
       sock.on("party:state", function (p) {
         state.party = p || null; window.__tbRenderParty();
         renderMid(p);

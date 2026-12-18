@@ -10,13 +10,13 @@ window.SoilParty = (function () {
   var KINDS = { "soil-classic": "Soil Classic", "soil-satellite": "Satellite Soil", "soil-voicememo": "Streetview Voice Memos" };
 
   function connect(onState) {
-    // wait for the toolbar's BroBro socket (up to 4 s), then hear every party:state
+    // wait for the toolbar's BroBro socket (up to 10 s), then hear every party:state
     var ready = new Promise(function (done) {
       var waited = 0;
       (function hook() {
         if (window.SoilToolbar && SoilToolbar.onParty) {
           if (!hook.on) { SoilToolbar.onParty(onState); hook.on = true; var p = SoilToolbar.party(); if (p) onState(p); }
-          if (SoilToolbar.connected() || waited > 4000) { done(); return; }
+          if (SoilToolbar.connected() || waited > 10000) { done(); return; }
         }
         waited += 100; setTimeout(hook, 100);
       })();

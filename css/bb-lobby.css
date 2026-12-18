@@ -1,0 +1,63 @@
+/* The pre-game lobby, laid out like BroBro's party lobby: a banner with the map and its numbers, the game
+   and its rules on the left, the players and Start on the right, and the best players on the map below.
+   Used by game.html (Soil Classic, Satellite Soil) and voicememo.html. Always BroBro's dark navy. */
+.results.bbl { place-items: start center; background: #0b1147; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); color: #eef1f8;
+  font-family: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif; }
+.bbl-wrap { width: min(880px, 100%); display: grid; gap: 28px; }
+.bbl-hero { position: relative; border-radius: 10px; padding: 96px 32px 92px; background: linear-gradient(120deg, #f2b33d, #d9692a 55%, #8a3c17); color: #fff; overflow: hidden; }
+.bbl-hero[data-kind="soil-satellite"] { background: linear-gradient(120deg, #e0893a, #a94a1f 55%, #4a2812); }
+.bbl-hero[data-kind="soil-voicememo"] { background: linear-gradient(120deg, #e86a2f, #c0392b 55%, #6b1f3a); }
+.bbl-hero h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); line-height: 1.05; font-weight: 800; text-wrap: balance; }
+.bbl-hero p { margin: 8px 0 0; font-size: 15px; opacity: 0.92; max-width: 62ch; }
+.bbl-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.bbl-pills span { padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); font-weight: 700; font-size: 13px; font-family: inherit; }
+.bbl-card { margin: -82px 18px 0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 250px; border-radius: 10px; overflow: hidden; background: #0e1650; box-shadow: 0 16px 40px rgba(0,0,0,0.35); }
+.bbl-main { padding: 22px 26px; display: grid; align-content: start; gap: 0; }
+.bbl-line { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; padding: 14px 0; align-items: start; }
+.bbl-line + .bbl-line { border-top: 1px dashed rgba(255,255,255,0.16); }
+.bbl-k { font-weight: 700; font-size: 14px; color: #a9b0c6; padding-top: 6px; }
+.bbl-game { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+.bbl-ico { width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #0b1147; display: grid; place-items: center; font-style: normal; font-size: 15px; flex: none; }
+.bbl-desc { margin: 6px 0 0 40px; color: #c9cff0; font-size: 14px; }
+.bbl-rules { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.bbl-r { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: #a9b0c6; }
+.bbl-r b, .bbl-r select { min-width: 32px; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: #0b1147; color: #fff; font-weight: 700; font-size: 15px; font-family: inherit; text-align: center; }
+.bbl-r select { text-align: left; cursor: pointer; }
+.bbl-r input[type=checkbox] { width: 18px; height: 18px; accent-color: #e0393e; cursor: pointer; }
+.bbl-note { margin: 4px 0 0; color: #a9b0c6; font-size: 13px; }
+.bbl-side { padding: 22px 22px 18px; background: #1b2a6b; display: flex; flex-direction: column; gap: 4px; }
+.bbl-side small { color: #c9cff0; font-weight: 700; font-size: 12px; }
+.bbl-side h3 { margin: 0; font-size: 20px; font-weight: 800; }
+.bbl-side .bbl-rounds { margin: 0 0 14px; font-weight: 700; color: #c9cff0; font-size: 14px; }
+.bbl-faces { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 16px; }
+.bbl-face { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #e0393e; color: #fff; font-weight: 800; font-size: 14px; overflow: hidden; border: 2px solid rgba(255,255,255,0.6); }
+.bbl-face img { width: 100%; height: 100%; object-fit: cover; }
+.bbl-face.host { border-color: #f4ad34; }
+.bbl-acts { display: grid; gap: 8px; margin-top: auto; }
+.bbl-acts button { width: 100%; padding: 14px; border: 0; border-radius: 6px; background: #e0393e; color: #fff; font-weight: 800; font-size: 17px; font-family: inherit; cursor: pointer; }
+.bbl-acts button:disabled { opacity: 0.6; cursor: default; }
+.bbl-acts .alt { padding: 8px; background: transparent; border: 1px solid rgba(255,255,255,0.25); font-size: 14px; }
+.bbl-acts .wait { text-align: center; color: #c9cff0; font-size: 14px; padding: 8px 0; }
+.bbl-hint { margin: 8px 0 0; text-align: center; color: #c9cff0; font-size: 12px; }
+.bbl-board { border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 20px 20px 10px; margin: 0 18px; }
+.bbl-board h4 { margin: 0 0 12px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.bbl-board table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bbl-board th { text-align: left; font-size: 12px; color: #a9b0c6; font-weight: 700; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.14); }
+.bbl-board td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.bbl-board tr:last-child td { border-bottom: 0; }
+.bbl-board .num { text-align: right; font-variant-numeric: tabular-nums; }
+.bbl-board .best b { color: #ff5a6e; }
+.bbl-board .best small { display: block; color: #a9b0c6; font-size: 12px; }
+.bbl-board .who { display: flex; align-items: center; gap: 10px; }
+:root[data-theme="dark"] .results.bbl { background: #2a3046; }
+:root[data-theme="dark"] .bbl-card { background: #343b55; }
+:root[data-theme="dark"] .bbl-side { background: #3d4563; }
+:root[data-theme="dark"] .bbl-r b, :root[data-theme="dark"] .bbl-r select { background: #2a3046; }
+.bbl-board .who .bbl-face { width: 26px; height: 26px; font-size: 11px; border-width: 1px; }
+@media (max-width: 720px) {
+  .bbl-hero { padding: 56px 20px 92px; }
+  .bbl-card { grid-template-columns: 1fr; margin: -82px 0 0; }
+  .bbl-line { grid-template-columns: 1fr; gap: 6px; }
+  .bbl-desc { margin-left: 0; }
+  .bbl-board { margin: 0; overflow-x: auto; }
+}

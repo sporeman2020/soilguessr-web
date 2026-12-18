@@ -374,7 +374,7 @@
     if (u) { SoilRoute.go("landing", { replace: true }); return; }
     btn.disabled = false;
   }, function (err) {
-    msg.textContent = err && err.message === "not_admin" ? "That BroBro account can't use Soilguessr." : "That didn't work. Try again.";
+    msg.textContent = "That didn't work. Try again.";
     btn.disabled = false;
   });
 })();

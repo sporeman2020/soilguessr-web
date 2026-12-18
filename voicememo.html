@@ -7,10 +7,11 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <title>Soilguessr · Streetview Voice Memos</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/bb-lobby.css">
 <style>
   :root { --ink: #1b2a4e; --muted: #5d6685; --card: #ffffff; --line: rgba(27,42,78,0.16); --field: #f3efe7; --red: #d93a3a; --navy: #0b1147; --gold: #f4ad34; --you: #2f6fd6; --true: #2f9e44; color-scheme: light; }
-  :root[data-theme="dark"] { --ink: #eef1f8; --muted: #a9b0c6; --card: #1d2236; --line: rgba(255,255,255,0.14); --field: #2a3046; color-scheme: dark; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #eef1f8; --muted: #a9b0c6; --card: #1d2236; --line: rgba(255,255,255,0.14); --field: #2a3046; color-scheme: dark; } }
+  :root[data-theme="dark"] { --ink: #eef1f8; --muted: #a9b0c6; --card: #2a3046; --line: rgba(255,255,255,0.14); --field: #343b55; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #eef1f8; --muted: #a9b0c6; --card: #2a3046; --line: rgba(255,255,255,0.14); --field: #343b55; color-scheme: dark; } }
   [hidden] { display: none !important; }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -77,6 +78,40 @@
   .who-list { display: flex; flex-wrap: wrap; gap: 6px; }
   .who-list span { padding: 3px 10px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: 13px; }
   .names { display: grid; gap: 6px; width: 100%; }
+  .memo-by { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; }
+  .memo-by .bbl-face { width: 28px; height: 28px; font-size: 12px; }
+  .chain-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+  .chain-pick button { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 700 12px system-ui, sans-serif; cursor: pointer; }
+  .chain-pick button.on { background: var(--navy, #0b1147); color: #fff; border-color: transparent; }
+  .trend.up { color: #2f9e44; } .trend.down { color: #d93a3a; }
+  .ready { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(8, 12, 40, 0.86); color: #fff; text-align: center; padding: 16px; }
+  .ready-box small { display: block; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; color: #c9cff0; }
+  .ready-n { font-size: clamp(72px, 16vw, 140px); font-weight: 900; line-height: 1; margin: 10px 0; font-variant-numeric: tabular-nums; }
+  .ready-box p { margin: 0; font-size: 17px; color: #e6e9f8; max-width: 40ch; }
+  /* the lobby, like BroBro's Streetview Telephone lobby */
+  .results.vml { place-items: start center; background: var(--page-bg, #fdf4ee); color: var(--ink); padding: 40px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+  :root[data-theme="dark"] .results.vml { --page-bg: #2a3046; }
+  .vml-wrap { width: min(1080px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 48px; align-items: start; }
+  .vml-how h1 { margin: 0 0 12px; font-size: clamp(30px, 4vw, 42px); line-height: 1.05; text-wrap: balance; }
+  .vml-lede { margin: 0 0 24px; color: var(--muted); font-size: 17px; max-width: 52ch; }
+  .vml-steps { list-style: none; counter-reset: st; margin: 0; padding: 0; display: grid; gap: 18px; max-width: 56ch; }
+  .vml-steps li { counter-increment: st; position: relative; padding-left: 48px; min-height: 34px; }
+  .vml-steps li::before { content: counter(st); position: absolute; left: 0; top: -4px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+  .vml-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+  .vml-pic { height: 120px; border-radius: 8px; background: linear-gradient(120deg, #e0893a, #a94a1f 55%, #4a2812) center / cover no-repeat; }
+  .vml-k { font-weight: 700; font-size: 14px; color: var(--muted); margin-top: 6px; display: block; }
+  .vml-card select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 700 15px system-ui, sans-serif; }
+  .vml-val { display: block; padding: 10px 0; }
+  .vml-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .vml-players { display: grid; gap: 8px; margin: 2px 0 8px; }
+  .vml-players .p { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .vml-players .p small { color: var(--muted); font-weight: 600; }
+  .vml-acts { display: grid; gap: 8px; margin: 0; }
+  .vml-acts button { width: 100%; padding: 13px; font-size: 16px; }
+  .vml-acts button:disabled { opacity: 0.45; }
+  .vml-acts .wait { text-align: center; margin: 0; }
+  .vml-note { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  @media (max-width: 860px) { .vml-wrap { grid-template-columns: 1fr; gap: 24px; } }
   .names .nrow { display: flex; gap: 6px; }
   .names input { flex: 1; }
   .big { font-size: 2rem; font-weight: 800; }
@@ -84,8 +119,12 @@
   /* memo player */
   .memo .ctl { display: flex; align-items: center; gap: 8px; }
   .memo .ctl .pp { width: 42px; height: 42px; border-radius: 50%; padding: 0; font-size: 15px; flex: none; border: 0; background: var(--red); color: #fff; cursor: pointer; }
-  .memo input[type=range] { flex: 1; accent-color: var(--red); min-width: 0; }
-  .memo .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 84px; text-align: right; }
+  .memo .time { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 84px; text-align: right; }
+  /* the waveform, like a DAW: peaks and quiet parts, a time ruler, transcript marks; click or drag to move */
+  .memo .wave { position: relative; margin-top: 8px; height: 96px; border-radius: 8px; background: var(--field); cursor: pointer; touch-action: none; user-select: none; }
+  .memo .wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .memo .wave .hover { position: absolute; top: 2px; transform: translateX(-50%); padding: 1px 5px; border-radius: 4px; background: var(--ink); color: var(--card); font: 600 11px system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+  .memo .wave .note { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 12px; pointer-events: none; }
   .memo .tr { margin-top: 10px; display: grid; gap: 4px; }
   .memo .tr p { margin: 0; padding: 5px 8px; border-radius: 7px; cursor: pointer; color: var(--muted); }
   .memo .tr p:hover { background: var(--field); }
@@ -119,26 +158,43 @@
 
 <!-- the listener: the memo, and a world map to pin on -->
 <div class="memo-card" id="memoCard" hidden></div>
+<!-- the feed-in: a countdown every player sees before each turn; at zero the speaker's Street View opens and
+     the recording starts, or the listener's memo plays -->
+<div class="ready" id="ready" hidden><div class="ready-box"><small id="readyKicker"></small><div class="ready-n" id="readyN">5</div><p id="readyNote"></p></div></div>
 <div class="panel" id="panel" hidden>
   <div class="box"><div class="pane"><div id="map"></div></div></div>
   <button type="button" class="guess" id="guess" disabled>Place your pin</button>
   <div class="locked" id="locked" role="status" hidden></div>
 </div>
 
-<div class="results" id="lobby" hidden>
-  <div class="card narrow lobby">
-    <h2>Streetview Voice Memos</h2>
-    <p class="sub" id="lobDesc">Streetview Telephone with your voice. One player describes a place in a single take. The next player pins where they think it is, then sees Street View at their own pin and describes that. It passes on until everyone has gone, and the last pin is judged against the place you started from.</p>
-    <div class="rows">
-      <div class="row"><span>Map</span><b id="lobMap"></b></div>
-      <div class="row"><label for="lobSpeak">Speaking time</label><select id="lobSpeak"></select><b id="lobSpeakVal" hidden></b></div>
-      <div class="row"><label for="lobSearch">Time to search</label><select id="lobSearch"></select><b id="lobSearchVal" hidden></b></div>
-      <div class="row"><label for="lobChains">Chains</label><select id="lobChains"></select><b id="lobChainsVal" hidden></b></div>
-      <div class="row"><span id="lobTitle">Players</span><span class="who-list" id="lobPlayers"></span></div>
-      <div class="row" id="lobNamesRow" hidden><div class="names" id="lobNames"></div></div>
+<!-- the lobby, laid out like BroBro's Streetview Telephone lobby: how it works on the left, the map, the rules,
+     the party and Start on the right. The players are BroBro's party (friends join from the Friends list). -->
+<div class="results vml" id="lobby" hidden>
+  <div class="vml-wrap">
+    <div class="vml-how">
+      <h1>Streetview Voice Memos</h1>
+      <p class="vml-lede" id="lobDesc">Streetview Telephone with your voice: a real place goes round the group as voice memos and comes back somewhere else.</p>
+      <ol class="vml-steps">
+        <li><b>Everyone gets a different place.</b> Record one take for the player after you, and be as descriptive as you can.</li>
+        <li><b>Listen</b> to the memo from the player before you. You have the set time to find where they were, and pin it.</li>
+        <li><b>Describe your pin.</b> Street View opens where you guessed, and you record the next take from there for the player after you.</li>
+        <li><b>Round the circle.</b> When everyone has gone once, each chain is back with the player who started it. See whether the guesses got closer or drifted, and every pin scores for how close it is to where its chain began.</li>
+      </ol>
     </div>
-    <p class="note" id="lobNote"></p>
-    <div class="acts" id="lobActs"></div>
+    <div class="vml-card">
+      <div class="vml-pic" id="lobPic"></div>
+      <label class="vml-k" for="lobMapSel">Map</label>
+      <select id="lobMapSel"></select><b id="lobMap" class="vml-val" hidden></b>
+      <div class="vml-two">
+        <div><label class="vml-k" for="lobSpeak">Time to speak and search</label><select id="lobSpeak"></select><b id="lobSpeakVal" class="vml-val" hidden></b></div>
+        <div hidden><label class="vml-k" for="lobChains">Chains</label><select id="lobChains"></select><b id="lobChainsVal" class="vml-val" hidden></b></div>
+      </div>
+      <div class="vml-k" id="lobTitle">Players</div>
+      <div class="vml-players" id="lobPlayers"></div>
+      <div class="row" id="lobNamesRow" hidden><div class="names" id="lobNames"></div></div>
+      <div class="acts vml-acts" id="lobActs"></div>
+      <p class="vml-note" id="lobNote"></p>
+    </div>
   </div>
 </div>
 
@@ -158,10 +214,11 @@
       <div><div id="resMap"></div><div class="legend"><span><i style="background:var(--true)"></i>Where it began</span><span><i style="background:var(--you)"></i>Each pin, in order</span></div></div>
       <div>
         <div class="score-row" style="margin-top:0">
-          <div class="score"><b id="resKm">0</b><span>final pin from where it began</span></div>
-          <div class="score"><b id="resPts">0</b><span>points for the chain, of 5,000</span><div class="bar"><i id="barPts"></i></div></div>
+          <div class="score"><b id="resKm">0</b><span>last pin from where it began</span></div>
+          <div class="score"><b id="resPts">0</b><span id="resPtsNote">points from this chain's pins</span><div class="bar"><i id="barPts"></i></div></div>
         </div>
-        <div class="tbl"><table><thead><tr><th>#</th><th>Described by</th><th>Pinned by</th><th class="num">Off by</th></tr></thead><tbody id="resRows"></tbody></table></div>
+        <div class="chain-pick" id="resPick" role="group" aria-label="Chains"></div>
+        <div class="tbl"><table><thead><tr><th>#</th><th>Described by</th><th>Pinned by</th><th class="num">From the start</th><th></th><th class="num">Points</th></tr></thead><tbody id="resRows"></tbody></table></div>
         <div id="resMemos"></div>
       </div>
     </div>
@@ -182,6 +239,8 @@
 <script src="js/soil.js"></script>
 <script src="js/brobro.js"></script>
 <script src="js/soil-party.js"></script>
+<script src="js/bb-lobby.js"></script>
+<script src="js/chain-gif.js"></script>
 <script>
 (function () {
   "use strict";
@@ -326,18 +385,51 @@
   // =====================================================================================================
   // Who the party is, and how events get there
   // =====================================================================================================
+  // Voice Memos is a BroBro party only: the players are the party's members (friends join from the Friends
+  // list), and the map is the one picked on the home page (Voice Memos, then any of BroBro's maps), which
+  // creates the party. Opened with no Voice Memos party, this page sends you to pick a map.
   function startParty() {
-    if (!window.SoilParty || !window.SoilToolbar) { toLocal("BroBro's party connection isn't available here."); return; }
+    if (!window.SoilParty || !window.SoilToolbar) { cant("Voice Memos is a party game, so it needs the BroBro connection."); return; }
     api = SoilParty.connect(onPartyState);
     api.ready.then(function () {
-      if (!api.connected()) { toLocal(ME.real ? "Couldn't connect to BroBro's party server." : "Parties need the BroBro connection."); return; }
+      if (!api.connected()) { cant("Voice Memos is a party game, so it needs the BroBro connection."); return; }
       var c = api.current();
       if (c && c.kind === KIND && c.phase !== "final") { mode = "party"; return; }
-      api.emit("party:create", { mapId: "soilguessr:starter", kind: KIND }).then(function (r) {
-        if (r.ok) { mode = "party"; return; }
-        toLocal(r.error === "not_connected" ? "Lost the connection to BroBro." : "BroBro doesn't host Voice Memos yet (" + (r.error || "no answer") + ").");
+      // no Voice Memos party yet: open one on the map you used last (or BroBro's first map); change it in the lobby
+      loadMaps().then(function (maps) {
+        var last = null; try { last = localStorage.getItem(MAP_KEY); } catch (e) {}
+        var pick = maps.filter(function (m) { return m.id === last; })[0] || maps[0];
+        if (!pick) { cant("BroBro didn't send its maps, so there's nothing to play on yet."); return; }
+        api.emit("party:create", { mapId: pick.id, kind: KIND }).then(function (r) {
+          if (r.ok) { mode = "party"; return; }
+          cant(r.error === "not_connected" ? "Lost the connection to BroBro." : "BroBro doesn't host Voice Memos yet (" + (r.error || "no answer") + ").");
+        });
       });
     });
+  }
+  // BroBro's maps, for the Map dropdown (Street View maps only: quizzes are not places to describe)
+  var MAP_KEY = "soilguessr-vm-map", maps = null;
+  function loadMaps() {
+    if (maps) return Promise.resolve(maps);
+    return SoilToolbar.api("/api/maps").then(function (list) {
+      maps = (Array.isArray(list) ? list : (list && list.maps) || []).filter(function (m) { return m && m.id && m.name; });
+      return maps;
+    }, function () { maps = []; return maps; });
+  }
+  function mapPic(m) {
+    var u = m && m.image; u = !u ? null : /^https:\/\//.test(u) ? u : /^\/[^\/]/.test(u) ? "https://brobro.druvce.pro" + u : null;
+    $("lobPic").style.backgroundImage = u ? 'url("' + u.replace(/"/g, "%22") + '")' : "";
+  }
+  function cant(text, pick) {
+    hideAll(); $("view").hidden = false;
+    var v = $("viewMsg"); v.textContent = text + " ";
+    var a = el("a", null, pick ? "Pick a map \u2192" : "Back to Soilguessr"); a.href = "/";
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      try { if (pick) localStorage.setItem("soilguessr-svgame", KIND); } catch (x) {}
+      if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/";
+    });
+    v.appendChild(a);
   }
   function onPartyState(p) { if (mode === "local") return; if (p && p.kind !== KIND) return; if (p) mode = "party"; onState(p); }
   function toLocal(why) {
@@ -417,7 +509,7 @@
   function update() {
     var m = me(), ph = party.phase;
     $("chipRound").hidden = $("chipScore").hidden = ph === "lobby";
-    $("chipRound").textContent = ph === "final" ? "Game over" : "Chain " + party.chain + " / " + party.totalChains + (ph === "speak" || ph === "listen" ? " · pass " + party.hop + " / " + party.hops : "");
+    $("chipRound").textContent = ph === "final" ? "Game over" : ph === "results" ? "Round the circle" : "Step " + party.hop + " / " + party.hops + (ph === "speak" ? " \u00b7 recording" : ph === "listen" ? " \u00b7 finding" : "");
     $("chipScore").textContent = fmt(m ? m.points : 0) + " points";
     if (ph === "lobby") renderLobby(); else if (ph === "speak") updateSpeak(); else if (ph === "listen") updateListen();
   }
@@ -427,26 +519,38 @@
     var host = isHost(), st = party.settings, local = !!party.local;
     $("lobby").hidden = false;
     $("lobMap").textContent = party.map.name + " · " + fmt(party.map.locationCount) + " spots";
+    // the map: a dropdown for the host (BroBro's maps), the name for everyone else
+    var ms = $("lobMapSel"); ms.hidden = !host || local; $("lobMap").hidden = host && !local;
+    if (host && !local) loadMaps().then(function (list) {
+      if (ms.options.length !== list.length) { ms.textContent = ""; list.forEach(function (m) { var o = el("option", null, m.name); o.value = m.id; ms.appendChild(o); }); }
+      ms.value = party.map.id || "";
+      mapPic(list.filter(function (m) { return m.id === party.map.id; })[0] || party.map);
+    }); else mapPic(party.map);
     function fill(sel, vals, cur, f) { if (sel.options.length !== vals.length) { sel.textContent = ""; vals.forEach(function (t) { var o = el("option", null, f(t)); o.value = String(t); sel.appendChild(o); }); } sel.value = String(cur); sel.hidden = !host; }
-    fill($("lobSpeak"), party.options.speakTime, st.speakTime, fmtTime); fill($("lobSearch"), party.options.searchTime, st.searchTime, fmtTime);
+    fill($("lobSpeak"), party.options.speakTime, st.speakTime, fmtTime);
     fill($("lobChains"), party.options.chains, st.chains, function (n) { return n === 1 ? "1 chain" : n + " chains"; });
     $("lobSpeakVal").hidden = host; $("lobSpeakVal").textContent = fmtTime(st.speakTime);
-    $("lobSearchVal").hidden = host; $("lobSearchVal").textContent = fmtTime(st.searchTime);
     $("lobChainsVal").hidden = host; $("lobChainsVal").textContent = st.chains === 1 ? "1 chain" : st.chains + " chains";
-    $("lobTitle").textContent = local ? "Players" : "Party of " + party.members.length;
+    $("lobTitle").textContent = local ? "Players" : party.members.length === 1 ? "1 player" : party.members.length + " players";
     var pl = $("lobPlayers"); pl.textContent = ""; pl.hidden = local;
-    party.members.forEach(function (m) { pl.appendChild(el("span", null, m.username + (m.id === party.hostId && party.members.length > 1 ? " (host)" : ""))); });
+    party.members.forEach(function (m) {
+      var r = el("div", "p"); r.appendChild(window.SoilLobby ? SoilLobby.face(m, party.hostId) : el("span", null, ""));
+      r.appendChild(el("span", null, m.username)); if (m.id === party.hostId && party.members.length > 1) r.appendChild(el("small", null, "host"));
+      pl.appendChild(r);
+    });
     $("lobNamesRow").hidden = !local;
     if (local && $("lobNames").children.length !== localNames.length) buildNames();
-    $("lobNote").textContent = local ? "One device: pass it between turns. Up to 8 players." : "Friends join from the sidebar's Friends list. It needs at least 2 players, and each chain goes through all of them.";
+    $("lobNote").textContent = local ? "One device: pass it between turns. Up to 8 players." : (party.members.length < 2 ? "You need at least 2 players. Friends can join from their Friends list." : "Friends can still join from their Friends list until you start. Each chain goes through everyone.");
     var a = $("lobActs"); a.textContent = "";
     if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
     if (local) a.appendChild(button("Add a player", "alt", function () { if (localNames.length < 8) { localNames.push("Player " + (localNames.length + 1)); localLobby(); } }));
     a.appendChild(button("Home", "alt", goHome));
-    if (host) a.appendChild(button("Start", "", function (b) {
+    var few = !local && party.members.length < 2;
+    if (host) { var go = button("Start", "", function (b) {
       if (local) { startLocal(); return; }
+      if (party.members.length < 2) return;
       b.disabled = true; send("party:start").then(function () { b.disabled = false; });
-    }));
+    }); go.disabled = few; a.appendChild(go); }
   }
   function buildNames() {
     var box = $("lobNames"); box.textContent = "";
@@ -458,9 +562,14 @@
       box.appendChild(row);
     });
   }
-  ["lobSpeak", "lobSearch", "lobChains"].forEach(function (id, i) {
-    $(id).addEventListener("change", function () { var k = ["speakTime", "searchTime", "chains"][i], d = {}; d[k] = Number(this.value); if (party && party.local) localSettings[k] = d[k]; else send("party:settings", d); });
+  // one time for both: the speaker's take and the listener's search
+  $("lobSpeak").addEventListener("change", function () { var v = Number(this.value), d = { speakTime: v, searchTime: v }; if (party && party.local) { localSettings.speakTime = localSettings.searchTime = v; } else send("party:settings", d); });
+  $("lobMapSel").addEventListener("change", function () {
+    var id = this.value; try { localStorage.setItem(MAP_KEY, id); } catch (e) {}
+    send("party:settings", { mapId: id });
+    if (maps) mapPic(maps.filter(function (m) { return m.id === id; })[0]);
   });
+  $("lobChains").addEventListener("change", function () { var d = { chains: Number(this.value) }; if (party && party.local) localSettings.chains = d.chains; else send("party:settings", d); });
   function goHome() { (api ? api.emit("party:leave") : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
 
   // ----- the speaker: Street View at the place, one take -----
@@ -473,23 +582,59 @@
     var f = document.createElement("iframe"); f.title = "Street View"; f.referrerPolicy = "no-referrer-when-downgrade";
     f.src = "https://www.google.com/maps/embed/v1/streetview?" + q.toString(); box.appendChild(f);
   }
+  // Before each turn: READY_S seconds for everyone. BroBro's `readyEndsAt` (server time) keeps all players on the
+  // same count; without it, each player counts from when the turn reached them. A new phase cancels the count.
+  var READY_S = 5, readyTimer = 0;
+  function readyThen(kicker, note, go) {
+    clearInterval(readyTimer);
+    var key = shownKey, end = party.readyEndsAt ? party.readyEndsAt - clockOffset : Date.now() + READY_S * 1000;
+    $("readyKicker").textContent = kicker; $("readyNote").textContent = note; $("ready").hidden = false;
+    function tick() {
+      if (shownKey !== key) { clearInterval(readyTimer); $("ready").hidden = true; return; }
+      var left = Math.ceil((end - Date.now()) / 1000);
+      $("readyN").textContent = String(Math.max(0, left));
+      if (left <= 0) { clearInterval(readyTimer); $("ready").hidden = true; if (go) go(); }
+    }
+    tick(); readyTimer = setInterval(tick, 100);
+  }
+  // Everyone plays at once: in each speak phase every player records, in each listen phase every player pins.
+  // BroBro sends each player only their own task as party.you = { chain, location (speak) or memo (listen),
+  // from (whose memo), to (who hears yours), done }; party.done lists who has finished this phase.
+  function you() { return party && party.you && !party.you.done ? party.you : null; }
+  function waitOthers(title) {
+    hideAll(); $("view").hidden = false; $("waiting").hidden = false;
+    var done = (party.done || []).length, n = party.members.length;
+    $("waitTitle").textContent = title;
+    $("waitSub").textContent = (party.phase === "speak" ? "Everyone is recording a take" : "Everyone is finding a place") + " (" + done + " of " + n + " done). Step " + party.hop + " of " + party.hops + ".";
+    $("waitActs").textContent = ""; $("waitActs").appendChild(button("Leave", "alt", goHome));
+  }
   function enterSpeak() {
     submitted = false; rec = null;
-    if (party.speakerId !== ME.id) {
-      $("waiting").hidden = false;
-      $("waitTitle").textContent = nameOf(party.speakerId) + " is describing a place";
-      $("waitSub").textContent = "Pass " + party.hop + " of " + party.hops + ". They get " + fmtTime(party.settings.speakTime) + " for one take, then it comes to the next listener.";
-      $("waitActs").textContent = ""; $("waitActs").appendChild(button("Leave", "alt", goHome));
-      return;
-    }
-    showView(party.location);
+    var y = you();
+    if (!y || !y.location) { waitOthers(party.you && party.you.done ? "Your take is in" : "Watching this step"); return; }
+    party.location = y.location;
+    // Street View stays hidden until the count ends; then it opens and the take starts by itself
+    // ask for the microphone at the start of the count, so its permission prompt doesn't eat into the take
+    var mic = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }) : null;
+    if (mic) mic.catch(function () {});
+    readyThen(party.hop === 1 ? "Your place" : "Step " + party.hop + " of " + party.hops, "Street View opens and your recording starts when this reaches 0. One take, up to " + fmtTime(party.settings.speakTime) + (y.to ? ", for " + nameOf(y.to) + "." : "."), function () {
+      showView(party.location);
+      if (rec || party.recording) return;
+      if (!mic) { $("rec").click(); return; }
+      $("rec").disabled = true;
+      mic.then(startRecording, function (e) { $("stErr").textContent = "Could not use the microphone: " + (e && e.message || e); $("stErr").hidden = false; $("rec").disabled = false; });
+    });
     var lost = party.location.kind === "lost";
-    $("stTitle").textContent = party.hop === 1 ? "Describe this place" : "Describe where the last pin landed";
-    $("stNote").textContent = (party.hop === 1 ? "The next player only hears you." : lost ? "The last player ran out of time without a pin, so this is a random place." : "This is Street View at the spot pinned before you, or the nearest it has.") + " One take, up to " + fmtTime(party.settings.speakTime) + ". It cannot be redone.";
+    $("stTitle").textContent = party.hop === 1 ? "Describe this place" : "Describe where your pin landed";
+    $("stNote").textContent = (party.hop === 1 ? (y.to ? nameOf(y.to) : "The next player") + " only hears you." : lost ? "The last player ran out of time without a pin, so this is a random place." : "This is Street View at the spot pinned before you, or the nearest it has.") + " One take, up to " + fmtTime(party.settings.speakTime) + ". It cannot be redone.";
     $("speakTools").hidden = false; $("rec").hidden = false; $("rec").disabled = false; $("recstop").hidden = true; $("stErr").hidden = true; $("live").hidden = true; $("live").textContent = "";
     $("swap").hidden = party.hop !== 1;
   }
-  function updateSpeak() { $("swap").hidden = !(party.speakerId === ME.id && party.hop === 1 && !party.recording && !rec); }
+  function updateSpeak() {
+    if (party.you && party.you.done && $("waiting").hidden) { waitOthers("Your take is in"); return; }
+    if (!$("waiting").hidden && party.you && party.you.done) { waitOthers("Your take is in"); return; }
+    $("swap").hidden = !(you() && party.hop === 1 && !party.recording && !rec);
+  }
   $("swap").addEventListener("click", function () { if (!rec) send("party:swapSpot").then(function (r) { if (r.ok && mode === "local") showView(server.state.location); }); });
   $("rec").addEventListener("click", function () {
     $("rec").disabled = true; $("stErr").hidden = true;
@@ -561,18 +706,101 @@
   }
 
   // ----- the memo player: play, pause, move around, and the transcript -----
-  function mountMemo(host, memo, autoplay) {
+  function member(id) { return (party && party.members || []).filter(function (m) { return m.id === id; })[0] || { id: id, username: nameOf(id) }; }
+  function mountMemo(host, memo, autoplay, by) {
     unmountMemo(host);
-    host.innerHTML = '<div class="ctl"><button type="button" class="pp" aria-label="Play">&#9654;</button><button type="button" class="small bk" aria-label="Back 5 seconds">-5</button><input type="range" class="seek" min="0" max="1000" value="0" aria-label="Move around the memo"><button type="button" class="small fw" aria-label="Forward 5 seconds">+5</button><span class="time"></span></div><div class="tr"></div><audio preload="auto"></audio>';
-    var au = host.querySelector("audio"), pp = host.querySelector(".pp"), seek = host.querySelector(".seek"), time = host.querySelector(".time"), tr = host.querySelector(".tr");
-    var dur = (memo.durMs || 1000) / 1000, dragging = false, segs = memo.transcript || [];
+    host.innerHTML = '<div class="ctl"><button type="button" class="pp" aria-label="Play">&#9654;</button><button type="button" class="small bk" aria-label="Back 5 seconds">-5</button><button type="button" class="small fw" aria-label="Forward 5 seconds">+5</button><span class="time"></span></div>'
+      + '<div class="wave" role="slider" tabindex="0" aria-label="Memo timeline: click or drag to move, arrow keys to step"><canvas></canvas><span class="hover" hidden></span><span class="note">Reading the sound…</span></div>'
+      + '<div class="tr"></div><audio preload="auto"></audio>';
+    if (by) { // who recorded this one
+      var who = el("div", "memo-by"); who.appendChild(window.SoilLobby ? SoilLobby.face(by) : el("span")); who.appendChild(el("b", null, by.username || "?"));
+      host.insertBefore(who, host.firstChild);
+    }
+    var au = host.querySelector("audio"), pp = host.querySelector(".pp"), time = host.querySelector(".time"), tr = host.querySelector(".tr");
+    var wave = host.querySelector(".wave"), cv = wave.querySelector("canvas"), hov = wave.querySelector(".hover"), note = wave.querySelector(".note");
+    var dur = (memo.durMs || 1000) / 1000, dragging = false, segs = memo.transcript || [], peaks = null, hoverX = null;
     au.src = memo.url;
     function realDur() { return isFinite(au.duration) && au.duration > 0 ? au.duration : dur; }
     // a recording straight from the browser often has no length in it, which breaks moving around: asking for the far end makes it work it out
     au.addEventListener("loadedmetadata", function () { if (!isFinite(au.duration)) { var back = function () { au.removeEventListener("timeupdate", back); au.currentTime = 0; }; au.addEventListener("timeupdate", back); au.currentTime = 1e7; } });
+
+    // the sound itself, decoded once: the loudest and quietest sample in each of 2,000 slices, redrawn to any width
+    var AC = window.AudioContext || window.webkitAudioContext;
+    fetch(memo.url).then(function (r) { if (!r.ok) throw new Error("fetch"); return r.arrayBuffer(); }).then(function (buf) {
+      if (!AC) throw new Error("no audio");
+      var ac = new AC();
+      return new Promise(function (ok, bad) { ac.decodeAudioData(buf, ok, bad); }).then(function (a) { try { ac.close(); } catch (e) {} return a; });
+    }).then(function (a) {
+      var ch = a.getChannelData(0), N = 2000, step = Math.max(1, Math.floor(ch.length / N)), mx = new Float32Array(N), mn = new Float32Array(N), top = 0.0001;
+      for (var i = 0; i < N; i++) {
+        var hi = -1, lo = 1, end = Math.min(ch.length, (i + 1) * step);
+        for (var k = i * step; k < end; k++) { var v = ch[k]; if (v > hi) hi = v; if (v < lo) lo = v; }
+        if (end <= i * step) { hi = 0; lo = 0; }
+        mx[i] = hi; mn[i] = lo; top = Math.max(top, hi, -lo);
+      }
+      peaks = { mx: mx, mn: mn, top: top }; if (!(dur > 0) || !isFinite(au.duration)) dur = a.duration;
+      note.hidden = true; paint();
+    }).catch(function () { note.textContent = ""; paint(); }); // no peaks: a plain bar, still click and drag
+
+    // draw: the waveform (played part in colour), the playhead, transcript marks and the time ruler
+    function paint() {
+      var dpr = Math.min(2, window.devicePixelRatio || 1), W = wave.clientWidth, H = wave.clientHeight;
+      if (!W || !H) return;
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      var cs = getComputedStyle(host), red = cs.getPropertyValue("--red").trim() || "#d93a3a", muted = cs.getPropertyValue("--muted").trim() || "#888", ink = cs.getPropertyValue("--ink").trim() || "#111";
+      var d = realDur(), c = au.currentTime || 0, px = Math.min(1, c / d) * W, RULER = 16, mid = (H - RULER) / 2, amp = mid - 4;
+      if (peaks) {
+        var n = peaks.mx.length;
+        for (var x = 0; x < W; x++) {
+          var a0 = Math.floor(x / W * n), a1 = Math.max(a0 + 1, Math.floor((x + 1) / W * n)), hi = 0, lo = 0;
+          for (var j = a0; j < a1 && j < n; j++) { if (peaks.mx[j] > hi) hi = peaks.mx[j]; if (peaks.mn[j] < lo) lo = peaks.mn[j]; }
+          var yh = mid - (hi / peaks.top) * amp, yl = mid - (lo / peaks.top) * amp;
+          g.fillStyle = x <= px ? red : muted; g.globalAlpha = x <= px ? 1 : 0.55;
+          g.fillRect(x, yh, 1, Math.max(1, yl - yh));
+        }
+        g.globalAlpha = 1;
+      } else { // no peaks yet (or none to be had): a plain bar
+        g.fillStyle = muted; g.globalAlpha = 0.35; g.fillRect(0, mid - 3, W, 6); g.globalAlpha = 1;
+        g.fillStyle = red; g.fillRect(0, mid - 3, px, 6);
+      }
+      // transcript marks along the top, where each line starts
+      g.fillStyle = ink; g.globalAlpha = 0.5;
+      segs.forEach(function (s) { var sx = Math.min(1, s.t / d) * W; g.fillRect(sx, 0, 1, 7); });
+      g.globalAlpha = 1;
+      // the ruler: a tick every second (or 5/10 s on long memos), labelled ones in between
+      var every = d > 90 ? 10 : d > 30 ? 5 : 1, label = d > 90 ? 30 : d > 30 ? 10 : d > 10 ? 5 : 2;
+      g.fillStyle = muted; g.font = "10px system-ui, sans-serif"; g.textBaseline = "bottom";
+      g.fillRect(0, H - RULER, W, 1);
+      for (var t = 0; t <= d + 0.001; t += every) {
+        var tx = t / d * W, big = Math.round(t) % label === 0;
+        g.fillRect(Math.min(W - 1, tx), H - RULER, 1, big ? 6 : 3);
+        if (big && tx < W - 24) g.fillText(clock(t), tx + 2, H - 1);
+      }
+      // the playhead, and the hover line
+      g.fillStyle = ink; g.fillRect(Math.min(W - 2, px), 0, 2, H - RULER);
+      if (hoverX != null) { g.globalAlpha = 0.35; g.fillRect(hoverX, 0, 1, H - RULER); g.globalAlpha = 1; }
+    }
+    // click anywhere to go there; hold and drag to scrub
+    function timeAt(e) { var r = wave.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * realDur(); }
+    function go(t) { au.currentTime = Math.min(realDur(), Math.max(0, t)); draw(); }
+    wave.addEventListener("pointerdown", function (e) { dragging = true; wave.setPointerCapture(e.pointerId); go(timeAt(e)); });
+    wave.addEventListener("pointermove", function (e) {
+      var r = wave.getBoundingClientRect(); hoverX = Math.max(0, Math.min(r.width, e.clientX - r.left));
+      hov.hidden = false; hov.style.left = Math.max(22, Math.min(r.width - 22, hoverX)) + "px"; hov.textContent = clock(timeAt(e));
+      if (dragging) go(timeAt(e)); else paint();
+    });
+    wave.addEventListener("pointerup", function () { dragging = false; });
+    wave.addEventListener("pointerleave", function () { if (!dragging) { hoverX = null; hov.hidden = true; paint(); } });
+    wave.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); go(au.currentTime + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 5 : 1)); }
+      else if (e.key === " ") { e.preventDefault(); pp.click(); }
+    });
+    if (window.ResizeObserver) new ResizeObserver(paint).observe(wave);
     function draw() {
       var d = realDur(), c = au.currentTime || 0;
-      if (!dragging) seek.value = String(Math.round(Math.min(1, c / d) * 1000));
+      wave.setAttribute("aria-valuetext", clock(c) + " of " + clock(d));
+      paint();
       time.textContent = clock(c) + " / " + clock(d);
       pp.innerHTML = au.paused ? "&#9654;" : "&#10074;&#10074;"; pp.setAttribute("aria-label", au.paused ? "Play" : "Pause");
       var now = -1; segs.forEach(function (s, i) { if (c + 0.15 >= s.t) now = i; });
@@ -583,10 +811,10 @@
     pp.addEventListener("click", function () { if (au.paused) au.play().catch(function () {}); else au.pause(); });
     host.querySelector(".bk").addEventListener("click", function () { au.currentTime = Math.max(0, au.currentTime - 5); draw(); });
     host.querySelector(".fw").addEventListener("click", function () { au.currentTime = Math.min(realDur(), au.currentTime + 5); draw(); });
-    seek.addEventListener("input", function () { dragging = true; au.currentTime = (seek.value / 1000) * realDur(); draw(); });
-    seek.addEventListener("change", function () { dragging = false; });
-    ["timeupdate", "play", "pause", "ended", "durationchange"].forEach(function (ev) { au.addEventListener(ev, draw); });
+    ["timeupdate", "play", "pause", "ended", "durationchange", "seeked"].forEach(function (ev) { au.addEventListener(ev, draw); });
     host._memoAudio = au; draw();
+    // timeupdate only fires a few times a second: keep the playhead smooth while playing (stops when unmounted)
+    (function tick() { if (host._memoAudio !== au) return; if (!au.paused) paint(); requestAnimationFrame(tick); })();
     if (autoplay) au.play().catch(function () {});   // if the browser blocks it, the play button is there
   }
   function unmountMemo(host) { if (host && host._memoAudio) { try { host._memoAudio.pause(); } catch (x) {} host._memoAudio = null; } if (host) host.textContent = ""; }
@@ -594,16 +822,16 @@
   // ----- the listener: the memo and a world map; one pin, locked by you or by the clock -----
   function enterListen() {
     submitted = false; $("view").hidden = false; $("view").querySelectorAll("iframe").forEach(function (f) { f.remove(); }); $("viewMsg").textContent = "";
-    if (party.listenerId !== ME.id) {
-      $("waiting").hidden = false;
-      $("waitTitle").textContent = nameOf(party.listenerId) + " is listening";
-      $("waitSub").textContent = "They are finding " + nameOf(party.speakerId) + "'s place on a world map (pass " + party.hop + " of " + party.hops + "), then they describe wherever they pin.";
-      $("waitActs").textContent = ""; $("waitActs").appendChild(button("Leave", "alt", goHome));
-      return;
-    }
+    var y = you();
+    if (!y || !y.memo) { waitOthers(party.you && party.you.done ? "Your pin is in" : "Watching this step"); return; }
+    party.memo = y.memo; party.speakerId = y.from;
     $("memoCard").hidden = false; $("panel").hidden = false;
     $("memoCard").innerHTML = "<strong>" + esc(nameOf(party.speakerId)) + "'s voice memo</strong><p class='note'>Find the place it describes and pin it. You have " + fmtTime(party.settings.searchTime) + ".</p><div class='memo' id='memoMount'></div>";
-    mountMemo($("memoMount"), party.memo, true);
+    // the memo plays when the count ends
+    mountMemo($("memoMount"), party.memo, false, member(y.from));
+    readyThen("Step " + party.hop + " of " + party.hops, nameOf(y.from) + "'s memo plays when this reaches 0. You have " + fmtTime(party.settings.searchTime) + " to find the place and pin it.", function () {
+      var au = $("memoMount")._memoAudio; if (au) au.play().catch(function () {});
+    });
     if (!map) {
       map = L.map("map", { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([20, 10], 2);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap contributors", maxZoom: 18 }).addTo(map);
@@ -618,8 +846,11 @@
     map.setView([20, 10], 2); setTimeout(function () { map.invalidateSize(); }, 50);
     $("guess").disabled = true; $("guess").textContent = "Place your pin"; $("guess").hidden = false; $("locked").hidden = true;
   }
-  function listenLocked() { return !party || party.phase !== "listen" || party.listenerId !== ME.id || submitted; }
-  function updateListen() { if (party.listenerId === ME.id) { $("guess").hidden = submitted; $("locked").hidden = !submitted; $("locked").textContent = "Pin locked in. Passing it on…"; } }
+  function listenLocked() { return !party || party.phase !== "listen" || !you() || submitted; }
+  function updateListen() {
+    if (party.you && party.you.done) { if ($("waiting").hidden) waitOthers("Your pin is in"); else waitOthers("Your pin is in"); return; }
+    if (you()) { $("guess").hidden = submitted; $("locked").hidden = !submitted; $("locked").textContent = "Pin locked in. Waiting for the others\u2026"; }
+  }
   $("guess").addEventListener("click", function () { submitGuess(false); });
   function submitGuess(auto) {
     if (listenLocked()) return;
@@ -634,43 +865,74 @@
     if (!party || !party.phaseEndsAt || (party.phase !== "listen" && party.phase !== "speak")) { t.hidden = true; return; }
     var left = Math.max(0, Math.ceil((party.phaseEndsAt - (Date.now() + clockOffset)) / 1000));
     t.hidden = false; t.textContent = (party.phase === "speak" ? "Recording · " : "Searching · ") + clock(left); t.classList.toggle("low", left <= 10);
-    if (left === 0 && party.phase === "listen" && party.listenerId === ME.id) submitGuess(true);
+    if (left === 0 && party.phase === "listen" && you()) submitGuess(true);
   }, 250);
 
   // ----- results: the chain's path on a map, how far each pin was off, and the points for the whole chain -----
   var resMap = null, resLayer = null;
+  // Every chain at once (party.chains): one per player, in the order they went round. Each pin is scored for how
+  // close it is to where its chain began; the trend says whether it got closer than the pin before it or drifted.
+  var resChain = 0;
   function enterResults() {
-    var c = party.lastChain; $("results").hidden = false;
-    $("resTitle").textContent = "Chain " + c.chain + " of " + party.totalChains + ": " + (c.origin.label || "where it began");
-    $("resSub").textContent = "It began with " + nameOf(c.order[0]) + " describing this place in Street View. The last pin, by " + nameOf(c.hops[c.hops.length - 1].listenerId) + ", is judged against it.";
-    $("resKm").textContent = fmtKm(c.finalKm); $("resPts").textContent = fmt(c.points); $("barPts").style.width = Math.round(c.points / 5000 * 100) + "%";
+    $("results").hidden = false;
+    var chains = party.chains || (party.lastChain ? [party.lastChain] : []);
+    var pick = $("resPick"); pick.textContent = "";
+    chains.forEach(function (c, i) {
+      pick.appendChild(button("Started by " + nameOf(c.starter || (c.order && c.order[0])), i === resChain ? "on" : "", function () { resChain = i; enterResults(); }));
+    });
+    var c = chains[Math.min(resChain, chains.length - 1)];
+    if (!c) return;
+    var starter = c.starter || (c.order && c.order[0]), hops = c.hops || [];
+    $("resTitle").textContent = "Chain started by " + nameOf(starter) + ": " + (c.origin.label || "where it began");
+    $("resSub").textContent = nameOf(starter) + " described this place first. Each pin after it scores for how close it landed to here.";
+    var lastPin = hops.length ? hops[hops.length - 1] : null, total = 0;
+    hops.forEach(function (h) { total += h.points || 0; });
+    $("resKm").textContent = lastPin ? fmtKm(lastPin.km) : "-";
+    $("resPts").textContent = fmt(total); $("resPtsNote").textContent = "points from this chain's " + hops.length + (hops.length === 1 ? " pin" : " pins");
+    $("barPts").style.width = Math.round(total / Math.max(1, hops.length * 5000) * 100) + "%";
     var rows = $("resRows"); rows.textContent = "";
-    c.hops.forEach(function (h, i) {
-      var tr = el("tr"); [i + 1, nameOf(h.speakerId), nameOf(h.listenerId)].forEach(function (v) { tr.appendChild(el("td", null, String(v))); }); tr.appendChild(el("td", "num", fmtKm(h.km))); rows.appendChild(tr);
+    hops.forEach(function (h, i) {
+      var tr = el("tr"); [i + 1, nameOf(h.speakerId), nameOf(h.listenerId)].forEach(function (v) { tr.appendChild(el("td", null, String(v))); });
+      tr.appendChild(el("td", "num", fmtKm(h.km)));
+      var prev = i ? hops[i - 1].km : null, tcell = el("td", "trend");
+      if (prev != null && h.km != null) { var closer = h.km < prev; tcell.textContent = closer ? "\u2193 closer" : "\u2191 drifted"; tcell.classList.add(closer ? "up" : "down"); }
+      tr.appendChild(tcell);
+      tr.appendChild(el("td", "num", fmt(h.points || 0)));
+      rows.appendChild(tr);
     });
     var mm = $("resMemos"); mm.textContent = "";
-    c.hops.forEach(function (h, i) {
-      var d = el("details", "hop"), s = el("summary", null, "Hear " + nameOf(h.speakerId) + "'s memo (pass " + (i + 1) + ")"); d.appendChild(s);
+    hops.forEach(function (h, i) {
+      var d = el("details", "hop"), sm = el("summary", null, "Hear " + nameOf(h.speakerId) + "'s memo (step " + (i + 1) + ")"); d.appendChild(sm);
       var box = el("div", "memo"); box.style.marginTop = "8px"; d.appendChild(box);
-      d.addEventListener("toggle", function () { if (d.open) mountMemo(box, h.memo, false); else unmountMemo(box); });
+      d.addEventListener("toggle", function () { if (d.open) mountMemo(box, h.memo, false, member(h.speakerId)); else unmountMemo(box); });
       mm.appendChild(d);
     });
     if (!resMap) { resMap = L.map("resMap", { worldCopyJump: true, minZoom: 1 }).setView([20, 10], 2); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap contributors", maxZoom: 18 }).addTo(resMap); }
     if (resLayer) resMap.removeLayer(resLayer); resLayer = L.layerGroup().addTo(resMap);
     var pts = [[c.origin.lat, c.origin.lng]], line = [[c.origin.lat, c.origin.lng]];
     L.circleMarker([c.origin.lat, c.origin.lng], { radius: 10, color: "#fff", weight: 3, fillColor: "#2f9e44", fillOpacity: 1 }).bindTooltip("Where it began", { permanent: true, direction: "top" }).addTo(resLayer);
-    c.hops.forEach(function (h, i) {
+    hops.forEach(function (h, i) {
       if (!h.guess) return;
       pts.push([h.guess.lat, h.guess.lng]); line.push([h.guess.lat, h.guess.lng]);
       L.circleMarker([h.guess.lat, h.guess.lng], { radius: 8, color: "#fff", weight: 2, fillColor: "#2f6fd6", fillOpacity: 1 }).bindTooltip((i + 1) + ". " + nameOf(h.listenerId), { permanent: true, direction: "top" }).addTo(resLayer);
+      L.polyline([[c.origin.lat, c.origin.lng], [h.guess.lat, h.guess.lng]], { color: "#d93a3a", weight: 1, opacity: 0.35 }).addTo(resLayer);
     });
     L.polyline(line, { color: "#2f6fd6", weight: 2, dashArray: "6 6" }).addTo(resLayer);
-    if (line.length > 1) L.polyline([line[line.length - 1], line[0]], { color: "#d93a3a", weight: 2 }).addTo(resLayer);
     setTimeout(function () { resMap.invalidateSize(); resMap.fitBounds(L.latLngBounds(pts).pad(0.4), { maxZoom: 6 }); }, 80);
     var a = $("resActs"); a.textContent = "";
-    var host = isHost(), last = party.chain >= party.totalChains;
-    if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + "…"));
-    if (host) a.appendChild(button(last ? "Final scores" : "Next chain", "", function (b) { b.disabled = true; send("party:next").then(function () { b.disabled = false; }); }));
+    var host = isHost();
+    if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + "\u2026"));
+    a.appendChild(button("Download GIF", "alt", function (b) {
+      if (!window.ChainGif) return;
+      b.disabled = true; b.textContent = "Making the GIF\u2026";
+      ChainGif.make(c, member, "Voice Memos \u00b7 chain started by " + nameOf(starter)).then(function (blob) {
+        var u = URL.createObjectURL(blob), l = document.createElement("a");
+        l.href = u; l.download = "voice-memos-" + String(nameOf(starter)).replace(/[^A-Za-z0-9_-]+/g, "-") + ".gif";
+        document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+        b.disabled = false; b.textContent = "Download GIF";
+      }, function () { say("Couldn't make the GIF."); b.disabled = false; b.textContent = "Download GIF"; });
+    }));
+    if (host) a.appendChild(button("Final scores", "", function (b) { b.disabled = true; send("party:next").then(function () { b.disabled = false; }); }));
   }
 
   // ----- the end -----

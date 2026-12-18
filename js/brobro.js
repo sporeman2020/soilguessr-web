@@ -1,14 +1,14 @@
 // Log in with BroBro: the only login on Soilguessr, and every page on soilguessr.com needs it (js/route.js).
-// It uses BroBro's existing /connect flow (Druv's client code from log-in-with-brobro-for-soilguessr.md)
-// and keeps the token only when the account is the admin's BroBro account (ADMINS below).
+// It uses BroBro's existing /connect flow (Druv's client code from log-in-with-brobro-for-soilguessr.md).
+// Anyone with a BroBro account can log in: BroBro's own login and its Continue page decide who gets in.
 // BroBro only sends people back to https://soilguessr.com/ or https://www.soilguessr.com/, so this only works there.
 (function () {
   const BROBRO = "https://brobro.druvce.pro";
   const BACK = location.origin + "/"; // must be one of the addresses BroBro allows
   const KEY = "soilguessr-token";
   const USER = "soilguessr-user"; // last known {id, username, avatarUrl}, for drawing the nav bar quickly
-  const ADMINS = ["sean"]; // BroBro usernames allowed to log in here
-  const isAdmin = (u) => !!(u && typeof u.username === "string" && ADMINS.includes(u.username.toLowerCase()));
+  // a real BroBro account, as /connect/token and /connect/me send it
+  const isUser = (u) => !!(u && u.id != null && typeof u.username === "string" && u.username);
 
   const store = {
     get: (s, k) => { try { return s.getItem(k); } catch (e) { return null; } },
@@ -23,7 +23,7 @@
 
   const allowed = /^(www\.)?soilguessr\.com$/.test(location.hostname);
 
-  // Sends the browser to BroBro's /connect page. Only ever from the admin pressing the button.
+  // Sends the browser to BroBro's /connect page. Only ever from someone pressing the button.
   async function goToBroBro() {
     const state = random();
     const verifier = random();
@@ -33,8 +33,8 @@
     location.assign(`${BROBRO}/connect?${q}`);
   }
 
-  // Coming back from BroBro: swap the code for a token, and keep it only for the admin.
-  // Resolves the user, null (nothing to finish, or cancelled), or rejects with Error("not_admin").
+  // Coming back from BroBro: swap the code for a token and keep it.
+  // Resolves the user, or null (nothing to finish, or cancelled).
   async function finishLogin() {
     const q = new URLSearchParams(location.search);
     const saved = JSON.parse(store.get(sessionStorage, "bb-login") || "null");
@@ -49,12 +49,12 @@
     });
     if (!r.ok) return null;
     const { token, user } = await r.json();
-    if (!isAdmin(user)) { await revoke(token); throw new Error("not_admin"); }
+    if (!isUser(user)) { await revoke(token); return null; }
     store.set(localStorage, KEY, token);
     return remember(user);
   }
 
-  // Who is logged in, from the token we kept. A token for anyone but the admin is dropped.
+  // Who is logged in, from the token we kept.
   async function currentUser() {
     const token = store.get(localStorage, KEY);
     if (!token) return null;
@@ -62,11 +62,11 @@
     if (r.status === 401) { forget(); return null; }
     if (!r.ok) return null;
     const user = (await r.json()).user;
-    if (!isAdmin(user)) { forget(); await revoke(token); return null; }
+    if (!isUser(user)) { forget(); await revoke(token); return null; }
     return remember(user);
   }
 
-  // Call once when the admin login page loads: finishes a login coming back from BroBro, or finds the saved one.
+  // Call once when the login page loads: finishes a login coming back from BroBro, or finds the saved one.
   // Never sends anyone to BroBro by itself.
   async function startLogin() {
     const user = await finishLogin();
@@ -80,7 +80,7 @@
     if (token) await revoke(token);
   }
 
-  // BroBro asks the admin to press Continue again when Soilguessr's access grew (one-session-for-soilguessr.md):
+  // BroBro asks the player to press Continue again when Soilguessr's access grew (one-session-for-soilguessr.md):
   // a 401 with "Log in with BroBro again…". Then go through /connect once per tab, never in a loop.
   function again(status, error) {
     if (status !== 401 || !/again/i.test(String(error || "")) || !store.get(localStorage, KEY)) return false;
@@ -94,11 +94,11 @@
     allowed,
     startLogin,
     currentUser,
-    isAdmin,
+    isUser,
     again,
     logIn: goToBroBro,
     logOut,
     hasToken: () => !!store.get(localStorage, KEY),
-    cachedUser: () => { try { const u = JSON.parse(store.get(localStorage, USER) || "null"); return isAdmin(u) ? u : null; } catch (e) { return null; } },
+    cachedUser: () => { try { const u = JSON.parse(store.get(localStorage, USER) || "null"); return isUser(u) ? u : null; } catch (e) { return null; } },
   };
 })();

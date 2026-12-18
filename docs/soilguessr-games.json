@@ -1,0 +1,179 @@
+{
+  "_howToUse": "One entry per Soilguessr game. Edit any field to say how the game SHOULD work; the current values describe how it works today (from game.html, voicememo.html, sentinel.html, landing.html and docs/brobro-requests.md). Add notes in any 'notes' field. Delete a game or add a new one by copying an entry.",
+  "shared": {
+    "login": "Log in with BroBro on every page (sean only today).",
+    "partySystem": "BroBro's parties: BroBro's server holds the party, runs the clock, keeps answers secret until the round closes, scores and stores the game. Soilguessr only draws party:state and sends events.",
+    "presenceLabel": "Friends list and party line show 'Soilguessr: <game name>'.",
+    "spotsMap": {
+      "source": "Any BroBro map (World, country maps, players' maps), picked from the map grid like BroBro's own modes; BroBro picks the spots the same way it does for Classic.",
+      "soil": "Looked up for each spot from SoilGrids WCS (~0.4 s, no rate limit): round 1 while the lobby is open, round n+1 while round n plays. Spots with no soil within ~2.5 km are skipped.",
+      "fallbackMap": { "mapId": "soilguessr:starter", "file": "maps/starter.json", "spotCount": 20, "note": "Soil already filled in." },
+      "randomSpotsOption": "js/spot-finder.js can find fully random spots with Street View, but only once billing is switched on in Soilguessr's Google Cloud project (the Street View check is free, but Google requires billing). Not used for now.",
+      "spotFields": "lat, lng, label, panoId?, soil: {texture, sand, silt, clay, wrb, nearKm?}"
+    },
+    "googleKey": "Soilguessr's own key (restricted to soilguessr.com) draws Street View and maps; BroBro's key is never used.",
+    "textureTriangle": "USDA texture triangle: clay at the top, sand bottom left, silt bottom right. Colours: sand yellow, clay orange, silt dark brown, blended by the mix.",
+    "notes": ""
+  },
+  "games": [
+    {
+      "id": "soil-classic",
+      "name": "Soil Classic",
+      "cardName": "Classic",
+      "cardDescription": "Street View, then place its soil on the texture triangle and pin where it is.",
+      "status": "Built on Soilguessr; waiting for BroBro to host it as a party (request item 11). Not playable until then.",
+      "page": "game.html (#game)",
+      "hostedBy": "BroBro party",
+      "players": { "min": 1, "max": null },
+      "goal": "Work out the soil under a Street View spot and where in the world the spot is.",
+      "whatYouSee": "Street View at the spot (lat, lng, panoId, heading). The soil is never sent before the round closes.",
+      "whatYouDo": [
+        "Look around Street View.",
+        "Place the soil's sand/silt/clay mix on the texture triangle.",
+        "Pin where the spot is on the world map.",
+        "Press Guess (or the timer sends whatever is placed)."
+      ],
+      "rounds": 5,
+      "roundsNote": "At most the map's spot count.",
+      "timeLimitSeconds": { "default": 0, "options": [0, 30, 60, 90, 120, 180, 300], "note": "0 = no limit. Host picks in the lobby." },
+      "phases": ["lobby", "round", "results", "final"],
+      "guess": "{ lat, lng, soil: {sand, silt, clay} }. Either half may be null. Percentages 0-100, sum to 100 (+/-1.5). Accepted up to 1.5 s after the round ends.",
+      "scoring": {
+        "maxPerRound": 5000,
+        "soilHalf": {
+          "max": 2500,
+          "formula": "d = sqrt((dSand^2 + dSilt^2 + dClay^2) / 2); points = d <= 2 ? 2500 : round(2500 * e^(-(d - 2) / 11.5))"
+        },
+        "placeHalf": {
+          "max": 2500,
+          "formula": "points = km < 0.15 ? 2500 : round(2500 * e^(-km / 1492.7))"
+        }
+      },
+      "afterEachRound": "Results show the true spot, its soil and texture, and everyone's guesses sorted by points.",
+      "endOfGame": "Final scores; BroBro stores each player's game (kind soil-classic).",
+      "notes": ""
+    },
+    {
+      "id": "soil-satellite",
+      "name": "Satellite Soil",
+      "cardName": "Satellite Soil",
+      "cardDescription": "A colourless map where the only colour is the soil. Zoom in and out to read its patterns and pin where it is.",
+      "status": "Built on Soilguessr; waiting for BroBro to host it as a party (request item 11). Not playable until then.",
+      "page": "game.html (#satsoil)",
+      "hostedBy": "BroBro party",
+      "players": { "min": 1, "max": null },
+      "goal": "Find the place, not the soil: the soil is shown, so work out where in the world that pattern of soil and relief is.",
+      "whatYouSee": {
+        "layers": "Bottom to top: colourless base (label-free grey map, or no map), the SoilGrids soil layer (the only colour: sand yellow, clay orange, silt brown), relief (always on), the spot as a red dot.",
+        "reliefStyles": ["Shaded (hillshade)", "Topo (grey elevation bands)", "Lines (contour lines, 10-100 m apart by zoom, every fifth darker)"],
+        "zoom": "Up to about 165 km each way from the spot, zoom 9 to 16; a km scale bar shows how far you are zoomed.",
+        "gapFill": "SoilGrids holes with soil within 15 km on at least 3 of 4 sides (cities, gaps between fields) are filled with a smooth blend of the soil around them; sea and big lakes stay empty.",
+        "swap": "A button swaps the views: the world map full screen, the soil map in the small guess window."
+      },
+      "whatYouDo": [
+        "Zoom in and out and read the soil and relief patterns.",
+        "Pin where the spot is on the world map.",
+        "Press Guess."
+      ],
+      "rounds": 5,
+      "timeLimitSeconds": { "default": 0, "options": [0, 30, 60, 90, 120, 180, 300] },
+      "phases": ["lobby", "round", "results", "final"],
+      "guess": "{ lat, lng, soil: null }",
+      "scoring": { "maxPerRound": 5000, "formula": "km < 0.15 ? 5000 : round(5000 * e^(-km / 1492.7))" },
+      "afterEachRound": "Same as Soil Classic.",
+      "endOfGame": "Final scores; BroBro stores each player's game (kind soil-satellite).",
+      "notes": ""
+    },
+    {
+      "id": "soil-voicememo",
+      "name": "Streetview Voice Memos",
+      "cardName": "Streetview Voice Memos",
+      "cardDescription": "Telephone with your voice. Describe a place, the next player pins it and describes their pin, and so on.",
+      "status": "Built on Soilguessr with a one-device fallback; the party version is waiting for BroBro (request item 14).",
+      "page": "voicememo.html (#voicememo)",
+      "hostedBy": "BroBro party (falls back to one device when BroBro says no)",
+      "players": { "min": 2, "max": 8 },
+      "goal": "Cooperative: keep a place alive down a chain of voice descriptions so the last pin lands near the first place.",
+      "whatYouDo": [
+        "Speaker: sees a place in Street View and records one voice take describing it.",
+        "Listener: hears the memo (with a transcript) and pins where they think it is.",
+        "The listener becomes the next speaker and describes the spot THEY pinned, not the original.",
+        "The chain ends when the last listener pins."
+      ],
+      "chain": {
+        "description": "Every member once, starting with a different player each chain. passes = members - 1.",
+        "firstPlace": "A spot from the map; the first speaker may swap it (before recording) if it has no Street View.",
+        "laterPlaces": "The previous listener's pin. If they ran out of time with no pin, a random spot."
+      },
+      "settings": {
+        "speakTimeSeconds": { "default": 60, "options": [15, 30, 45, 60, 90, 120, 180] },
+        "searchTimeSeconds": { "default": 60, "options": [15, 30, 45, 60, 90, 120, 180, 300] },
+        "chains": { "default": 1, "options": "1 to the number of members" }
+      },
+      "phases": ["lobby", "speak", "listen", "speak", "listen", "...", "results", "(next chain)", "final"],
+      "privacy": "Only the speaker sees the place; only the current listener hears the memo. Everything is shown after the chain.",
+      "audio": "Uploaded to BroBro (webm or mp4, max 4 MB), kept for the game's results, deleted a day later.",
+      "scoring": {
+        "perChain": "d = km(last pin, first place); points = d == null ? 0 : round(5000 * e^(-d / 1492.7))",
+        "whoGetsPoints": "Every member of the chain gets the same points.",
+        "notScored": "Each pass's accuracy (km from that pin to the place it was aiming for) is shown in the results table."
+      },
+      "afterEachChain": "Results replay every memo and show each pass on the map with its distance.",
+      "endOfGame": "Final scores; BroBro stores the game with one entry per chain (no audio).",
+      "notes": ""
+    },
+    {
+      "id": "sentinel",
+      "name": "Sentinel",
+      "cardName": "Sentinel",
+      "cardDescription": "Real satellite photos of busy shipping lanes. Pin where in the world they were taken.",
+      "status": "Prototype. Plays on one device only (not a BroBro party). Ship-lane AIS tracks not added yet.",
+      "page": "sentinel.html (#sentinel)",
+      "hostedBy": "Soilguessr, single player",
+      "players": { "min": 1, "max": 1 },
+      "goal": "Recognise a busy shipping lane from a Sentinel-2 satellite photo and pin it.",
+      "whatYouSee": "A Sentinel-2 photo of a shipping lane (for example the Singapore Strait); after guessing, a note about the place.",
+      "whatYouDo": ["Study the photo.", "Click the world map to place a pin.", "Press Guess, then Next."],
+      "rounds": 5,
+      "timeLimitSeconds": null,
+      "scoring": { "maxPerRound": 5000, "formula": "round(5000 * e^(-km / 1500))" },
+      "endOfGame": "Total and a table of every round; Play again. Not saved anywhere.",
+      "notes": ""
+    },
+    {
+      "id": "soil-duels",
+      "name": "Soil Duels",
+      "cardName": "Soil Duels",
+      "cardDescription": "Head to head. The closer soil guess takes the round.",
+      "status": "Card on the main page only. No game page or rules yet.",
+      "page": null,
+      "hostedBy": "To decide (BroBro party, like BroBro's Duels?)",
+      "players": { "min": 2, "max": 2 },
+      "goal": "TO DECIDE",
+      "whatYouDo": ["TO DECIDE"],
+      "rounds": null,
+      "scoring": "TO DECIDE (BroBro's Duels uses health lost when you fall behind on a round)",
+      "notes": ""
+    },
+    {
+      "id": "soil-streaks",
+      "name": "Streaks",
+      "cardName": "Streaks",
+      "cardDescription": "Name the soil texture, as many in a row as you can.",
+      "status": "Specced as a level of BroBro's own Streaks (request item 18). Needs BroBro's streak events (app.js) to build the page exactly like BroBro's.",
+      "page": null,
+      "hostedBy": "BroBro's Streaks: streak:play { level: \"soil-texture\" | \"soil-group\", mode, timeLimit }",
+      "players": "As BroBro's Streaks (with your party)",
+      "goal": "Name the soil at each Street View spot, as many in a row as you can.",
+      "whatYouDo": [
+        "Look around Street View.",
+        "Tap the texture class on the triangle (or pick the soil group on the harder level).",
+        "Right: the streak goes up and the next spot comes. Wrong: the streak ends."
+      ],
+      "levels": { "soil-texture": "12 USDA texture classes (like countries)", "soil-group": "WRB soil groups (like regions)" },
+      "rounds": "Until the first miss",
+      "scoring": "Streak length, as BroBro's Streaks",
+      "notes": ""
+    }
+  ]
+}

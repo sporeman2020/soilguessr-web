@@ -255,10 +255,13 @@
       .catch(function () { failed("BroBro's maps, quizzes and boards are on BroBro."); });
   }
 
-  // tabs on the main page: Soil View / Past games / Leaderboards (Soil Finder is its own page)
+  // tabs on the main page, like BroBro's: Street View (everything), Maps, Quizzes and Custom (one group of the
+  // map grid each), Past games and Leaderboards (their own panes)
   function showTab(name) {
+    var pane = name === "games" || name === "boards" ? name : "home", home = document.querySelector(".home");
     document.querySelectorAll("[data-tab]").forEach(function (a) { a.setAttribute("aria-current", a.dataset.tab === name ? "page" : "false"); });
-    document.querySelectorAll("[data-pane]").forEach(function (p) { p.hidden = p.dataset.pane !== name; });
+    document.querySelectorAll("[data-pane]").forEach(function (p) { p.hidden = p.dataset.pane !== pane; });
+    if (home) home.dataset.view = name;
   }
   document.querySelectorAll("[data-tab]").forEach(function (a) {
     a.addEventListener("click", function (e) { e.preventDefault(); showTab(a.dataset.tab); });
