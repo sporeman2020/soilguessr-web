@@ -17,7 +17,9 @@
   var INGAME = document.documentElement.hasAttribute("data-soil-ingame"); // a game, or the profile: the floating pill, no top bar
   // the home and profile pages dock the party and friends sidebar like BroBro: always open, no hide button, and the page stops at
   // its left edge. Narrow screens keep the slide-out sidebar.
-  var DOCK = /^(landing|profile)$/.test(document.documentElement.getAttribute("data-soil-page") || "") && !!(window.matchMedia && matchMedia("(min-width: 900px)").matches);
+  var DOCK = /^(landing|profile)$/.test(document.documentElement.getAttribute("data-soil-page") || "") && !!(window.matchMedia && matchMedia("(min-width: 821px)").matches);
+  // BroBro's phone layout (its 820px breakpoint): the sidebar hides and a Players button in the bar opens it over the page
+  var NARROW = window.matchMedia ? matchMedia("(max-width: 820px)") : { matches: false };
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -88,7 +90,22 @@
     '.mark{display:none!important}' +
     (INGAME ? 'header.bar{display:none!important}' : '') +
     '.theme-toggle{display:none!important}' +
-    '@media (max-width:600px){.tb .who .nm{display:none}header.bar{padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 150px)!important}}';
+    '@media (max-width:600px){.tb .who .nm{display:none}header.bar{padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 150px)!important}}' +
+    // phones, as BroBro does it at 820px: no edge tab, a Players button opens the sidebar over the page; the name hides
+    '.tb .pl{display:none}' +
+    '@media (max-width:820px){' +
+      '.tb .pl{display:grid;position:relative;margin-left:2px;padding:0 12px;border:1px solid var(--tb-line);border-radius:9px;font:700 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif}' +
+      '.tb .pl[aria-expanded="true"]{background:var(--tb-hover)}' +
+      '.tb .pl[data-unread]:not([data-unread=""])::after{content:attr(data-unread);position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font:700 10px/16px system-ui,sans-serif;text-align:center}' +
+      '.tb-tab{display:none!important}' +
+      '.tb .who .nm{display:none}' +
+      '.tb-side{width:min(300px,100vw)}' +
+      // in a game the pill is all there is: drop full screen and the theme (BroBro hides its theme button while playing)
+      'html[data-soil-ingame] .tb .fs,html[data-soil-ingame] .tb .th{display:none}' +
+      // the game's chips move left of the pill and wrap, instead of sitting under it in the middle
+      'html[data-soil-ingame] .chips{left:max(10px,env(safe-area-inset-left,0px))!important;right:auto!important;transform:none!important;max-width:calc(100vw - 210px)!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:4px!important}' +
+      'html[data-soil-ingame] .chips .chip{font-size:12px;padding:4px 9px}' +
+    '}';
   // Outside a game the tools sit in a full-width navy top bar, like brobro's: brand on the left, the
   // page's search (or a game's chips) in the middle, theme and account on the right. In a game
   // (<html data-soil-ingame>) they float as the pill instead.
@@ -116,7 +133,15 @@
     'body.has-tb-top{padding-top:calc(48px + env(safe-area-inset-top,0px))}' +
     'html.tb-docked,html.tb-docked body{overflow:hidden}html.tb-docked body{position:fixed;top:0;left:0;bottom:0;right:280px;overflow-y:auto;overflow-x:hidden}html.tb-docked .tb-side{width:280px;box-shadow:none;border-left:1px solid var(--tb-line)}html.tb-docked .tb-tab{display:none}' +
     'body.has-tb-top>.bar,body.has-tb-top header.bar{display:none!important}' +
-    '@media (max-width:600px){.tb-top .brand span{display:none}.tb-top .mid .search{width:46vw}}';
+    // phones: the logo crops to its pin (BroBro shows just its round mark), the search takes the room that's left,
+    // and the sidebar opens under the bar like BroBro's
+    '@media (max-width:820px){' +
+      '.tb-top{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}' +
+      '.tb-top .brand{width:26px;height:34px;overflow:hidden}.tb-top .brand img{height:34px;max-width:none;margin-left:-18px}' +
+      '.tb-top .mid{justify-content:stretch}.tb-top .mid .search{width:100%}' +
+      '.tb-top .tb{gap:2px}' +
+      '.tb-top~.tb-side{top:calc(48px + env(safe-area-inset-top,0px));padding-top:14px;z-index:45}' +
+    '}';
   if (DARK_TOKENS) css +=
     ':root[data-theme="dark"]{--card:#2a3046;--ink:#eef1f8;--muted:#a9b0c6;--line:var(--tb-line);--field:#343b55;color-scheme:dark}' +
     ':root[data-theme="dark"] .map{background:#161b2c}';
@@ -191,7 +216,7 @@
   var root = document.documentElement;
   var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   function isDark() { var t = root.getAttribute("data-theme"); return t ? t === "dark" : !!(mq && mq.matches); }
-  var themeBtn = el("button"); themeBtn.type = "button";
+  var themeBtn = el("button", "th"); themeBtn.type = "button";
   function paintTheme() {
     themeBtn.textContent = "";
     var dark = isDark();
@@ -356,7 +381,7 @@
   }
 
   // ---------- the sidebar: your party and friends, from brobro ----------
-  var side = null, tab = null, partyBox, findIn, onList, offBtn, offList, msg, chatDock;
+  var side = null, tab = null, plBtn = null, partyBox, findIn, onList, offBtn, offList, msg, chatDock;
   var state = { me: null, party: null, presence: [], showOff: false, query: "", socket: null };
 
   // ---------- chat with friends: BroBro's own chat (same server events as its app.js), so a
@@ -411,7 +436,9 @@
   function renderChat() {
     if (!chatEls.dock) return;
     var total = 0; for (var k in chat.unread) total += chat.unread[k] || 0;
-    if (tab) { tab.setAttribute("data-unread", total ? (total > 99 ? "99+" : String(total)) : ""); }
+    var badge = total ? (total > 99 ? "99+" : String(total)) : "";
+    if (tab) tab.setAttribute("data-unread", badge);
+    if (plBtn) plBtn.setAttribute("data-unread", badge);
     var f = chat.with && friendById(chat.with);
     if (chat.open && !f && state.presence.length) { chat.open = false; chat.with = null; }
     chatEls.dock.hidden = !(chat.open && f);
@@ -484,11 +511,23 @@
       tab.setAttribute("aria-label", open ? "Hide party and friends" : "Show party and friends");
       tab.setAttribute("aria-expanded", String(open));
       tab.style.right = open ? "calc(min(280px,86vw) + 6px)" : "";
-      store.set(SIDE_KEY, open ? "open" : "closed");
+      if (plBtn) plBtn.setAttribute("aria-expanded", String(open));
+      // a phone's Players toggle doesn't change what a wide screen remembers
+      if (!NARROW.matches) store.set(SIDE_KEY, open ? "open" : "closed");
     }
     tab.addEventListener("click", function () { setSide(side.hidden); });
+    plBtn = el("button", "pl", "Players"); plBtn.type = "button"; plBtn.setAttribute("aria-label", "Party and friends");
+    plBtn.addEventListener("click", function () { setSide(side.hidden); });
+    bar.appendChild(plBtn);
+    // a tap on the page outside the sidebar closes it on a phone, like a menu
+    document.addEventListener("pointerdown", function (e) {
+      if (!NARROW.matches || side.hidden || DOCK) return;
+      if (side.contains(e.target) || plBtn.contains(e.target) || (menu && menu.contains(e.target))) return;
+      if (e.target.closest && e.target.closest(".tb-tiles,.tb-dlg,dialog")) return;
+      setSide(false);
+    });
     if (DOCK) { side.hidden = false; tab.hidden = true; document.documentElement.classList.add("tb-docked"); }
-    else { document.documentElement.classList.remove("tb-docked"); setSide(store.get(SIDE_KEY) === "open"); }
+    else { document.documentElement.classList.remove("tb-docked"); setSide(!NARROW.matches && store.get(SIDE_KEY) === "open"); }
 
     function row(u, sub, off, extra) {
       var r = el("div", "row" + (off ? " off" : ""));

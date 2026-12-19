@@ -38,17 +38,38 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
 #result b{color:var(--good)}
 #result .pts{font-size:22px;font-weight:700;color:var(--good)}
 #end{position:fixed;inset:0;background:rgba(5,9,14,.92);display:none;align-items:center;justify-content:center;z-index:2000}
-#end div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px 34px;text-align:center;max-width:90vw}
+#end>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px 34px;text-align:center;max-width:90vw}
 #end h2{margin:0 0 6px;font-size:18px;letter-spacing:.14em;text-transform:uppercase}
 #end .big{font-size:44px;font-weight:700;color:var(--accent)}
 #end table{margin:12px auto;border-collapse:collapse;font-size:13px}
 #end td{padding:3px 12px;border-bottom:1px solid var(--line);text-align:left}
 .foot{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:4px;z-index:500;max-width:calc(100vw - 460px);color:rgba(230,237,243,.55);font-size:10px;line-height:1.3}
-@media(max-width:820px){.foot{display:none}#scale{bottom:auto;top:auto}}
+/* the party lobby, as a card over the page */
+.sheet{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;background:rgba(5,9,14,.88);padding:16px}
+.sheet[hidden]{display:none}
+.sheet>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px;width:min(460px,100%);max-height:100%;overflow:auto}
+.sheet h2,#end h2{margin:0 0 6px;font-size:18px;letter-spacing:.14em;text-transform:uppercase}
+.sub{color:var(--muted);font-size:13px;margin:4px 0}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin:12px 0;border-radius:8px;background:rgba(255,255,255,.05)}
+.lrow select{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:#0b1118;color:var(--fg)}
+.lplayers{display:grid;gap:8px;margin:10px 0}
+.lplayers .p{display:flex;align-items:center;gap:10px;font-weight:600}.lplayers .p small{color:var(--muted)}.lplayers .p.joining{opacity:.5}
+.lplayers .bbl-face{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#2a3170;color:#fff;font-size:13px}
+.lplayers .bbl-face img{width:100%;height:100%;object-fit:cover}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.wait{color:var(--muted);align-self:center;margin-right:auto}
+#result table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}#result td{padding:3px 4px;border-top:1px solid var(--line)}#result td.n{text-align:right}
+#result tr.me td{font-weight:700;color:var(--good)}
+@media(max-width:820px){.foot{display:none}#scale{bottom:auto;top:calc(max(12px,env(safe-area-inset-top,0px)) + 148px);max-width:calc(100% - 90px);font-size:11px}
+/* phones: the chips wrap at the top left, so the ship card drops below them; the map window spans the width */
+#clue{top:calc(max(12px,env(safe-area-inset-top,0px)) + 74px)}
+#side{left:max(12px,env(safe-area-inset-left,0px));width:auto}#box{height:min(240px,32vh)}
+html.swapped #shot{left:max(12px,env(safe-area-inset-left,0px));width:auto;height:min(220px,30vh)}
+#photo .leaflet-top.leaflet-right{top:120px}}
 </style></head><body>
 <div id="app">
   <div id="shot"><img id="img" alt="Satellite image of the sea" hidden><div id="photo"></div><div id="clue" hidden></div><div id="scale"></div></div>
-  <div class="chips" id="chips"><span class="chip">Sentinel</span><span class="chip" id="chipRound">Round 1 / 5</span><span class="chip" id="chipScore">0 points</span></div>
+  <div class="chips" id="chips"><span class="chip">Sentinel</span><span class="chip" id="chipRound">Round 1 / 5</span><span class="chip" id="chipScore">0 points</span><span class="chip" id="chipTimer" hidden></span></div>
   <div id="side">
     <div id="result"></div>
     <div id="box"><div id="map"></div><button type="button" class="swap" id="swap" aria-pressed="false" title="Swap the picture and the guess map">&#x21C4; Swap</button></div>
@@ -56,8 +77,21 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
   </div>
   <div class="foot" id="foot"></div>
 </div>
-<div id="end"><div><h2>Sentinel</h2><div class="big" id="total"></div><div class="sub" id="outof"></div><table id="rows"></table><button id="again">Play again</button></div></div>
+<div id="lobby" class="sheet" hidden><div>
+  <h2>Sentinel</h2>
+  <p class="sub">Find a real ship from its name, type, flag and the picture around it, then pin where it was. 5 rounds, up to 5,000 points each. Friends in your BroBro party play with you.</p>
+  <div class="lrow"><span>Time per round</span><select id="lobTime"></select><b id="lobTimeVal" hidden></b></div>
+  <div class="lplayers" id="lobPlayers"></div>
+  <p class="sub" id="lobNote"></p>
+  <div class="acts" id="lobActs"></div>
+</div></div>
+<div id="end"><div><h2>Sentinel</h2><div class="big" id="total"></div><div class="sub" id="outof"></div><table id="rows"></table><div class="acts" id="endActs"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/brobro.js"></script>
+<script src="js/soil-host.js"></script>
+<script src="js/soil-party.js"></script>
+<script src="js/bb-lobby.js"></script>
 <script>
 var PLACES = [{"name": "Singapore Strait", "lat": 1.19, "lon": 103.95, "note": "One of the busiest waterways on Earth: Asia-Europe traffic funnels through and anchors off Singapore by the hundreds.", "date": "2026-10-01", "scene": "S2C_48NUG_20261001_0_L2A", "img": "images/sentinel/S2C_48NUG_20261001_0_L2A.jpg"}, {"name": "Strait of Malacca, off Port Klang", "lat": 2.95, "lon": 101.1, "note": "The shipping lane between the Indian and Pacific oceans, about 25% of world trade.", "date": "2026-12-13", "scene": "S2C_47NQD_20261213_0_L2A", "img": "images/sentinel/S2C_47NQD_20261213_0_L2A.jpg"}, {"name": "Strait of Hormuz", "lat": 26.55, "lon": 56.4, "note": "The only sea exit from the Persian Gulf. Tankers pass in two lanes with a separation zone between.", "date": "2026-12-13", "scene": "S2C_40RDQ_20261213_0_L2A", "img": "images/sentinel/S2C_40RDQ_20261213_0_L2A.jpg"}, {"name": "Fujairah anchorage, UAE", "lat": 25.15, "lon": 56.55, "note": "A huge tanker anchorage and bunkering hub just outside the Strait of Hormuz.", "date": "2026-12-13", "scene": "S2C_40RDN_20261213_0_L2A", "img": "images/sentinel/S2C_40RDN_20261213_0_L2A.jpg"}, {"name": "Jebel Ali approach, UAE", "lat": 25.1, "lon": 54.95, "note": "Approach to the biggest container port in the Middle East.", "date": "2026-12-13", "scene": "S2C_39RZH_20261213_0_L2A", "img": "images/sentinel/S2C_39RZH_20261213_0_L2A.jpg"}, {"name": "Gulf of Suez, south end of the canal", "lat": 29.9, "lon": 32.55, "note": "Ships queue here to enter the Suez Canal northbound.", "date": "2026-12-13", "scene": "S2C_36RVU_20261213_0_L2A", "img": "images/sentinel/S2C_36RVU_20261213_0_L2A.jpg"}, {"name": "Port Said approach, Egypt", "lat": 31.35, "lon": 32.3, "note": "The Mediterranean mouth of the Suez Canal.", "date": "2026-12-13", "scene": "S2C_36RVV_20261213_0_L2A", "img": "images/sentinel/S2C_36RVV_20261213_0_L2A.jpg"}, {"name": "Bab-el-Mandeb", "lat": 12.65, "lon": 43.35, "note": "The Red Sea gate between Yemen and Djibouti.", "date": "2026-12-05", "scene": "S2C_38PLV_20261205_0_L2A", "img": "images/sentinel/S2C_38PLV_20261205_0_L2A.jpg"}, {"name": "Dover Strait", "lat": 51.0, "lon": 1.45, "note": "The world busiest strait by crossings, with traffic separation lanes.", "date": "2026-11-23", "scene": "S2B_31UCS_20261123_0_L2A", "img": "images/sentinel/S2B_31UCS_20261123_0_L2A.jpg"}, {"name": "Strait of Gibraltar", "lat": 35.95, "lon": -5.45, "note": "Atlantic to Mediterranean, 14 km wide at its narrowest.", "date": "2026-12-16", "scene": "S2B_30STE_20261216_0_L2A", "img": "images/sentinel/S2B_30STE_20261216_0_L2A.jpg"}, {"name": "Bosporus, Black Sea entrance", "lat": 41.3, "lon": 29.1, "note": "Between the Black Sea and the Sea of Marmara, through Istanbul.", "date": "2026-12-17", "scene": "S2B_35TPF_20261217_0_L2A", "img": "images/sentinel/S2B_35TPF_20261217_0_L2A.jpg"}, {"name": "Piraeus approach, Greece", "lat": 37.92, "lon": 23.6, "note": "Ferries, cruise ships and container ships off Athens.", "date": "2026-12-17", "scene": "S2A_34SGH_20261217_0_L2A", "img": "images/sentinel/S2A_34SGH_20261217_0_L2A.jpg"}, {"name": "Valencia, Spain", "lat": 39.4, "lon": -0.15, "note": "A major western Mediterranean container port.", "date": "2026-12-15", "scene": "S2C_30SYJ_20261215_0_L2A", "img": "images/sentinel/S2C_30SYJ_20261215_0_L2A.jpg"}, {"name": "Rotterdam approach, Netherlands", "lat": 51.98, "lon": 3.85, "note": "Europe largest port, with a wind-farm and anchorage maze offshore.", "date": "2026-12-17", "scene": "S2A_31UET_20261217_0_L2A", "img": "images/sentinel/S2A_31UET_20261217_0_L2A.jpg"}, {"name": "Oresund, Denmark and Sweden", "lat": 55.8, "lon": 12.7, "note": "The narrow strait between Copenhagen and Malmo.", "date": "2026-12-08", "scene": "S2A_33UUB_20261208_0_L2A", "img": "images/sentinel/S2A_33UUB_20261208_0_L2A.jpg"}, {"name": "Skagerrak", "lat": 57.8, "lon": 10.6, "note": "The entrance to the Baltic Sea from the North Sea.", "date": "2026-12-12", "scene": "S2C_32VNK_20261212_0_L2A", "img": "images/sentinel/S2C_32VNK_20261212_0_L2A.jpg"}, {"name": "Panama Canal, Pacific approach", "lat": 8.85, "lon": -79.52, "note": "Ships wait at anchor for their turn through the canal.", "date": "2026-11-29", "scene": "S2C_17PPK_20261129_0_L2A", "img": "images/sentinel/S2C_17PPK_20261129_0_L2A.jpg"}, {"name": "Los Angeles and Long Beach anchorage", "lat": 33.65, "lon": -118.2, "note": "The busiest container gateway in the United States.", "date": "2026-12-15", "scene": "S2A_11SLT_20261215_0_L2A", "img": "images/sentinel/S2A_11SLT_20261215_0_L2A.jpg"}, {"name": "Galveston and Houston approach", "lat": 29.2, "lon": -94.55, "note": "Tankers and bulkers for the US Gulf coast petrochemical coast.", "date": "2026-12-05", "scene": "S2A_15RUN_20261205_0_L2A", "img": "images/sentinel/S2A_15RUN_20261205_0_L2A.jpg"}, {"name": "New York, Ambrose approach", "lat": 40.45, "lon": -73.8, "note": "The sea entrance to the Port of New York and New Jersey.", "date": "2026-12-12", "scene": "S2C_18TWK_20261212_0_L2A", "img": "images/sentinel/S2C_18TWK_20261212_0_L2A.jpg"}, {"name": "Strait of Georgia, Canada", "lat": 49.2, "lon": -123.35, "note": "Bulk carriers wait at anchor off Vancouver.", "date": "2026-12-15", "scene": "S2C_10UDV_20261215_0_L2A", "img": "images/sentinel/S2C_10UDV_20261215_0_L2A.jpg"}, {"name": "Santos approach, Brazil", "lat": -24.0, "lon": -46.3, "note": "The biggest port in Latin America.", "date": "2026-09-04", "scene": "S2A_23KLP_20260904_0_L2A", "img": "images/sentinel/S2A_23KLP_20260904_0_L2A.jpg"}, {"name": "Table Bay, Cape Town", "lat": -33.85, "lon": 18.4, "note": "Ships rounding the Cape of Good Hope.", "date": "2026-12-15", "scene": "S2A_34HBH_20261215_1_L2A", "img": "images/sentinel/S2A_34HBH_20261215_1_L2A.jpg"}, {"name": "Mumbai and JNPT approach, India", "lat": 18.9, "lon": 72.75, "note": "The main container gateway of India.", "date": "2026-12-17", "scene": "S2B_42QZG_20261217_0_L2A", "img": "images/sentinel/S2B_42QZG_20261217_0_L2A.jpg"}, {"name": "Colombo approach, Sri Lanka", "lat": 6.95, "lon": 79.8, "note": "A transhipment hub on the main east-west route.", "date": "2026-11-30", "scene": "S2C_44NLN_20261130_0_L2A", "img": "images/sentinel/S2C_44NLN_20261130_0_L2A.jpg"}, {"name": "Lombok Strait, Indonesia", "lat": -8.6, "lon": 115.75, "note": "The deep-water alternative to Malacca for big ships.", "date": "2026-12-17", "scene": "S2B_50LLR_20261217_0_L2A", "img": "images/sentinel/S2B_50LLR_20261217_0_L2A.jpg"}, {"name": "Hong Kong, Lantau waters", "lat": 22.2, "lon": 114.1, "note": "A cluster of container terminals and anchorages.", "date": "2026-12-14", "scene": "S2C_49QHE_20261214_0_L2A", "img": "images/sentinel/S2C_49QHE_20261214_0_L2A.jpg"}, {"name": "Yangshan, Shanghai", "lat": 30.6, "lon": 122.1, "note": "The deep-water port of the busiest container port in the world.", "date": "2026-12-07", "scene": "S2A_51RVP_20261207_0_L2A", "img": "images/sentinel/S2A_51RVP_20261207_0_L2A.jpg"}, {"name": "Busan approach, South Korea", "lat": 35.05, "lon": 129.1, "note": "A major Northeast Asian transhipment port.", "date": "2026-12-04", "scene": "S2B_52SED_20261204_0_L2A", "img": "images/sentinel/S2B_52SED_20261204_0_L2A.jpg"}, {"name": "Sydney approach, Australia", "lat": -33.85, "lon": 151.35, "note": "Off the heads of Sydney Harbour.", "date": "2026-12-12", "scene": "S2A_56HLH_20261212_0_L2A", "img": "images/sentinel/S2A_56HLH_20261212_0_L2A.jpg"}];
 var ROUNDS = 5, MAXPTS = 5000;
@@ -74,32 +108,31 @@ var MODES = {
     foot: "Ship tracks: NOAA MarineCadastre AIS (public domain), Danish Maritime Authority AIS data. Picture: Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data), CC BY-NC-SA 4.0. Base map: Esri." }
 };
 var mode = "ships"; // ship tracking only (the shipping-lanes photos mode is switched off)
-var SHIPS = null, photo = null, photoLayers = [];
+var photo = null, photoLayers = [];
 var map = L.map("map", { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([20, 10], 2);
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles &copy; Esri", maxZoom: 9 }).addTo(map);
 var $ = function (id) { return document.getElementById(id); };
-var order = [], round = 0, total = 0, results = [], pin = null, layers = [], done = false;
+var pin = null, layers = [], party = null, shownKey = null, clockOffset = 0, api = null, submitted = false;
 var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+var fmt = function (n) { return Math.round(n || 0).toLocaleString(); };
+var ME = (function () { var u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser(); return u ? { id: u.id, username: u.username } : { id: "guest", username: "You" }; })();
+var KIND = "soil-sentinel", TIMES_FALLBACK = [0, 30, 60, 90, 120, 180, 300];
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function button(text, cls, fn) { var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", function () { fn(b); }); return b; }
+function isHost() { return !!party && party.hostId === ME.id; }
+function nameOf(id) { var m = party && party.members.find(function (x) { return x.id === id; }); return m ? m.username : "the host"; }
+function me() { return party && party.members.find(function (m) { return m.id === ME.id; }); }
+function send(ev, data) { return api.emit(ev, data || {}).then(function (r) { if (!r.ok) $("msg").textContent = r.error || "That didn't work."; return r; }); }
+function fmtTime(t) { return !t ? "No limit" : t < 60 ? t + " seconds" : t % 60 ? Math.floor(t / 60) + " min " + (t % 60) + " s" : t / 60 + (t === 60 ? " minute" : " minutes"); }
 
-function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function km(a, b) {
-  var R = 6371, rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lng - a.lng) * rad;
-  var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  return 2 * R * Math.asin(Math.sqrt(x));
-}
 // the ship: an arrow tip pointing along its heading
 function shipIcon(heading, colour) {
   return L.divIcon({ className: "", iconSize: [34, 34], iconAnchor: [17, 17],
     html: '<svg class="ship" viewBox="0 0 34 34" style="transform:rotate(' + heading + 'deg)"><path d="M17 3 L29 30 L17 23 L5 30 Z" fill="' + (colour || "#ffd166") + '" stroke="#04202c" stroke-width="2" stroke-linejoin="round"/></svg>' });
 }
 function clearMap() { layers.forEach(function (l) { map.removeLayer(l); }); layers = []; if (pin) { map.removeLayer(pin); pin = null; } }
-function setMode(m) {
-  mode = m;
-  $("foot").textContent = MODES[m].foot;
-  $("img").hidden = m !== "lanes"; $("photo").hidden = $("clue").hidden = m !== "ships";
-  if (m === "lanes") $("scale").textContent = "6.4 km across, 10 m per pixel";
-  start();
-}
+$("foot").textContent = MODES.ships.foot;
+$("img").hidden = true;
 // the swap: the guess map full screen, the picture in the small window (and back), as in the classic games
 function swap(on) {
   document.documentElement.classList.toggle("swapped", on);
@@ -108,42 +141,93 @@ function swap(on) {
   setTimeout(function () { map.invalidateSize(); if (photo) photo.invalidateSize(); }, 30);
 }
 $("swap").onclick = function () { swap(!document.documentElement.classList.contains("swapped")); };
-function chips() { $("chipRound").textContent = "Round " + Math.min(round + 1, order.length || ROUNDS) + " / " + (order.length || ROUNDS); $("chipScore").textContent = total.toLocaleString() + " points"; }
-function start() {
-  round = 0; total = 0; results = []; $("end").style.display = "none";
-  if (mode === "lanes") { order = shuffle(PLACES.slice()).slice(0, ROUNDS); load(); return; }
-  var go = function () { order = shuffle(SHIPS.slice()).slice(0, ROUNDS); load(); };
-  if (SHIPS) { go(); return; }
-  $("msg").textContent = "Loading the ships…";
-  fetch("maps/ship-rounds.json").then(function (r) { return r.json(); }).then(function (d) { SHIPS = d.rounds; go(); },
-    function () { $("msg").textContent = "Couldn’t load the ships."; });
+function chips() {
+  var m = me(), timer = party && party.phase === "round" && party.roundEndsAt;
+  $("chipRound").textContent = party && party.round ? "Round " + party.round + " / " + party.totalRounds : "Lobby";
+  $("chipScore").textContent = fmt(m ? m.points : 0) + " points";
+  var t = $("chipTimer");
+  if (!timer) { t.hidden = true; return; }
+  var left = Math.max(0, Math.ceil((party.roundEndsAt - (Date.now() + clockOffset)) / 1000));
+  t.hidden = false; t.textContent = Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2);
 }
-function load() {
-  var p = order[round]; done = false; clearMap();
-  if (mode === "lanes") { $("img").src = p.img; if (order[round + 1]) (new Image()).src = order[round + 1].img; } // only this game's photos load, the next one while you play
-  else showShip(p);
+setInterval(chips, 250);
+
+// ----- the party: lobby -> round -> results -> final, drawn from party:state (Soilguessr's host runs it) -----
+function onState(p) {
+  if (p && p.kind !== KIND) return;
+  party = p;
+  if (!p) { shownKey = null; return; }
+  if (p.serverNow) clockOffset = p.serverNow - Date.now();
+  var key = p.id + ":" + p.phase + ":" + p.round;
+  if (key !== shownKey) { shownKey = key; enter(); }
+  update();
+}
+function enter() {
+  var ph = party.phase;
+  $("lobby").hidden = ph !== "lobby"; $("end").style.display = ph === "final" ? "flex" : "none";
+  $("clue").hidden = !(ph === "round" || ph === "results");
+  if (ph === "round") enterRound(); else if (ph === "results") enterResults(); else if (ph === "final") enterFinal();
+}
+function update() {
+  chips();
+  if (party.phase === "lobby") renderLobby();
+  else if (party.phase === "round") updateRound();
+}
+function renderLobby() {
+  var host = isHost(), sel = $("lobTime"), tl = (party.options && party.options.timeLimit) || TIMES_FALLBACK;
+  if (sel.options.length !== tl.length) { sel.textContent = ""; tl.forEach(function (t) { var o = el("option", null, fmtTime(t)); o.value = String(t); sel.appendChild(o); }); }
+  sel.value = String(party.settings.timeLimit || 0); sel.hidden = !host;
+  $("lobTimeVal").hidden = host; $("lobTimeVal").textContent = fmtTime(party.settings.timeLimit);
+  var pl = $("lobPlayers"); pl.textContent = "";
+  var solo = party.members.length === 1 && !(party.invited || []).length;
+  party.members.forEach(function (m) {
+    var r = el("div", "p"); r.appendChild(window.SoilLobby ? SoilLobby.face(m, null) : el("span")); r.appendChild(el("span", null, m.username));
+    if (!solo && m.id === party.hostId) r.appendChild(el("small", null, "host")); pl.appendChild(r);
+  });
+  (party.invited || []).forEach(function (m) {
+    var r = el("div", "p joining"); r.title = m.username + " is in your BroBro party and still connecting (they need Soilguessr open)";
+    r.appendChild(window.SoilLobby ? SoilLobby.face(m, null) : el("span")); r.appendChild(el("span", null, m.username)); r.appendChild(el("small", null, "joining…")); pl.appendChild(r);
+  });
+  var inv = (party.invited || []).length;
+  $("lobNote").textContent = solo ? "Solo game. Friends join from the Friends list." : inv ? inv + " still connecting: they need Soilguessr open. You can start without them." : "Everyone's in.";
+  var a = $("lobActs"); a.textContent = "";
+  if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
+  a.appendChild(button("Leave", "ghost", goHome));
+  if (host) a.appendChild(button("Start", "", function (b) { b.disabled = true; send("party:start").then(function () { b.disabled = false; }); }));
+}
+$("lobTime").addEventListener("change", function () { send("party:settings", { timeLimit: Number(this.value) }); });
+function goHome() { (api ? api.emit("party:leave") : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
+
+function enterRound() {
+  submitted = false; clearMap(); showShip(party.location);
   $("result").style.display = "none"; $("next").style.display = "none";
   $("guess").style.display = ""; $("guess").disabled = true; $("msg").textContent = "Click the map to place your guess.";
-  chips();
   map.setView([20, 10], 2); setTimeout(function () { map.invalidateSize(); }, 0);
+}
+function updateRound() {
+  var m = me();
+  if (party.phase === "round" && m && m.guessed) {
+    var n = party.members.filter(function (x) { return x.guessed; }).length;
+    $("guess").style.display = "none";
+    $("msg").textContent = "Guess locked in. Waiting for the others (" + n + "/" + party.members.length + ")…";
+  }
 }
 // the picture around the ship at T: the cloud-free Sentinel-2 mosaic of its year (2020-2024 exist), the ship on its
 // heading and the path it had come along (the two hours before T); you can zoom out a little but not wander off
 function showShip(s) {
-  var year = Math.max(2020, Math.min(2024, s.year)), at = [s.answer.lat, s.answer.lng];
+  var year = Math.max(2020, Math.min(2024, s.year)), at = [s.at.lat, s.at.lng];
   if (!photo) { photo = L.map("photo", { zoomControl: false, attributionControl: false, minZoom: 11, maxZoom: 15, maxBoundsViscosity: 1 }); L.control.zoom({ position: "topright" }).addTo(photo);
     if (window.ResizeObserver) new ResizeObserver(function () { photo.invalidateSize(); }).observe(document.getElementById("photo")); }
   photoLayers.forEach(function (l) { photo.removeLayer(l); }); photoLayers = [];
   photoLayers.push(L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-" + year + "_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg", { maxZoom: 15, maxNativeZoom: 15 }).addTo(photo));
-  var past = s.track.filter(function (p) { return p[2] <= 0 && p[2] >= -120; }).map(function (p) { return [p[0], p[1]]; });
+  var past = (s.track || []).map(function (p) { return [p[0], p[1]]; });
   past.push(at);
   if (past.length > 1) photoLayers.push(L.polyline(past, { color: "#ffd166", weight: 3, opacity: 0.85, dashArray: "2 7", lineCap: "round" }).addTo(photo));
-  var ship = L.marker(at, { icon: shipIcon(s.answer.heading), keyboard: false, interactive: false }).addTo(photo);
+  var ship = L.marker(at, { icon: shipIcon(s.at.heading), keyboard: false, interactive: false }).addTo(photo);
   ship.bindTooltip(s.name, { permanent: true, direction: "right", offset: [16, 0], className: "ship-tag" });
   photoLayers.push(ship);
   var d = 0.3, dl = d / Math.max(0.2, Math.cos(at[0] * Math.PI / 180));
   photo.setMaxBounds([[at[0] - d, at[1] - dl], [at[0] + d, at[1] + dl]]);
-  // size the picture once the page has laid out, then centre on the ship
   photo.invalidateSize(); photo.setView(at, 13);
   setTimeout(function () { photo.invalidateSize(); photo.setView(at, 13); }, 60);
   $("scale").textContent = "Sentinel-2 cloudless · the ship is drawn where its track puts it";
@@ -151,45 +235,79 @@ function showShip(s) {
   $("clue").innerHTML = "<h3>" + esc(s.name) + '</h3><div class="meta">' + esc([s.type ? s.type.charAt(0).toUpperCase() + s.type.slice(1) : "Ship", s.flag ? "Flag: " + s.flag : ""].filter(Boolean).join(" · ")) + "</div>";
 }
 map.on("click", function (e) {
-  if (done) return;
+  if (!party || party.phase !== "round" || submitted) return;
   if (pin) pin.setLatLng(e.latlng); else pin = L.marker(e.latlng).addTo(map);
   $("guess").disabled = false; $("msg").textContent = "Guess here?";
 });
 $("guess").onclick = function () {
-  if (!pin || done) return;
-  done = true;
-  var p = order[round], g = pin.getLatLng(), ships = mode === "ships";
-  var t = ships ? { lat: p.answer.lat, lng: p.answer.lng } : { lat: p.lat, lng: p.lon }, d = km(g, t), pts = Math.round(MAXPTS * Math.exp(-d / MODES[mode].scale));
-  total += pts; results.push({ name: p.name, d: d, pts: pts });
-  layers.push(L.polyline([g, t], { color: "#ffd166", weight: 2, dashArray: "6 6" }).addTo(map));
-  var fit = [g, L.latLng(t.lat, t.lng)];
-  if (ships) {
-    // the reveal: the whole track around T (before solid, after dashed) and the ship where it was
-    var before = p.track.filter(function (q) { return q[2] <= 0; }).map(function (q) { return [q[0], q[1]]; });
-    var after = p.track.filter(function (q) { return q[2] >= 0; }).map(function (q) { return [q[0], q[1]]; });
-    if (before.length > 1) layers.push(L.polyline(before, { color: "#4cc9f0", weight: 3 }).addTo(map));
-    if (after.length > 1) layers.push(L.polyline(after, { color: "#4cc9f0", weight: 2, dashArray: "4 6", opacity: 0.8 }).addTo(map));
-    layers.push(L.marker([t.lat, t.lng], { icon: shipIcon(p.answer.heading, "#6ee7a8") }).addTo(map));
-    before.concat(after).forEach(function (q) { fit.push(L.latLng(q[0], q[1])); });
-  } else layers.push(L.circleMarker([t.lat, t.lng], { radius: 9, color: "#fff", weight: 2, fillColor: "#6ee7a8", fillOpacity: 1 }).addTo(map));
-  map.fitBounds(L.latLngBounds(fit).pad(0.4), { maxZoom: ships ? 11 : 7 });
-  $("result").innerHTML = '<div class="pts">+' + pts.toLocaleString() + "</div><div><b>" + esc(p.name) + "</b> &middot; " + Math.round(d).toLocaleString() + " km away</div>"
-    + (ships ? '<div class="sub">' + esc(p.area) + " &middot; " + esc(p.time) + " &middot; " + p.answer.knots + " kn, heading " + p.answer.heading + "°. Its track: solid before, dashed after." + (p.placeholderName ? " (Placeholder name.)" : "") + "</div>"
-      : '<div class="sub">' + esc(p.note) + '</div><div class="sub">Image: Sentinel-2, ' + p.date + " (" + p.scene + ")</div>");
+  if (!pin || submitted) return;
+  submitted = true; $("guess").disabled = true;
+  var g = pin.getLatLng().wrap();
+  send("party:guess", { lat: g.lat, lng: g.lng }).then(function (r) { if (!r.ok) { submitted = false; $("guess").disabled = false; } else updateRound(); });
+};
+// the reveal: everyone's pins, the whole track around T (before solid, after dashed), the ship where it was
+var PIN_COLOURS = ["#ffd166", "#f78c6b", "#c792ea", "#82aaff", "#ff5370", "#c3e88d", "#89ddff", "#f07178"];
+function enterResults() {
+  clearMap();
+  var lr = party.lastRound, p = lr.ship, t = L.latLng(p.answer.lat, p.answer.lng), fit = [t];
+  var before = p.track.filter(function (q) { return q[2] <= 0; }).map(function (q) { return [q[0], q[1]]; });
+  var after = p.track.filter(function (q) { return q[2] >= 0; }).map(function (q) { return [q[0], q[1]]; });
+  if (before.length > 1) layers.push(L.polyline(before, { color: "#4cc9f0", weight: 3 }).addTo(map));
+  if (after.length > 1) layers.push(L.polyline(after, { color: "#4cc9f0", weight: 2, dashArray: "4 6", opacity: 0.8 }).addTo(map));
+  layers.push(L.marker(t, { icon: shipIcon(p.answer.heading, "#6ee7a8") }).addTo(map));
+  before.concat(after).forEach(function (q) { fit.push(L.latLng(q[0], q[1])); });
+  var mine = null;
+  lr.guesses.forEach(function (g, i) {
+    if (g.userId === ME.id) mine = g;
+    if (g.lat == null) return;
+    var c = PIN_COLOURS[i % PIN_COLOURS.length], ll = L.latLng(g.lat, g.lng); fit.push(ll);
+    layers.push(L.polyline([ll, t], { color: c, weight: 2, dashArray: "6 6" }).addTo(map));
+    layers.push(L.circleMarker(ll, { radius: 8, color: "#fff", weight: 2, fillColor: c, fillOpacity: 1 }).bindTooltip(g.username, { permanent: lr.guesses.length > 1, direction: "top" }).addTo(map));
+  });
+  map.fitBounds(L.latLngBounds(fit).pad(0.4), { maxZoom: 11 });
+  var rows = lr.guesses.length > 1 ? "<table>" + lr.guesses.map(function (g, i) {
+    return '<tr class="' + (g.userId === ME.id ? "me" : "") + '"><td>' + (i + 1) + ". " + esc(g.username) + '</td><td class="n">' + (g.distanceKm == null ? "no pin" : fmt(g.distanceKm) + " km") + '</td><td class="n">' + fmt(g.points) + "</td></tr>";
+  }).join("") + "</table>" : "";
+  $("result").innerHTML = '<div class="pts">+' + fmt(mine ? mine.points : 0) + "</div><div><b>" + esc(p.name) + "</b> &middot; " + (mine && mine.distanceKm != null ? fmt(mine.distanceKm) + " km away" : "no pin") + "</div>"
+    + '<div class="sub">' + esc(p.area || "") + (p.time ? " &middot; " + esc(p.time) : "") + " &middot; " + p.answer.knots + " kn, heading " + p.answer.heading + "°. Its track: solid before, dashed after." + (p.placeholderName ? " (Placeholder name.)" : "") + "</div>" + rows;
   $("result").style.display = "block"; $("guess").style.display = "none";
-  $("next").style.display = ""; $("next").textContent = round + 1 < order.length ? "Next" : "Results";
-  $("msg").textContent = ""; chips();
-};
-$("next").onclick = function () {
-  if (round + 1 < order.length) { round++; load(); return; }
-  $("total").textContent = total.toLocaleString(); $("outof").textContent = "out of " + (order.length * MAXPTS).toLocaleString();
-  $("rows").innerHTML = results.map(function (r) { return "<tr><td>" + esc(r.name) + "</td><td>" + Math.round(r.d).toLocaleString() + " km</td><td>" + r.pts.toLocaleString() + "</td></tr>"; }).join("");
-  $("end").style.display = "flex";
-};
-$("again").onclick = start;
-setMode(mode);
+  $("next").style.display = isHost() ? "" : "none"; $("next").textContent = party.isLastRound ? "Results" : "Next";
+  $("msg").textContent = isHost() ? "" : "Waiting for " + nameOf(party.hostId) + " to go on…";
+}
+$("next").onclick = function () { $("next").disabled = true; send("party:next").then(function () { $("next").disabled = false; }); };
+function enterFinal() {
+  var ms = party.members.slice().sort(function (a, b) { return b.points - a.points; }), m = me();
+  $("total").textContent = fmt(m ? m.points : 0); $("outof").textContent = "out of " + fmt(party.totalRounds * 5000);
+  $("rows").innerHTML = ms.length > 1
+    ? ms.map(function (x, i) { return "<tr><td>" + (i + 1) + ". " + esc(x.username) + "</td><td>" + fmt(x.points) + "</td></tr>"; }).join("")
+    : (party.history || []).map(function (h) { var g = h.guesses.find(function (x) { return x.userId === ME.id; }) || {}; return "<tr><td>" + esc(h.name) + "</td><td>" + (g.distanceKm == null ? "no pin" : fmt(g.distanceKm) + " km") + "</td><td>" + fmt(g.points) + "</td></tr>"; }).join("");
+  var a = $("endActs"); a.textContent = "";
+  a.appendChild(button("Home", "ghost", goHome));
+  if (isHost()) a.appendChild(button("Play again", "", function (b) { b.disabled = true; send("party:toLobby").then(function () { b.disabled = false; }); }));
+  else a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + "…"));
+}
+
+// open the game: a member of someone else's BroBro party waits for the host's Sentinel (their browser joins it by
+// itself); everyone else hosts it, solo or for their party
+function startGame() {
+  api = SoilParty.connect(onState);
+  $("msg").textContent = "Setting up…";
+  api.ready.then(function () {
+    var c = api.current(); if (c && c.kind === KIND && c.phase !== "final") return;
+    var bb = window.SoilToolbar && SoilToolbar.party();
+    if (bb && bb.members && bb.members.length > 1 && bb.hostId !== ME.id) {
+      $("lobby").hidden = false; $("lobTime").hidden = true; $("lobTimeVal").hidden = true; $("lobPlayers").textContent = "";
+      var host = (bb.members.find(function (x) { return x.id === bb.hostId; }) || {}).username || "the host";
+      $("lobNote").textContent = "You're in " + host + "'s BroBro party. Sentinel opens here when " + host + " starts it.";
+      var a = $("lobActs"); a.textContent = "";
+      a.appendChild(button("Home", "ghost", goHome));
+      a.appendChild(button("Play alone", "", function (b) { b.disabled = true; api.emit("party:create", { kind: KIND }); }));
+      return;
+    }
+    api.emit("party:create", { kind: KIND }).then(function (r) { if (!r.ok) $("msg").textContent = r.error || "Couldn't start the game."; });
+  });
+}
+startGame();
 </script>
-<script src="js/config.js"></script>
-<script src="js/brobro.js"></script>
 <script src="js/toolbar.js"></script>
 </body></html>

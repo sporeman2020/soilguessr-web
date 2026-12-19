@@ -105,6 +105,7 @@
   .vml-players { display: grid; gap: 8px; margin: 2px 0 8px; }
   .vml-players .p { display: flex; align-items: center; gap: 10px; font-weight: 600; }
   .vml-players .p small { color: var(--muted); font-weight: 600; }
+  .vml-players .p.joining { opacity: 0.55; }
   .vml-acts { display: grid; gap: 8px; margin: 0; }
   .vml-acts button { width: 100%; padding: 13px; font-size: 16px; }
   .vml-acts button:disabled { opacity: 0.45; }
@@ -232,6 +233,7 @@
 <script src="js/config.js"></script>
 <script src="js/soil.js"></script>
 <script src="js/brobro.js"></script>
+<script src="js/soil-host.js"></script>
 <script src="js/soil-party.js"></script>
 <script src="js/bb-lobby.js"></script>
 <script src="js/chain-gif.js"></script>
@@ -374,14 +376,24 @@
       r.appendChild(el("span", null, m.username)); if (m.id === party.hostId && party.members.length > 1) r.appendChild(el("small", null, "host"));
       pl.appendChild(r);
     });
+    // in your BroBro party but not connected to this game yet (their browser joins by itself while on Soilguessr)
+    var inv = party.invited || [];
+    inv.forEach(function (m) {
+      var r = el("div", "p joining"); r.title = m.username + " is in your BroBro party and is still connecting. They need Soilguessr open.";
+      r.appendChild(window.SoilLobby ? SoilLobby.face(m, null) : el("span", null, ""));
+      r.appendChild(el("span", null, m.username)); r.appendChild(el("small", null, "joining…"));
+      pl.appendChild(r);
+    });
     // like BroBro's Streetview Telephone: the game starts once the party has filled up to the minimum
-    $("lobNote").textContent = n < MIN_PLAYERS ? "Waiting for " + (MIN_PLAYERS - n) + " more " + (MIN_PLAYERS - n === 1 ? "player" : "players") + ". Friends join from their Friends list." : n > MAX_PLAYERS ? "At most " + MAX_PLAYERS + " players." : "Friends can still join from their Friends list until you start. Each chain goes through everyone.";
+    $("lobNote").textContent = n < MIN_PLAYERS ? "Waiting for " + (MIN_PLAYERS - n) + " more " + (MIN_PLAYERS - n === 1 ? "player" : "players") + (inv.length ? " (" + inv.length + " still connecting: they need Soilguessr open)." : ". Friends join from their Friends list.") : n > MAX_PLAYERS ? "At most " + MAX_PLAYERS + " players." : "Friends can still join from their Friends list until you start. Each chain goes through everyone.";
     var a = $("lobActs"); a.textContent = "";
     if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
     var few = n < MIN_PLAYERS || n > MAX_PLAYERS;
     if (host) { var go = button(n < MIN_PLAYERS ? "Waiting for players (" + n + "/" + MIN_PLAYERS + ")" : "Start", "", function (b) {
       if (party.members.length < MIN_PLAYERS || party.members.length > MAX_PLAYERS) return;
-      b.disabled = true; send("party:start").then(function () { b.disabled = false; });
+      b.disabled = true; b.textContent = "Starting…";
+      var slow = setTimeout(function () { say("BroBro didn't start the game, so Soilguessr is running it for your party. Waiting for everyone to connect…"); }, 6500);
+      send("party:start").then(function () { clearTimeout(slow); b.disabled = false; b.textContent = "Start"; });
     }); go.disabled = few; a.appendChild(go); }
   }
   // two times: how long a recording can be, and how long the listener has to find the place
@@ -523,6 +535,16 @@
     go.style.marginTop = "10px"; box.appendChild(go);
   }
   function deliver(blob, url, memo) {
+    // Soilguessr's host runs this game (BroBro doesn't yet): the recording goes with the memo, browser to browser
+    if (api && api.isLocal && api.isLocal()) {
+      if (blob.size > 4 * 1024 * 1024) { say("That recording is over 4 MB."); return Promise.resolve(false); }
+      return new Promise(function (ok) {
+        var fr = new FileReader();
+        fr.onload = function () { memo.data = String(fr.result); send("party:memo", { memo: memo }).then(function (r) { ok(r.ok); }); };
+        fr.onerror = function () { say("Couldn't read the recording."); ok(false); };
+        fr.readAsDataURL(blob);
+      });
+    }
     var tok = null; try { tok = localStorage.getItem("soilguessr-token"); } catch (e) {}
     return fetch(BROBRO + "/api/soil/memo/" + encodeURIComponent(party.id), { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": blob.type || "audio/webm" }, body: blob })
       .then(function (r) { return r.json().catch(function () { return {}; }); })

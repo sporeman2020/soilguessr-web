@@ -130,6 +130,9 @@
     [["name", "A–Z"], ["games", "Most played"]].forEach(function (o) { var op = el("option", "", o[1]); op.value = o[0]; if (filter.sort === o[0]) op.selected = true; sort.appendChild(op); });
     sort.addEventListener("change", function () { filter.sort = sort.value; applyFilters(root); });
     tools.appendChild(sort);
+    // the player map that covers the whole world ("Entire world"), first, above the country maps
+    var world = data.maps.filter(function (m) { return !isCountryMap(m) && /^\s*entire\s+world\b/i.test(m.name); }).sort(function (a, b) { return (b.locationCount || 0) - (a.locationCount || 0); });
+    if (world.length) root.appendChild(group("world", "Whole world", "Anywhere on Earth, from the player maps.", world.map(mapCard)));
     root.appendChild(group("country", "Country Maps", "One for every country, made by BroBro.", country.map(mapCard), tools));
     var qtools = chipRow(QUIZ_KINDS, filter.qtype, "qtype", function (v) { filter.qtype = v; renderGrid(); });
     root.appendChild(group("quiz", "Quizzes", "Name them all, pick the answer, or pin it on the map.", data.quizzes.slice().sort(byName).map(quizCard), qtools));

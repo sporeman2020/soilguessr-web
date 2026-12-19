@@ -10,8 +10,11 @@
 window.SoilParty = (function () {
   "use strict";
   var MAX = 2500;
-  var KINDS = { "soil-classic": "Soil Classic", "soil-satellite": "Satellite Soil", "soil-voicememo": "Streetview Voice Memos" };
-  var LOCAL = { "soil-classic": 1, "soil-satellite": 1 }; // the fallback plays these (Voice Memos needs BroBro's memo storage)
+  var KINDS = { "soil-classic": "Soil Classic", "soil-satellite": "Satellite Soil", "soil-voicememo": "Streetview Voice Memos", "soil-sentinel": "Sentinel" };
+  // the fallback plays all three (Voice Memos sends its recordings browser to browser while BroBro can't store them)
+  var LOCAL = { "soil-classic": 1, "soil-satellite": 1, "soil-voicememo": 1 };
+  var ONLY_HERE = { "soil-sentinel": 1 };
+  var START_WAIT = 6000; // BroBro has this long after Start to begin the game before Soilguessr's host takes over
 
   function me() {
     var u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser();
@@ -61,6 +64,27 @@ window.SoilParty = (function () {
         })();
       });
     }
+    function everyoneIn(ms) {
+      return new Promise(function (ok) {
+        var t0 = Date.now();
+        (function look() {
+          var c = local && local.current();
+          if (!c || !(c.invited || []).length || Date.now() - t0 > ms) { ok(); return; }
+          setTimeout(look, 300);
+        })();
+      });
+    }
+    function leftLobby(id, ms) {
+      return new Promise(function (ok) {
+        var t0 = Date.now();
+        (function look() {
+          var p = window.SoilToolbar && SoilToolbar.party();
+          if (!p || p.id !== id || p.phase !== "lobby") { ok(!!p && p.id === id); return; }
+          if (Date.now() - t0 > ms) { ok(false); return; }
+          setTimeout(look, 200);
+        })();
+      });
+    }
     function startLocal(data) {
       if (!window.SoilHost) return Promise.resolve({ ok: false, error: "BroBro couldn't start the game." });
       var bb = window.SoilToolbar && SoilToolbar.party();
@@ -72,10 +96,31 @@ window.SoilParty = (function () {
     return {
       emit: function (event, data) {
         if (local) return local.emit(event, data);
+        // games BroBro has no kind for (Sentinel): Soilguessr's host runs them for your BroBro party straight away
+        if (event === "party:create" && data && ONLY_HERE[data.kind]) return startLocal(data);
         if (event === "party:create" && data && LOCAL[data.kind]) {
           return bro(event, data).then(function (r) {
             if (!r.ok) return startLocal(data);
             return soilArrives(data.kind, 4000).then(function (yes) { return yes ? r : startLocal(data); });
+          });
+        }
+        // BroBro holds the soil party but may not run its rounds yet: if Start doesn't move it out of the lobby,
+        // Soilguessr's host takes the same party, map and settings and starts it (the members' browsers follow)
+        var bb = window.SoilToolbar && SoilToolbar.party();
+        if (event === "party:start" && bb && LOCAL[bb.kind] && bb.phase === "lobby") {
+          var was = bb;
+          return bro(event, data).then(function (r) {
+            return leftLobby(was.id, START_WAIT).then(function (moved) {
+              if (moved) return r;
+              var s = was.settings || {};
+              return startLocal({ kind: was.kind, mapId: (was.map && was.map.id) || null }).then(function (lr) {
+                if (!lr.ok || !local) return lr;
+                var keep = {};
+                ["timeLimit", "vs", "vsRush", "speakTime", "searchTime"].forEach(function (k) { if (s[k] != null) keep[k] = s[k]; });
+                // the members' browsers find the new room within a few seconds: wait for them (15 s at most)
+                return local.emit("party:settings", keep).then(function () { return everyoneIn(15000); }).then(function () { return local.emit("party:start", data); });
+              });
+            });
           });
         }
         return bro(event, data);

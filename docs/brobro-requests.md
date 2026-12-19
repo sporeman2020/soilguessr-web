@@ -114,6 +114,8 @@ Already done and working (thanks): the `/connect` flow, `/api/connect/token`, `/
 
 ## I. Streetview Voice Memos as a BroBro party
 
+> **Fallback (2026-12-19):** until BroBro hosts `soil-voicememo`, Soilguessr's host browser runs it for your party (js/soil-host.js, PeerJS), recordings sent browser to browser. The lobby lists the whole BroBro party and Start waits for 3 connected players. The same fallback takes over Soil Classic, Satellite Soil and Soil Duels when BroBro accepts the party but doesn't leave the lobby within 6 s of Start.
+
 > **Update:** Voice Memos now runs every chain at once (each player starts one, everyone records then everyone pins, round the circle). The order below is replaced by "Voice Memos: simultaneous chains" in [README-for-brobro.md](README-for-brobro.md); the rest of this item still applies.
 
 14. **A third Soilguessr party kind, `soil-voicememo`** ("Streetview Telephone with your voice"). Soilguessr's page (`voicememo.html`) draws your `party:state` the way `game.html` does, and has no one-device fallback: the players are the party. The rules were first written as a small reference server in `voicememo.html` (`Server()`, since removed from the page; see its git history); the events and the state below are exactly what it used.

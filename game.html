@@ -108,6 +108,17 @@
   .score-table tr.me td { background: rgba(216,31,96,.08); font-weight: 600; }
   .score-table .cell-sub { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
   @media (max-width: 820px) { #results.split { grid-template-columns: 1fr; grid-template-rows: 45% 55%; } .res-panel { border-left: 0; border-top: 1px solid var(--line); padding-top: 16px; } }
+  /* phones, like BroBro's guess box at 820px: the guess panel spans the width with 12px each side and stands
+     lower, so the clue keeps most of the screen; the duel bars drop under the chips, which now wrap at the left */
+  @media (max-width: 820px) {
+    .panel { left: max(12px, env(safe-area-inset-left, 0px)); width: auto; }
+    .pane { height: min(260px, 34vh); }
+    .vs-hud { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 78px); width: min(260px, calc(100vw - 24px)); }
+    .toast { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 78px); }
+    html.swapped .view { left: max(12px, env(safe-area-inset-left, 0px)); width: auto; height: min(240px, 32vh); }
+    .acts { flex-wrap: wrap; } .acts button { flex: 1 1 auto; }
+    .score { min-width: 0; }
+  }
   .score-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; }
   .score { flex: 1; min-width: 140px; padding: 10px 12px; border-radius: 10px; background: var(--field); }
   .score b { display: block; font-size: 1.4rem; }
@@ -129,6 +140,7 @@
   .end-round { justify-self: end; padding: 6px 12px; border: 0; border-radius: 8px; background: var(--card); color: var(--ink); font: 700 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
   .card.narrow { width: min(520px, 100%); }
   .lobby .rows { display: grid; gap: 8px; margin: 4px 0; }
+  #lobPlayers .joining { opacity: 0.45; }
   .lobby .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--field); }
   .lobby .row > :first-child { color: var(--muted); font-weight: 600; }
   .lobby select { font: 700 14px system-ui, sans-serif; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
@@ -763,12 +775,18 @@
     $("lobExpert").checked = !!st.expert; $("lobExpert").hidden = !host;
     $("lobExpertVal").hidden = host; $("lobExpertVal").textContent = st.expert ? "On" : "Off";
     $("lobTimeVal").hidden = host; $("lobTimeVal").textContent = fmtTime(st.timeLimit);
-    var solo = party.members.length === 1;
-    $("lobTitle").textContent = solo ? "Solo game" : "Party of " + party.members.length;
+    // the BroBro party's members still connecting to this game (party.invited, from Soilguessr's host) show faded
+    var inv = party.invited || [], n = party.members.length, solo = n === 1 && !inv.length;
+    $("lobTitle").textContent = solo ? "Solo game" : "Party of " + n + (inv.length ? " · " + inv.length + " joining" : "");
     var pl = $("lobPlayers"); pl.textContent = "";
     party.members.forEach(function (m) { pl.appendChild(SoilLobby.face(m, solo ? null : party.hostId)); });
+    inv.forEach(function (m) { var f = SoilLobby.face(m, null); f.classList.add("joining"); f.title = m.username + " is in your BroBro party and still connecting (they need Soilguessr open)"; pl.appendChild(f); });
+    // a duel needs two players in the game before Start lights up, as on BroBro
+    var need = vs ? 2 : 1;
     var a = $("lobActs"), hadFocus = a.contains(document.activeElement); a.textContent = "";
-    if (host) { var go = button("Start game", "", function (b) { b.disabled = true; send("party:start").then(function () { b.disabled = false; }); }); a.appendChild(go); if (hadFocus || !updateLobby.focused) { go.focus({ preventScroll: true }); updateLobby.focused = true; } }
+    if (host) { var go = button(n < need ? "Waiting for players (" + n + "/" + need + ")" : "Start game", "", function (b) { if (party.members.length < need) return; b.disabled = true; b.textContent = "Starting…";
+      var slow = setTimeout(function () { say("BroBro didn't start the game, so Soilguessr is running it for your party. Waiting for everyone to connect…"); }, 6500);
+      send("party:start").then(function () { clearTimeout(slow); b.disabled = false; b.textContent = "Start game"; }); }); go.disabled = n < need; a.appendChild(go); if (hadFocus || !updateLobby.focused) { go.focus({ preventScroll: true }); updateLobby.focused = true; } }
     else a.appendChild(el("span", "wait", "Waiting for " + hostName() + " to start…"));
     a.appendChild(button("Home", "alt", goHome));
   }
