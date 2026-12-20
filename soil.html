@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/png" href="favicon.png">
 <title>Soilguessr · Soil Finder</title>
-<script>try { var _t = localStorage.getItem("soilguessr-theme"); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
+<script>var _t = null; try { _t = localStorage.getItem("soilguessr-theme"); } catch (e) {} document.documentElement.setAttribute("data-theme", _t || "dark"); /* dark unless you picked light */</script>
 <style>
   :root { --bg: #e7dcc7; --card: #ffffff; --ink: #1b2a4e; --muted: #5d6685; --line: rgba(60,50,30,0.18); --field: #f3efe7; --red: #d93a3a; --red-fg: #ffffff; --error: #b3261e; --sand: #e0b95a; --silt: #a8916f; --clay: #c25f2e; color-scheme: light; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #2a3046; --card: #343b55; --ink: #efe8da; --muted: #b3a994; --line: rgba(240,225,200,0.16); --field: #3d4563; --red: #ef6b5f; --error: #ff8a80; color-scheme: dark; } }

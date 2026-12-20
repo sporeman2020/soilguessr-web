@@ -214,6 +214,7 @@
   if (!document.documentElement.requestFullscreen) fsBtn.hidden = true;
 
   var root = document.documentElement;
+  if (!root.getAttribute("data-theme")) root.setAttribute("data-theme", store.get("soilguessr-theme") || "dark"); // dark by default
   var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   function isDark() { var t = root.getAttribute("data-theme"); return t ? t === "dark" : !!(mq && mq.matches); }
   var themeBtn = el("button", "th"); themeBtn.type = "button";
@@ -546,7 +547,7 @@
       if (!g) return "";
       var parts = [];
       // a soil party says it's a Soilguessr game, the way BroBro names its own modes
-      if (soilName(g.kind)) parts.push("Soilguessr: " + soilName(g.kind));
+      if (soilName(g.kind, g.settings)) parts.push("Soilguessr: " + soilName(g.kind, g.settings));
       else if (g.map || g.mapName) parts.push(g.map && g.map.name ? g.map.name : (g.mapName || g.map));
       if (g.round) parts.push("Round " + g.round + (g.rounds ? "/" + g.rounds : ""));
       return parts.filter(function (x) { return typeof x === "string"; }).join(" · ");
@@ -647,20 +648,28 @@
       // BroBro's chat, the same conversations as on brobro.druvce.pro
       sock.on("chat:unread", function (u) { chat.unread = u || {}; window.__tbRenderPeople(); });
       sock.on("chat:message", chatGotMessage);
+      // item L of docs/brobro-requests.md: BroBro's start signal for a Soilguessr party (item 21) and its message relay
+      // inside the party (item 24). Both are only used once BroBro sends them; until then the party state and PeerJS do the work.
+      sock.on("party:launch", function (l) { launch(l); });
+      sock.on("party:relay", function (m) {
+        if (!m || typeof m !== "object") return;
+        var go = function () { if (window.SoilHost && SoilHost.relayIn) SoilHost.relayIn(m); };
+        if (window.SoilHost) go(); else loadHost(go);
+      });
       sock.on("party:state", function (p) {
         state.party = p || null; window.__tbRenderParty();
         renderMid(p);
         partyListeners.forEach(function (fn) { try { fn(p || null); } catch (e) {} });
         watchFallback(p);
         // a soil game plays on Soilguessr's own game page; any other party game is BroBro's
-        var soil = window.SoilParty && SoilParty.isSoil(p);
-        var page = soil && (p.kind === "soil-satellite" ? "satsoil" : p.kind === "soil-voicememo" ? "voicememo" : "game");
+        var page = p && soilPage(p.kind);
+        var soil = !!page;
         if (soil && p.phase !== "lobby" && window.SoilRoute && SoilRoute.current() !== page) SoilRoute.go(page);
         // with BroBro's embed on, a party game opens BroBro's own round screen inside Soilguessr
         else if (!soil && p && p.phase && p.phase !== "lobby" && (window.SOILGUESSR_CONFIG || {}).brobroEmbed && window.SoilRoute && SoilRoute.current() !== "bb") SoilRoute.brobro("");
         // the party's game is the same one on both sites: say what it's playing
         msg.textContent = p && p.phase && p.phase !== "lobby"
-          ? (soilName(p.kind) ? "Your party is in a Soilguessr game: " + soilName(p.kind) : "Your party is playing " + ((p.map && p.map.name) || "a game")) + (p.round ? " · round " + p.round : "") + "."
+          ? (soilName(p.kind, p.settings) ? "Your party is in a Soilguessr game: " + soilName(p.kind, p.settings) : "Your party is playing " + ((p.map && p.map.name) || "a game")) + (p.round ? " · round " + p.round : "") + "."
           : "";
       });
     }
@@ -683,7 +692,7 @@
     var mode = p.lock || p.mode || (p.settings && (p.settings.lock || p.settings.mode));
     var MODES = { move: "Moving", nomove: "No move", nmpz: "NMPZ" };
     var total = p.rounds || p.totalRounds || (p.settings && p.settings.rounds);
-    var soil = soilName(p.kind);
+    var soil = soilName(p.kind, p.settings);
     [soil ? "Soilguessr: " + soil : p.map && p.map.name, soil ? null : mode ? (MODES[mode] || String(mode)) : null, p.round ? "Round " + p.round + (total ? " / " + total : "") : null]
       .forEach(function (t) { if (t && typeof t === "string") m.chips.appendChild(el("span", "chip", t)); });
   }
@@ -695,11 +704,56 @@
     if (!need && !window.SoilHost) return;
     var go = function () { SoilHost.watch(p, { id: state.me.id, username: state.me.username, avatar: state.me.avatar || null }); };
     if (window.SoilHost) { go(); return; }
-    var s = document.createElement("script"); s.src = "js/soil-host.js"; s.onload = go; document.head.appendChild(s);
+    loadHost(go);
+  }
+  var hostWaiters = null;
+  function loadHost(done) {                              // js/soil-host.js, loaded once even when several callers ask at the same time
+    if (window.SoilHost) { done(); return; }
+    if (hostWaiters) { hostWaiters.push(done); return; }
+    hostWaiters = [done];
+    var s = document.createElement("script"); s.src = "js/soil-host.js";
+    s.onload = function () { var w = hostWaiters || []; hostWaiters = null; w.forEach(function (f) { try { f(); } catch (e) {} }); };
+    s.onerror = function () { hostWaiters = null; };
+    document.head.appendChild(s);
   }
   if (window.SoilHost) SoilHost.wake(); // page swaps stop timers: restart the fallback's clock
-  // Soilguessr's games inside BroBro parties ("kind" on the party and on a friend's presence game)
-  function soilName(kind) { return { "soil-classic": "Soil Classic", "soil-satellite": "Satellite Soil", "soil-voicememo": "Streetview Voice Memos" }[kind] || null; }
+  // Soilguessr's games inside BroBro parties ("kind" on the party and on a friend's presence game). The names and pages
+  // below are built in; modes.json (the list BroBro reads, item 26) adds any mode this copy of the page doesn't know yet.
+  var SOIL_MODES = {
+    "soil-classic": { name: "Soil Classic", page: "game" }, "soil-satellite": { name: "Satellite Soil", page: "satsoil" },
+    "soil-voicememo": { name: "Streetview Voice Memos", page: "voicememo" }, "soil-sentinel": { name: "Sentinel", page: "sentinel" },
+    "soil-wikirace": { name: "Wikipedia Duels", page: "wikirace" }
+  };
+  var PAGES_OK = { game: 1, satsoil: 1, voicememo: 1, sentinel: 1, wikirace: 1 };
+  (function loadModes() {
+    var cached = window.__tbModes;
+    var use = function (list) {
+      (list || []).forEach(function (m) {
+        if (!m || typeof m.kind !== "string" || !/^soil-[a-z0-9-]{1,40}$/.test(m.kind) || m.variant || SOIL_MODES[m.kind]) return;
+        var page = String(m.page || "").match(/^https:\/\/soilguessr\.com\/#([a-z]+)$/);
+        if (page && PAGES_OK[page[1]]) SOIL_MODES[m.kind] = { name: String(m.name || m.kind).slice(0, 60), page: page[1] };
+      });
+    };
+    if (cached) { use(cached); return; }
+    fetch("modes.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && Array.isArray(d.modes)) { window.__tbModes = d.modes; use(d.modes); } }).catch(function () {});
+  })();
+  function soilName(kind, settings) {
+    var m = SOIL_MODES[kind]; if (!m) return null;
+    return kind === "soil-classic" && settings && settings.vs ? "Soil Duels" : m.name;
+  }
+  function soilPage(kind) { var m = SOIL_MODES[kind]; return m ? m.page : null; }
+  // party:launch { partyId, kind, url, hostId } (item 21): the host started a Soilguessr game; go to its page. Only
+  // Soilguessr's own kinds and pages: anything else, or a url off soilguessr.com, is ignored.
+  function launch(l) {
+    if (!l || typeof l.kind !== "string" || l.kind.indexOf("soil-") !== 0) return;
+    var page = soilPage(l.kind), want = String(l.url || "").match(/^https:\/\/(?:www\.)?soilguessr\.com\/#([a-z]+)$/);
+    if (want && PAGES_OK[want[1]]) page = want[1];
+    if (!page || !window.SoilRoute) return;
+    if (state.party && l.partyId && state.party.id !== l.partyId) return;   // not the party this tab is in
+    try { sessionStorage.setItem("soilguessr-launch", JSON.stringify({ partyId: l.partyId || null, kind: l.kind, hostId: l.hostId || null, at: Date.now() })); } catch (e) {}
+    if (SoilRoute.current() !== page) SoilRoute.go(page);
+  }
 
   // Start a party on BroBro's server: the same party BroBro shows, joinable from either site.
   // pages that draw the party themselves (the soil game page) hear every party:state (a fresh list for each page)

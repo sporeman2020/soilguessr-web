@@ -210,7 +210,7 @@ s.timeout(8000).emit("party:guess", { lat: 42, lng: -93, soil: { sand: 20, silt:
 3. **Two players, two sites.** Player A on soilguessr.com starts Soil Classic; player B, a friend on
    brobro.druvce.pro, sees "Soilguessr: Soil Classic", presses Join, and soilguessr.com/#game opens in the
    same party. Starting from either site moves both.
-4. **Voice Memos** with 3 players: every player gets a `you.location` in `speak` and a `you.memo` in
+4. **Voice Memos** with 2 or 3 players (the minimum is 2): every player gets a `you.location` in `speak` and a `you.memo` in
    `listen`; nobody gets anyone else's; `readyEndsAt` is the same for all; results show 3 chains.
 5. **Satellite Soil Expert:** `party:settings { expert: true }` in the lobby, `location.expert` has the
    4+4 choices, the final total is out of 50,000.

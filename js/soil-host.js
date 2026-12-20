@@ -16,13 +16,52 @@ window.SoilHost = window.SoilHost || (function () {
   // Multiplier as GeoGuessr's duels: x1 for rounds 1-4, then +0.5 a round (x1.5, x2, ...).
   var HEALTH = 6000, RUSH = [0, 10, 15, 30];
   function multiplier(n) { return n <= 4 ? 1 : 1 + 0.5 * (n - 4); }
-  var KINDS = { "soil-classic": "game", "soil-satellite": "satsoil", "soil-voicememo": "voicememo", "soil-sentinel": "sentinel" };
+  var KINDS = { "soil-classic": "game", "soil-satellite": "satsoil", "soil-voicememo": "voicememo", "soil-sentinel": "sentinel", "soil-wikirace": "wikirace" };
   var session = null, watching = null, roster = null, ticker = null;
   // the host's game follows its BroBro party: who's in the lobby, who's still to connect
   function hostRoster(bb) {
     if (!bb || !session || !session.roster || !session.hostId || bb.hostId !== session.hostId) return;
     // the host's BroBro party (the same one, or the one BroBro made when this game was opened)
     if (!session.bb || session.bb.id === bb.id || (session.current().phase === "lobby" && !session.roomOpen())) session.roster(bb);
+  }
+
+  // ---------- a refresh doesn't lose the game ----------
+  // The host's game lives in this browser tab, so every change is saved to the tab's sessionStorage (it survives a
+  // refresh, and only this tab sees it) and the game is picked up again when soil-host.js loads. Voice Memos'
+  // recordings are saved one by one, beside it. The members' browsers reconnect by themselves (Remote.try).
+  var SAVE = "soilguessr-hosted-game", SAVE_AUDIO = SAVE + ":audio:", SAVE_AGE = 12 * 3600 * 1000;
+  function persist(g) {
+    if (session !== g || !g.snapshot) return;
+    try { var s = g.snapshot(); s.at = Date.now(); s.bb = g.bb || null; sessionStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) {}
+  }
+  function persistAudio(ref, data) { try { sessionStorage.setItem(SAVE_AUDIO + ref, data); } catch (e) {} }
+  function savedAudio(ref) { try { return sessionStorage.getItem(SAVE_AUDIO + ref); } catch (e) { return null; } }
+  function forget(g) {
+    if (g && session !== g) return;
+    try {
+      sessionStorage.removeItem(SAVE);
+      for (var i = sessionStorage.length - 1; i >= 0; i--) { var k = sessionStorage.key(i); if (k && k.indexOf(SAVE_AUDIO) === 0) sessionStorage.removeItem(k); }
+    } catch (e) {}
+  }
+  function restore() {
+    var s = null;
+    try { s = JSON.parse(sessionStorage.getItem(SAVE) || "null"); } catch (e) {}
+    if (!s || !s.kind || !s.me || !s.st || Date.now() - (s.at || 0) > SAVE_AGE) { if (s) forget(); return; }
+    var u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser();
+    if (u && u.id && u.id !== s.me.id) { forget(); return; } // someone else logged in on this tab
+    var g;
+    try {
+      if (s.kind === "soil-wikirace") g = new WikiGame(s.me, s);
+      else if (s.kind === "soil-sentinel") {
+        g = new SentinelGame(s.deck || [], s.me, s);
+        fetch("maps/ship-rounds.json").then(function (r) { return r.json(); }).then(function (d) { if (d && d.rounds && d.rounds.length) g.ships(d.rounds); }).catch(function () {});
+      } else if (s.kind === "soil-voicememo") g = new VoiceGame(s.map, s.me, s);
+      else if (KINDS[s.kind] && s.map) g = new Game(s.kind, s.map, s.me, s);
+      else { forget(); return; }
+    } catch (e) { forget(); return; }
+    session = g;
+    if (s.bb) g.open(s.bb); else persist(g);
+    wake();
   }
 
   // ---------- helpers ----------
@@ -35,6 +74,71 @@ window.SoilHost = window.SoilHost || (function () {
       s.onerror = function () { loadPeer.p = null; no(new Error("Couldn't load the party connection.")); };
       document.head.appendChild(s);
     }));
+  }
+  // ---------- BroBro's relay inside the party (docs/brobro-requests.md item 24) ----------
+  // Once BroBro forwards party:relay between a party's members, the room's messages go through BroBro's socket instead of
+  // PeerJS (which some networks and browsers block). A member asks BroBro once whether it relays (an answer of any kind
+  // means yes; no answer means not yet, and it asks again in five minutes); until then PeerJS carries everything, and a host
+  // always accepts both. Messages over 180,000 characters go in parts, and sending is paced under BroBro's limit of about
+  // 20 a second: a newer state for the same player replaces one still waiting to go.
+  var relay = { ok: null, asked: 0, queue: [], sent: [], timer: null, timerAt: 0, inbox: {} }, activeRoom = null;
+  var PART = 180000, PER_SECOND = 15;
+  function relaySocket() { var s = window.__tbSocket; return s && s.connected ? s : null; }
+  function relayPing() {
+    var s = relaySocket();
+    if (relay.ok !== null || !s || Date.now() - relay.asked < 300000) return;
+    relay.asked = Date.now();
+    try { s.timeout(5000).emit("party:relay", { data: { t: "ping" } }, function (err) { if (!err) relay.ok = true; }); } catch (e) {}
+  }
+  function relaySend(to, msg) {
+    var s; try { s = JSON.stringify(msg); } catch (e) { return; }
+    var parts = [];
+    if (s.length > PART) { var id = Math.random().toString(36).slice(2, 10), n = Math.ceil(s.length / PART); for (var i = 0; i < n; i++) parts.push({ t: "part", id: id, i: i, n: n, s: s.slice(i * PART, (i + 1) * PART) }); }
+    else parts.push(msg);
+    var key = parts.length === 1 && msg && msg.t === "state" ? (to || "host") + ":state" : null;
+    if (key) for (var q = 0; q < relay.queue.length; q++) if (relay.queue[q].key === key) { relay.queue[q].data = msg; return; }
+    parts.forEach(function (p) { relay.queue.push({ to: to, data: p, key: key }); });
+    relayPump();
+  }
+  function relayPump() {
+    if (relay.timer && Date.now() - relay.timerAt < 2000) return;   // a page swap clears timers: a stale one is started again
+    relay.timer = null;
+    var s = relaySocket(), now = Date.now();
+    relay.sent = relay.sent.filter(function (t) { return now - t < 1000; });
+    while (s && relay.queue.length && relay.sent.length < PER_SECOND) {
+      var e = relay.queue.shift(); relay.sent.push(now);
+      try { s.emit("party:relay", e.to ? { to: e.to, data: e.data } : { data: e.data }); } catch (x) {}
+    }
+    if (relay.queue.length) { relay.timerAt = now; relay.timer = setTimeout(function () { relay.timer = null; relayPump(); }, s ? Math.max(50, 1000 - (now - relay.sent[0])) : 1000); }
+  }
+  function relayAssemble(from, p) {
+    if (typeof p.id !== "string" || typeof p.s !== "string" || !(p.n > 0 && p.n <= 64) || !(p.i >= 0 && p.i < p.n)) return null;
+    var now = Date.now();
+    for (var k in relay.inbox) if (now - relay.inbox[k].at > 60000) delete relay.inbox[k];
+    var key = from + ":" + p.id, box = relay.inbox[key] || (relay.inbox[key] = { parts: [], got: 0, at: now });
+    if (box.parts[p.i] === undefined) { box.parts[p.i] = p.s; box.got++; }
+    if (box.got < p.n) return null;
+    delete relay.inbox[key];
+    try { return JSON.parse(box.parts.join("")); } catch (e) { return null; }
+  }
+  // party:relay { from, data } from BroBro: to this browser's room (it hosts) or to the host's game it watches
+  function relayIn(m) {
+    if (!m || typeof m !== "object" || m.from === undefined || m.from === null || !m.data || typeof m.data !== "object") return;
+    relay.ok = true;                                     // BroBro relayed something, so it relays
+    var from = String(m.from), data = m.data;
+    if (data.t === "part") { data = relayAssemble(from, data); if (!data || typeof data !== "object") return; }
+    if (activeRoom) activeRoom.relayIn(from, data);
+    if (watching && String(watching.hostId) === from) watching.relayIn(data);
+  }
+  // a member reached through the relay, made to look like a PeerJS connection to the room
+  function relayConn(uid) {
+    var h = {}, c = { open: true, relay: true, peer: uid };
+    c.on = function (ev, fn) { h[ev] = fn; };
+    c.fire = function (ev, x) { if (h[ev]) try { h[ev](x); } catch (e) {} };
+    c.send = function (msg) { if (c.open) relaySend(uid, msg); };
+    c.close = function () { if (!c.open) return; c.open = false; relaySend(uid, { t: "bye" }); c.fire("close"); };
+    c.dropped = function () { if (!c.open) return; c.open = false; c.fire("close"); };
+    return c;
   }
   function km(a, b) {
     var R = 6371, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
@@ -77,21 +181,24 @@ window.SoilHost = window.SoilHost || (function () {
     return { sand: v[0], silt: v[1], clay: v[2] };
   }
 
-  // ---------- the map's spots: BroBro's spots for that map if it sends them, else Soilguessr's starter map ----------
+  // ---------- the map's spots: the map the host picked, and only that one (there's no default map) ----------
+  // BroBro's spots for that map; Soilguessr's starter map only when it's the map asked for. Anything else that
+  // can't be loaded is an error the page shows, never a quiet swap to another map.
   function loadSpots(mapId) {
-    var starter = function () {
+    if (!mapId) return Promise.reject(new Error("Pick a map first."));
+    if (mapId === "soilguessr:starter") {
       return fetch("maps/starter.json").then(function (r) { return r.json(); }).then(function (m) {
         return { id: "soilguessr:starter", name: m.name || "Soils of the world", spots: m.spots.filter(function (s) { return s.soil && s.soil.sand != null; }) };
       });
-    };
-    if (!mapId || mapId === "soilguessr:starter" || !window.SoilToolbar || !SoilToolbar.connected()) return starter();
+    }
+    if (!window.SoilToolbar || !SoilToolbar.connected()) return Promise.reject(new Error("That map is on BroBro: connect to BroBro to play it."));
     return SoilToolbar.api("/api/maps/" + encodeURIComponent(mapId)).then(function (m) {
       var list = m && (m.locations || m.spots || (m.map && (m.map.locations || m.map.spots)));
       list = (list || []).map(function (s) { return { lat: Number(s.lat), lng: Number(s.lng != null ? s.lng : s.lon), panoId: s.panoId || s.pano || null, heading: s.heading || 0, label: s.label || s.name || null, soil: s.soil || null }; })
         .filter(function (s) { return isFinite(s.lat) && isFinite(s.lng); });
-      if (list.length < 1) throw new Error("no spots");
+      if (list.length < 1) throw new Error("That map has no places in it.");
       return { id: mapId, name: (m.name || (m.map && m.map.name) || "BroBro map"), spots: list };
-    }).catch(starter);
+    }, function () { throw new Error("BroBro didn't send that map."); });
   }
   // soil for a spot that has none yet (SoilGrids WCS via js/spot-finder.js), or null
   function soilFor(spot) {
@@ -101,7 +208,7 @@ window.SoilHost = window.SoilHost || (function () {
   }
 
   // ---------- the game, run by the host ----------
-  function Game(kind, map, me) {
+  function Game(kind, map, me, saved) {
     var self = this, listeners = [], room = null;
     var now = function () { return Date.now(); };
     var st = {
@@ -134,6 +241,7 @@ window.SoilHost = window.SoilHost || (function () {
       var json = JSON.parse(JSON.stringify(st));
       listeners.forEach(function (fn) { try { fn(json); } catch (e) {} });
       if (room) room.each(function (id, c) { try { c.send({ t: "state", state: json }); } catch (e) {} });
+      persist(self);
     }
     function startRound(n) {
       return spotFor(n).then(function (spot) {
@@ -201,6 +309,15 @@ window.SoilHost = window.SoilHost || (function () {
           if (data.vs != null) { if (kind !== "soil-classic") return { ok: false, error: "Duels are Soil Classic only." }; st.settings.vs = !!data.vs; }
           if (data.vsRush != null && RUSH.indexOf(Number(data.vsRush)) !== -1) st.settings.vsRush = Number(data.vsRush);
           if (data.expert) return publish(), { ok: false, error: "Expert needs BroBro's server (soil group, elevation and climate answers)." };
+          // the host picked another map (on the home page): the lobby moves to it
+          if (data.mapId && data.mapId !== map.id) {
+            var want = String(data.mapId);
+            loadSpots(want).then(function (mm) {
+              if (st.phase !== "lobby" || !mm.spots.length) return;
+              map = mm; st.map = { id: mm.id, name: mm.name, locationCount: mm.spots.length };
+              plan = []; deck = shuffle(map.spots.slice()); reset(); publish();
+            }).catch(function () {}); // couldn't load it: the lobby keeps the map it has
+          }
           publish(); return { ok: true };
         case "party:start":
           if (!host) return { ok: false, error: "Only the host can start." };
@@ -243,7 +360,7 @@ window.SoilHost = window.SoilHost || (function () {
       return { ok: false, error: "Unknown move." };
     };
     self.onState = function (fn) { listeners.push(fn); };
-    self.current = function () { return JSON.parse(JSON.stringify(st)); };
+    self.current = function () { st.serverNow = now(); return JSON.parse(JSON.stringify(st)); };
     self.emit = function (ev, data) { return Promise.resolve(self.handle(me.id, ev, data)); };
     self.page = function () { return KINDS[kind]; };
     // open the room for the BroBro party's other members; the lobby lists the whole BroBro party, with the ones
@@ -275,8 +392,11 @@ window.SoilHost = window.SoilHost || (function () {
       st.phase = "final";
       if (room) room.close();
       listeners.forEach(function (fn) { try { fn(null); } catch (e) {} });
+      forget(self);
       if (session === self) session = null;
     };
+    self.snapshot = function () { return { kind: kind, me: me, map: map, st: st, plan: plan.slice(), truth: truth, guesses: guesses, deck: deck }; };
+    if (saved) { st = saved.st; plan = saved.plan || []; truth = saved.truth || null; guesses = saved.guesses || {}; deck = saved.deck || shuffle(map.spots.slice()); }
     prefetch();
   }
 
@@ -287,47 +407,60 @@ window.SoilHost = window.SoilHost || (function () {
   }
 
   // ---------- the host's room: the BroBro party's other members connect here (PeerJS) ----------
-  // on.joined(user), on.emit(uid, ev, data) -> {ok, error}, on.gone(uid) (15 s after a connection drops, unless back)
+  // on.joined(user), on.emit(uid, ev, data) -> {ok, error}, on.gone(uid) (30 s after a connection drops, unless back)
   function Room(bbParty, hostId, on) {
-    var self = this, peer = null, conns = {}, dead = false;
+    var self = this, peer = null, conns = {}, dead = false, viaRelay = {};
     self.send = function (uid, msg) { var c = conns[uid]; if (c) try { c.send(msg); } catch (e) {} };
     self.each = function (fn) { for (var id in conns) fn(id, conns[id]); };
     self.drop = function (uid) { var c = conns[uid]; if (c) { delete conns[uid]; try { c.close(); } catch (e) {} } };
+    // a member's connection, through PeerJS or BroBro's relay: the same hello, emits and acks either way
+    function accept(c) {
+      c.on("data", function (msg) {
+        if (!msg || typeof msg !== "object") return;
+        if (msg.t === "hello") {
+          var u = msg.user || {};
+          // only people in this BroBro party (its latest roster); through the relay, BroBro has already said who sent it
+          var bb = roster && roster.id === bbParty.id ? roster : bbParty;
+          var ok = (bb.members || []).some(function (x) { return x.id === u.id; }) && !(c.relay && String(u.id) !== c.peer);
+          if (!ok || u.id === hostId) { c.send({ t: "no", error: "You're not in this party." }); setTimeout(function () { c.close(); }, 200); return; }
+          if (conns[u.id] && conns[u.id] !== c) try { conns[u.id].close(); } catch (e) {}
+          conns[u.id] = c; c.userId = u.id; c.sent = {};
+          on.joined(u);
+        } else if (msg.t === "emit" && c.userId) {
+          c.send({ t: "ack", rid: msg.rid, res: on.emit(c.userId, String(msg.ev), msg.data) });
+        }
+      });
+      c.on("close", function () {
+        var uid = c.userId; if (!uid || conns[uid] !== c) return;
+        delete conns[uid];
+        setTimeout(function () { if (!dead && !conns[uid]) on.gone(uid); }, 30000); // time enough for a refresh
+      });
+    }
     function start() {
       loadPeer().then(function () {
         if (dead) return;
         peer = new window.Peer(roomOf(bbParty.id));
-        peer.on("connection", function (c) {
-          c.on("data", function (msg) {
-            if (!msg || typeof msg !== "object") return;
-            if (msg.t === "hello") {
-              var u = msg.user || {};
-              // only people in this BroBro party (its latest roster)
-              var bb = roster && roster.id === bbParty.id ? roster : bbParty;
-              var ok = (bb.members || []).some(function (x) { return x.id === u.id; });
-              if (!ok || u.id === hostId) { c.send({ t: "no", error: "You're not in this party." }); setTimeout(function () { c.close(); }, 200); return; }
-              if (conns[u.id] && conns[u.id] !== c) try { conns[u.id].close(); } catch (e) {}
-              conns[u.id] = c; c.userId = u.id; c.sent = {};
-              on.joined(u);
-            } else if (msg.t === "emit" && c.userId) {
-              c.send({ t: "ack", rid: msg.rid, res: on.emit(c.userId, String(msg.ev), msg.data) });
-            }
-          });
-          c.on("close", function () {
-            var uid = c.userId; if (!uid || conns[uid] !== c) return;
-            delete conns[uid];
-            setTimeout(function () { if (!dead && !conns[uid]) on.gone(uid); }, 15000);
-          });
-        });
+        peer.on("connection", accept);
         // an old tab still holds the room: try again shortly
         peer.on("error", function (e) { if (e && e.type === "unavailable-id" && !dead) setTimeout(function () { if (dead) return; try { peer.destroy(); } catch (x) {} start(); }, 4000); });
       }).catch(function () {});
     }
     start();
+    // a member's message through BroBro's relay: a hello opens (or reopens) its connection, a bye closes it
+    self.relayIn = function (from, msg) {
+      if (dead) return;
+      var c = viaRelay[from];
+      if (msg.t === "hello" && (!c || !c.open)) { c = viaRelay[from] = relayConn(from); accept(c); }
+      if (!c || !c.open) return;
+      if (msg.t === "bye") { c.dropped(); return; }
+      c.fire("data", msg);
+    };
+    activeRoom = self;
     self.close = function () {
       dead = true;
+      if (activeRoom === self) activeRoom = null;
       self.each(function (id, c) { try { c.send({ t: "state", state: null }); c.close(); } catch (e) {} });
-      conns = {};
+      conns = {}; viaRelay = {};
       if (peer) try { peer.destroy(); } catch (e) {}
     };
   }
@@ -338,8 +471,8 @@ window.SoilHost = window.SoilHost || (function () {
   // distance to its chain's first place. Recordings go from browser to browser through the room (BroBro doesn't
   // store them yet): a memo travels as { ref } in the state, and its audio (a data: URL) is sent once to each
   // player who may hear it, just before the state that first shows it to them.
-  var VM_MIN = 3, VM_MAX = 12, SPEAK = [15, 30, 45, 60, 90, 120, 180], SEARCH = [15, 30, 45, 60, 90, 120, 180, 300], READY = 5000, UPLOAD = 10000;
-  function VoiceGame(map, me) {
+  var VM_MIN = 2, VM_MAX = 12, SPEAK = [15, 30, 45, 60, 90, 120, 180], SEARCH = [15, 30, 45, 60, 90, 120, 180, 300], READY = 5000, UPLOAD = 10000;
+  function VoiceGame(map, me, saved) {
     var self = this, listeners = [], room = null, audio = {}, nMemo = 0;
     var now = function () { return Date.now(); };
     var S = {
@@ -366,6 +499,7 @@ window.SoilHost = window.SoilHost || (function () {
         refs(v).forEach(function (m) { if (!c.sent[m.ref] && audio[m.ref]) { c.sent[m.ref] = 1; try { c.send({ t: "memo", id: m.ref, data: audio[m.ref] }); } catch (e) {} } });
         try { c.send({ t: "state", state: v }); } catch (e) {}
       });
+      persist(self);
     }
     function refs(v) {
       var out = [];
@@ -452,7 +586,7 @@ window.SoilHost = window.SoilHost || (function () {
           if (data.speakTime != null && SPEAK.indexOf(Number(data.speakTime)) !== -1) S.settings.speakTime = Number(data.speakTime);
           if (data.searchTime != null && SEARCH.indexOf(Number(data.searchTime)) !== -1) S.settings.searchTime = Number(data.searchTime);
           if (data.mapId && data.mapId !== map.id) {
-            loadSpots(data.mapId).then(function (mm) { if (mm.spots.length) { map = mm; S.map = { id: mm.id, name: mm.name, locationCount: mm.spots.length }; publish(); } });
+            loadSpots(data.mapId).then(function (mm) { if (mm.spots.length) { map = mm; S.map = { id: mm.id, name: mm.name, locationCount: mm.spots.length }; publish(); } }).catch(function () {});
           }
           publish(); return { ok: true };
         case "party:start":
@@ -483,7 +617,7 @@ window.SoilHost = window.SoilHost || (function () {
           if (S.phase !== "speak" || idx(from) === -1 || S.done.indexOf(from) !== -1) return { ok: false, error: "Not now." };
           var mm = data.memo || {};
           if (typeof mm.data !== "string" || !/^data:audio\//.test(mm.data) || mm.data.length > 6e6) return { ok: false, error: "That recording didn't come through." };
-          var ref = "m" + (++nMemo); audio[ref] = mm.data;
+          var ref = "m" + (++nMemo); audio[ref] = mm.data; persistAudio(ref, mm.data);
           var tr = Array.isArray(mm.transcript) ? mm.transcript.slice(0, 200).map(function (s) { return { t: Number(s.t) || 0, text: String(s.text || "").slice(0, 500) }; }) : [];
           stepOf(speakChain(from)).memo = { ref: ref, url: null, durMs: Math.max(0, Number(mm.durMs) || 0), transcript: tr, transcribed: !!mm.transcribed };
           finishedOne(from); return { ok: true };
@@ -518,7 +652,7 @@ window.SoilHost = window.SoilHost || (function () {
     };
     function autoDoneNow(uid) { if (S.phase !== "speak" && S.phase !== "listen") return; autoDone(uid); if (S.done.length >= order.length) next(); }
     self.onState = function (fn) { listeners.push(fn); };
-    self.current = function () { return view(me.id, true); };
+    self.current = function () { S.serverNow = now(); return view(me.id, true); };
     self.emit = function (ev, data) { return Promise.resolve(self.handle(me.id, ev, data)); };
     self.page = function () { return "voicememo"; };
     self.hostId = me.id;
@@ -530,6 +664,7 @@ window.SoilHost = window.SoilHost || (function () {
       room = new Room(self.bb, S.hostId, {
         joined: function (u) {
           if (!find(u.id)) { if (S.phase !== "lobby") return; S.members.push({ id: u.id, username: u.username || "Player", avatar: u.avatar || null, points: 0 }); sync(); }
+          delete rec[u.id]; // back after a refresh mid-take: the take was lost with the page, so they may record again
           self.roster();
         },
         emit: function (uid, ev, data) { return self.handle(uid, ev, data); },
@@ -549,8 +684,16 @@ window.SoilHost = window.SoilHost || (function () {
       S.phase = "final";
       if (room) room.close();
       listeners.forEach(function (fn) { try { fn(null); } catch (e) {} });
+      forget(self);
       if (session === self) session = null;
     };
+    // the recordings are saved on their own as they come in (persistAudio), not with every change
+    self.snapshot = function () { return { kind: "soil-voicememo", me: me, map: map, S: S, st: { phase: S.phase }, order: order, C: C, rec: rec, gone: gone, spare: spare, nMemo: nMemo }; };
+    if (saved) {
+      S = saved.S; order = saved.order || []; C = saved.C || []; rec = saved.rec || {}; gone = saved.gone || {}; spare = saved.spare || []; nMemo = saved.nMemo || 0;
+      delete rec[me.id]; // the host's own take in progress went with the page
+      for (var i = 1; i <= nMemo; i++) { var a = savedAudio("m" + i); if (a) audio["m" + i] = a; }
+    }
   }
 
   // ---------- Sentinel: find a real ship from the picture around it (maps/ship-rounds.json) ----------
@@ -558,7 +701,7 @@ window.SoilHost = window.SoilHost || (function () {
   // when everyone has or the clock runs out, points = 5000·e^(−km/300). The clue (name, type, flag, the picture's
   // centre and the track before T) goes to everyone; the reveal (the whole track, where and when) only in results.
   var SHIP_SCALE = 300, SHIP_MAX = 5000;
-  function SentinelGame(ships, me) {
+  function SentinelGame(ships, me, saved) {
     var self = this, listeners = [], room = null, deck = [], truth = null, guesses = {};
     var now = function () { return Date.now(); };
     var st = {
@@ -574,6 +717,7 @@ window.SoilHost = window.SoilHost || (function () {
       var json = JSON.parse(JSON.stringify(st));
       listeners.forEach(function (fn) { try { fn(json); } catch (e) {} });
       if (room) room.each(function (id, c) { try { c.send({ t: "state", state: json }); } catch (e) {} });
+      persist(self);
     }
     function startRound(n) {
       var s = deck[n - 1]; if (!s) return finish();
@@ -650,7 +794,7 @@ window.SoilHost = window.SoilHost || (function () {
       return { ok: false, error: "Unknown move." };
     };
     self.onState = function (fn) { listeners.push(fn); };
-    self.current = function () { return JSON.parse(JSON.stringify(st)); };
+    self.current = function () { st.serverNow = now(); return JSON.parse(JSON.stringify(st)); };
     self.emit = function (ev, data) { return Promise.resolve(self.handle(me.id, ev, data)); };
     self.page = function () { return "sentinel"; };
     self.hostId = me.id;
@@ -678,8 +822,184 @@ window.SoilHost = window.SoilHost || (function () {
       st.phase = "final";
       if (room) room.close();
       listeners.forEach(function (fn) { try { fn(null); } catch (e) {} });
+      forget(self);
       if (session === self) session = null;
     };
+    // the ships file is fetched again after a refresh (self.ships); the save keeps this game's own ships
+    self.snapshot = function () { return { kind: "soil-sentinel", me: me, st: st, deck: deck, truth: truth, guesses: guesses }; };
+    self.ships = function (list) { ships = list; };
+    if (saved) { st = saved.st; deck = saved.deck || []; truth = saved.truth || null; guesses = saved.guesses || {}; }
+  }
+
+  // ---------- Wikipedia Duels: a party race between two Wikipedia pages (js/wiki.js talks to Wikipedia) ----------
+  // lobby -> round -> results -> final. Everyone starts on the same page and follows links; the first to reach the end
+  // page wins the round and the round ends for everyone. If the clock runs out first, whoever is fewest links away
+  // wins. During a round each player sees only how many clicks the others have made, not their pages; the results
+  // show every route, and for those who didn't get there, how many links they were from the end and the way there.
+  var WIKI_MIN = 1, WIKI_TIMES = [0, 60, 120, 180, 300, 600], WIKI_ROUNDS = [1, 3, 5];
+  function WikiGame(me, saved) {
+    var self = this, listeners = [], room = null, used = {};
+    var now = function () { return Date.now(); };
+    var st = {
+      id: "local-" + Math.random().toString(36).slice(2, 10), local: true, kind: "soil-wikirace", phase: "lobby", round: 0, totalRounds: 3,
+      hostId: me.id, members: [], invited: [], settings: { timeLimit: 0, rounds: 3 }, options: { timeLimit: WIKI_TIMES, rounds: WIKI_ROUNDS },
+      map: { id: "wikipedia:en", name: "English Wikipedia" }, location: null, startedAt: null, roundEndsAt: null, isLastRound: false, history: [], lastRound: null
+    };
+    function member(u) { return { id: u.id, username: u.username || "Player", avatar: u.avatar || null, points: 0, timeMs: 0, path: [], clicks: 0, finished: false, participating: st.phase === "lobby" }; }
+    st.members.push(member(me)); st.members[0].participating = true;
+    function find(id) { return st.members.find(function (m) { return m.id === id; }); }
+    // what one player sees: during a round, only their own path (the others' click counts stay)
+    function view(uid) {
+      var v = JSON.parse(JSON.stringify(st));
+      if (st.phase === "round") v.members.forEach(function (m) { if (m.id !== uid) { m.path = []; m.page = null; } });
+      return v;
+    }
+    function publish() {
+      st.serverNow = now();
+      listeners.forEach(function (fn) { try { fn(view(me.id)); } catch (e) {} });
+      if (room) room.each(function (uid, c) { try { c.send({ t: "state", state: view(uid) }); } catch (e) {} });
+      persist(self);
+    }
+    function startRound(n) {
+      var p = window.WikiRace ? WikiRace.pair(used) : { start: "Platypus", target: "Moon" };
+      used[p.start] = used[p.target] = 1;
+      st.phase = "round"; st.round = n; st.isLastRound = n >= st.totalRounds;
+      st.location = { start: p.start, target: p.target };
+      // the clock is for solo games only: a party race runs until someone gets there
+      st.startedAt = now(); st.roundEndsAt = st.settings.timeLimit && st.members.length === 1 ? now() + st.settings.timeLimit * 1000 : null;
+      st.members.forEach(function (m) { m.path = [p.start]; m.page = p.start; m.clicks = 0; m.finished = false; m.participating = true; });
+      publish();
+    }
+    function closeRound(winnerId) {
+      if (st.phase !== "round") return;
+      var target = st.location.target, w = winnerId ? find(winnerId) : null, ms = (w ? w.finishedAt : now()) - st.startedAt;
+      var lr = { round: st.round, start: st.location.start, target: target, timeMs: ms, winnerId: w ? w.id : null, byTime: !w, computing: true,
+        players: st.members.filter(function (m) { return m.participating; }).map(function (m) {
+          return { userId: m.id, username: m.username, avatar: m.avatar, path: m.path.slice(), clicks: m.clicks, finished: m.finished,
+            timeMs: m.finished ? m.finishedAt - st.startedAt : null, away: m.finished ? 0 : null, route: m.finished ? [target] : null };
+        }) };
+      if (w) { w.points += 1; w.timeMs += ms; }
+      st.lastRound = lr; st.history.push(lr);
+      st.phase = "results"; st.roundEndsAt = null;
+      publish();
+      measure(lr);
+    }
+    // how far everyone else was: one at a time, so Wikipedia isn't asked too much at once (picked up again after a refresh)
+    function measure(lr) {
+      var todo = lr.players.filter(function (p) { return !p.finished && !p.measured; });
+      (function nextOne() {
+        if (st.lastRound !== lr) return;
+        var p = todo.shift();
+        if (!p) {
+          lr.computing = false;
+          if (!lr.winnerId && lr.players.length > 1) { // time ran out: fewest links away wins, then fewest clicks (solo: no win)
+            var best = lr.players.slice().sort(function (a, b) { return ((a.away == null ? 99 : a.away) - (b.away == null ? 99 : b.away)) || (a.clicks - b.clicks); })[0];
+            lr.winnerId = best.userId; var bm = find(best.userId); if (bm) { bm.points += 1; bm.timeMs += lr.timeMs; }
+          }
+          publish(); return;
+        }
+        var at = p.path[p.path.length - 1] || lr.start;
+        (window.WikiRace ? WikiRace.route(at, lr.target) : Promise.resolve(null)).then(function (r) {
+          p.route = r; p.away = r ? r.length - 1 : null; p.measured = true; publish(); nextOne();
+        });
+      })();
+    }
+    function finish() { st.phase = "final"; st.location = null; st.roundEndsAt = null; publish(); }
+    function reset() {
+      st.round = 0; st.history = []; st.lastRound = null; st.location = null; st.isLastRound = false; used = {};
+      st.totalRounds = st.settings.rounds;
+      st.members.forEach(function (m) { m.points = 0; m.timeMs = 0; m.path = []; m.page = null; m.clicks = 0; m.finished = false; m.participating = true; });
+    }
+    self.tick = function () { if (st.phase === "round" && st.roundEndsAt && now() > st.roundEndsAt + GRACE) closeRound(null); };
+    self.handle = function (from, ev, data) {
+      data = data || {};
+      var m = find(from), host = from === st.hostId;
+      if (!m && ev !== "party:leave") return { ok: false, error: "You're not in this party." };
+      switch (ev) {
+        case "party:create": return { ok: true };
+        case "party:settings":
+          if (!host || st.phase !== "lobby") return { ok: false, error: "Only the host can change that in the lobby." };
+          if (data.timeLimit != null && WIKI_TIMES.indexOf(Number(data.timeLimit)) !== -1) st.settings.timeLimit = Number(data.timeLimit);
+          if (data.rounds != null && WIKI_ROUNDS.indexOf(Number(data.rounds)) !== -1) st.settings.rounds = st.totalRounds = Number(data.rounds);
+          publish(); return { ok: true };
+        case "party:start":
+          if (!host) return { ok: false, error: "Only the host can start." };
+          if (st.phase === "round") return { ok: false, error: "The race is on." };
+          if (st.members.length < WIKI_MIN) return { ok: false, error: "Wikipedia Duels needs at least " + WIKI_MIN + " players. Invite friends from the Friends list." };
+          reset(); startRound(1); return { ok: true };
+        // a player opened a page (a link they followed, or Back); the title is the page's real title after redirects
+        case "party:move":
+          if (st.phase !== "round" || !m.participating || m.finished) return { ok: false, error: "This round is over." };
+          var t = String(data.title || "").slice(0, 256).trim();
+          if (!t) return { ok: false, error: "No page." };
+          if (m.path.length && window.WikiRace && WikiRace.same(m.path[m.path.length - 1], t)) return { ok: true };
+          m.path.push(t); m.page = t; m.clicks = m.path.length - 1;
+          if (window.WikiRace ? WikiRace.same(t, st.location.target) : t === st.location.target) { m.finished = true; m.finishedAt = now(); closeRound(m.id); }
+          else publish();
+          return { ok: true };
+        case "party:endRound":
+          if (!host) return { ok: false, error: "Only the host can end the round." };
+          closeRound(null); return { ok: true };
+        case "party:next":
+          if (!host || st.phase !== "results") return { ok: false, error: "Only the host moves the party on." };
+          if (st.isLastRound) finish(); else startRound(st.round + 1);
+          return { ok: true };
+        case "party:toLobby":
+          if (!host) return { ok: false, error: "Only the host." };
+          reset(); st.phase = "lobby";
+          if (self.bb) st.invited = invitedOf(self.bb, st.members);
+          publish(); return { ok: true };
+        case "party:leave":
+          if (host) { self.end(); return { ok: true }; }
+          st.members = st.members.filter(function (x) { return x.id !== from; });
+          if (room) room.drop(from);
+          if (self.bb) st.invited = invitedOf(self.bb, st.members);
+          if (st.phase === "round" && !st.members.some(function (x) { return x.participating && !x.finished; })) closeRound(null); else publish();
+          return { ok: true };
+      }
+      return { ok: false, error: "Unknown move." };
+    };
+    self.onState = function (fn) { listeners.push(fn); };
+    self.current = function () { st.serverNow = now(); return view(me.id); };
+    self.emit = function (ev, data) { return Promise.resolve(self.handle(me.id, ev, data)); };
+    self.page = function () { return "wikirace"; };
+    self._join = function (u) { if (!find(u.id)) st.members.push(member(u)); publish(); }; // for local tests only
+    self.hostId = me.id;
+    self.roomOpen = function () { return !!room; };
+    self.open = function (bbParty) { if (bbParty && bbParty.id && bbParty.members) self.roster(bbParty); };
+    function openRoom() {
+      if (room || !self.bb || self.bb.members.length < 2) return;
+      st.room = roomOf(self.bb.id); st.bbPartyId = self.bb.id;
+      room = new Room(self.bb, st.hostId, {
+        joined: function (u) { if (!find(u.id)) st.members.push(member(u)); self.roster(); },
+        emit: function (uid, ev, data) { return self.handle(uid, ev, data); },
+        gone: function (uid) { if (find(uid) && session === self) self.handle(uid, "party:leave"); }
+      });
+    }
+    self.roster = function (bb) {
+      if (bb) self.bb = bb;
+      if (!self.bb) return;
+      openRoom();
+      var ids = self.bb.members.map(function (x) { return x.id; });
+      if (st.phase === "lobby") st.members = st.members.filter(function (x) { return x.id === st.hostId || ids.indexOf(x.id) !== -1; });
+      st.invited = invitedOf(self.bb, st.members);
+      publish();
+    };
+    self.end = function () {
+      st.phase = "final";
+      if (room) room.close();
+      listeners.forEach(function (fn) { try { fn(null); } catch (e) {} });
+      forget(self);
+      if (session === self) session = null;
+    };
+    self.snapshot = function () { return { kind: "soil-wikirace", me: me, st: st, used: used }; };
+    if (saved) {
+      st = saved.st; used = saved.used || {};
+      // the save stores the last round twice (lastRound and the end of history): make them one again
+      if (st.lastRound && st.history.length && st.history[st.history.length - 1].round === st.lastRound.round) st.history[st.history.length - 1] = st.lastRound;
+      // the distances that were still being worked out when the page went
+      if (st.phase === "results" && st.lastRound && st.lastRound.computing) setTimeout(function () { measure(st.lastRound); }, 0);
+    }
   }
 
   // a memo's audio, sent by the host once; the state carries { ref } and gets its url filled in here
@@ -694,9 +1014,10 @@ window.SoilHost = window.SoilHost || (function () {
 
   // ---------- a member: the host's game, through the room ----------
   function Remote(bbParty, me) {
-    var self = this, listeners = [], st = null, conn = null, peer = null, rid = 0, waiting = {}, closed = false, memos = {};
+    var self = this, listeners = [], st = null, conn = null, peer = null, rid = 0, waiting = {}, closed = false, memos = {}, relayTries = 0;
     self.room = roomOf(bbParty.id);
     self.partyId = bbParty.id;
+    self.hostId = bbParty.hostId;
     self.onState = function (fn) { listeners.push(fn); };
     self.current = function () { return st; };
     self.emit = function (ev, data) {
@@ -708,25 +1029,41 @@ window.SoilHost = window.SoilHost || (function () {
       });
     };
     self.page = function () { return st && KINDS[st.kind]; };
+    function onData(msg) {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.t === "memo") { if (msg.id && typeof msg.data === "string" && /^data:audio\//.test(msg.data)) memos[msg.id] = msg.data; return; }
+      if (msg.t === "state") {
+        st = fillMemos(msg.state, memos);
+        listeners.forEach(function (fn) { try { fn(st); } catch (e) {} });
+        if (!st) { session = session === self ? null : session; }
+        else { session = self; follow(st); }
+      } else if (msg.t === "ack" && waiting[msg.rid]) { var f = waiting[msg.rid]; delete waiting[msg.rid]; f(msg.res || { ok: false }); }
+      else if (msg.t === "no") self.stop();
+    }
+    var hello = function () { return { t: "hello", user: { id: me.id, username: me.username, avatar: me.avatar || null } }; };
+    // the host's messages through BroBro's relay
+    self.relayIn = function (msg) { if (closed || !conn || !conn.relay) return; conn.heard = true; relayTries = 0; onData(msg); };
     self.try = function () { // look for the host's room; nothing there yet is normal (BroBro may be running the game)
-      if (closed || (conn && conn.open) || Date.now() - (self.last || 0) < 8000) return;
+      if (closed || (conn && conn.open && (!conn.relay || conn.heard)) || Date.now() - (self.last || 0) < 8000) return;
       self.last = Date.now();
+      // BroBro relays inside the party: say hello through it (a host whose page can't take the relay never answers, so
+      // after three tries this falls back to PeerJS)
+      if (relay.ok === true && relayTries < 3) {
+        relayTries++;
+        if (!conn || !conn.relay) conn = { open: true, relay: true, heard: false, send: function (m) { relaySend(null, m); }, close: function () { conn.open = false; relaySend(null, { t: "bye" }); } };
+        conn.send(hello());
+        return;
+      }
+      if (conn && conn.relay && !conn.heard) conn = null;
+      relayPing();
       loadPeer().then(function () {
+        if (closed) return;
         if (!peer || peer.destroyed) { peer = new window.Peer(); peer.on("error", function () {}); }
         var go = function () {
+          if (closed) return;
           conn = peer.connect(self.room, { reliable: true });
-          conn.on("open", function () { conn.send({ t: "hello", user: { id: me.id, username: me.username, avatar: me.avatar || null } }); });
-          conn.on("data", function (msg) {
-            if (!msg) return;
-            if (msg.t === "memo") { if (msg.id && typeof msg.data === "string" && /^data:audio\//.test(msg.data)) memos[msg.id] = msg.data; return; }
-            if (msg.t === "state") {
-              st = fillMemos(msg.state, memos);
-              listeners.forEach(function (fn) { try { fn(st); } catch (e) {} });
-              if (!st) { session = session === self ? null : session; }
-              else { session = self; follow(st); }
-            } else if (msg.t === "ack" && waiting[msg.rid]) { var f = waiting[msg.rid]; delete waiting[msg.rid]; f(msg.res || { ok: false }); }
-            else if (msg.t === "no") self.stop();
-          });
+          conn.on("open", function () { conn.send(hello()); });
+          conn.on("data", onData);
         };
         if (peer.open) go(); else peer.once("open", go);
       }).catch(function () {});
@@ -745,11 +1082,14 @@ window.SoilHost = window.SoilHost || (function () {
 
   function wake() {
     if (ticker) clearInterval(ticker);
+    if (relay.queue.length) relayPump();                 // messages still waiting when a page swap stopped the timers
     ticker = setInterval(function () {
       if (session && session.tick) session.tick();
       if (watching && !(session && session !== watching)) watching.try();
     }, 1000);
   }
+
+  restore();
 
   return {
     // host: run the game here (called by js/soil-party.js when BroBro didn't start it)
@@ -759,12 +1099,13 @@ window.SoilHost = window.SoilHost || (function () {
       if (kind === "soil-sentinel") return fetch("maps/ship-rounds.json").then(function (r) { return r.json(); }).then(function (d) {
         if (!d || !d.rounds || !d.rounds.length) throw new Error("Couldn't load the ships.");
         var g = new SentinelGame(d.rounds, me);
-        session = g; g.open(bbParty); wake();
+        session = g; g.open(bbParty); persist(g); wake();
         return g;
       });
+      if (kind === "soil-wikirace") { var w = new WikiGame(me); session = w; w.open(bbParty); persist(w); wake(); return Promise.resolve(w); }
       return loadSpots(mapId).then(function (map) {
         var g = kind === "soil-voicememo" ? new VoiceGame(map, me) : new Game(kind, map, me);
-        session = g; g.open(bbParty); wake();
+        session = g; g.open(bbParty); persist(g); wake();
         return g;
       });
     },
@@ -784,6 +1125,8 @@ window.SoilHost = window.SoilHost || (function () {
     roster: function (bbParty) { if (bbParty) { roster = bbParty; hostRoster(bbParty); } },
     session: function () { return session; },
     wake: wake,
+    relayIn: relayIn,                                    // BroBro's party:relay messages (from js/toolbar.js)
+    relayState: function () { return relay.ok; },
     isSoilKind: function (k) { return !!KINDS[k]; },
     _texture: texture, _soilScore: soilScore, _placeScore: placeScore
   };

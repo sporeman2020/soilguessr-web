@@ -20,8 +20,9 @@ window.ChainGif = (function () {
   function world() {
     if (land) return land;
     land = script(TOPO, function () { return !!window.topojson; })
-      .then(function () { return fetch("regions/world.json"); }).then(function (r) { return r.json(); })
-      .then(function (t) { return topojson.feature(t, t.objects.countries).features; });
+      .then(function () { return fetch("regions/world.json"); }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (t) { return topojson.feature(t, t.objects.countries).features; })
+      .catch(function (e) { land = null; throw e; });   // a failed load is tried again next time, not kept
     return land;
   }
   function picture(u) {

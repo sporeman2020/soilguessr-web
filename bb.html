@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/png" href="favicon.png">
 <title>Soilguessr</title>
-<script>try { var _t = localStorage.getItem("soilguessr-theme"); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
+<script>var _t = null; try { _t = localStorage.getItem("soilguessr-theme"); } catch (e) {} document.documentElement.setAttribute("data-theme", _t || "dark"); /* dark unless you picked light */</script>
 <style>
   html, body { margin: 0; height: 100%; background: #fcf5f0; }
   :root[data-theme="dark"] body { background: #0b1147; }

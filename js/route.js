@@ -2,10 +2,16 @@
 // (the login page, or the main page once logged in with BroBro), and other pages show as "/#profile" or "/#soil".
 // Each page is fetched and written into the document in place, so the URL never names a .html file.
 // Load first in every page's <head>:  <script src="js/route.js"></script>
+// Dark mode unless you've picked light (the toolbar's sun/moon button saves the choice). Set here, before the
+// page paints, on the pages that don't set it themselves.
 (function () {
-  var PAGES = { login: "login.html", landing: "landing.html", profile: "profile.html", soil: "soil.html", game: "game.html", satsoil: "game.html", sentinel: "sentinel.html", voicememo: "voicememo.html", bb: "bb.html" };
+  var t = null; try { t = localStorage.getItem("soilguessr-theme"); } catch (e) {}
+  if (!document.documentElement.getAttribute("data-theme")) document.documentElement.setAttribute("data-theme", t || "dark");
+})();
+(function () {
+  var PAGES = { login: "login.html", landing: "landing.html", profile: "profile.html", soil: "soil.html", game: "game.html", satsoil: "game.html", sentinel: "sentinel.html", voicememo: "voicememo.html", wikirace: "wikirace.html", bb: "bb.html" };
   var ARGS = "soilguessr-route-args";
-  var FILE = /^(?:\.?\/)?(login|landing|profile|soil|game|satsoil|sentinel|voicememo|index)\.html(\?[^#]*)?(#.*)?$/;
+  var FILE = /^(?:\.?\/)?(login|landing|profile|soil|game|satsoil|sentinel|voicememo|wikirace|index)\.html(\?[^#]*)?(#.*)?$/;
 
   var fromBroBro = function () { return /[?&](code|error)=/.test(location.search); }; // the login coming back from BroBro
   // Every page needs a BroBro login on soilguessr.com (BroBro's login only works there, so a local copy skips it)
@@ -17,15 +23,19 @@
   function pick() {
     var h = location.hash.replace(/^#/, "");
     if (fromBroBro() || h === "admin" || mustLogIn()) return "login";
-    if (h === "profile" || h === "soil" || h === "game" || h === "satsoil" || h === "sentinel" || h === "voicememo" || /^bb\//.test(h) || /^player\/[A-Za-z0-9_-]{1,64}$/.test(h)) return h.indexOf("player/") === 0 ? (window.SOILGUESSR_BB ? "bb" : "profile") : h.indexOf("bb/") === 0 ? "bb" : h;
+    if (h === "profile" || h === "soil" || h === "game" || h === "satsoil" || h === "sentinel" || h === "voicememo" || h === "wikirace" || /^bb\//.test(h) || /^player\/[A-Za-z0-9_-]{1,64}$/.test(h)) return h.indexOf("player/") === 0 ? (window.SOILGUESSR_BB ? "bb" : "profile") : h.indexOf("bb/") === 0 ? "bb" : h;
     return "landing";
   }
   // what the address bar shows for a page
-  function urlFor(name) { return "/" + (name === "profile" || name === "soil" || name === "game" || name === "satsoil" || name === "sentinel" || name === "voicememo" ? "#" + name : ""); }
+  function urlFor(name) { return "/" + (name === "profile" || name === "soil" || name === "game" || name === "satsoil" || name === "sentinel" || name === "voicememo" || name === "wikirace" ? "#" + name : ""); }
 
-  function stopTimers() { // the last page's timers, which writing a new document doesn't clear
+  function stopTimers() { // the last page's timers and animation loops, which writing a new document doesn't clear
     var id = setTimeout(function () {}, 0);
     for (var i = id; i > 0 && i > id - 5000; i--) { clearTimeout(i); clearInterval(i); }
+    if (window.requestAnimationFrame) {
+      var f = requestAnimationFrame(function () {});
+      for (var j = f; j > 0 && j > f - 5000; j--) cancelAnimationFrame(j);
+    }
   }
 
   // Two quick navigations (a double click, back then forward) put two fetches in flight, and the slower one used
@@ -78,7 +88,7 @@
   };
 
   // ---- this run: the shell at "/" (index.html, no data-soil-page), or a page ----
-  var m = location.pathname.match(/\/(login|landing|profile|soil|game|index)\.html$/);
+  var m = location.pathname.match(/\/(login|landing|profile|soil|game|sentinel|voicememo|wikirace|index)\.html$/);
   var keepQuery = fromBroBro() ? location.search : "";
   if (m && location.search && !fromBroBro()) { try { sessionStorage.setItem(ARGS, location.search.slice(1)); } catch (e) {} }
   if (!document.documentElement.hasAttribute("data-soil-page")) {

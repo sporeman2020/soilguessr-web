@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en" data-soil-page="wikirace" data-soil-ingame><head><script src="js/route.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wikipedia Duels</title>
+<style>
+:root{--bg:#2a3046;--panel:#343b55;--line:#454d6b;--fg:#e6edf3;--muted:#9aa6bd;--accent:#f4ad34;--accent-ink:#1a1d33;--good:#6ee7a8;--paper:#fff;--paper-ink:#202122;--link:#3366cc;--chip:rgba(255,255,255,.94);--chip-ink:#0b1147;color-scheme:dark}
+:root[data-theme="light"]{--bg:#f3ede6;--panel:#fff;--line:#e2d9cf;--fg:#1a1d33;--muted:#6b6f86;--accent:#f4ad34;--accent-ink:#1a1d33;--good:#1f8f6a;--chip:#1a1d33;--chip-ink:#fff;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,Segoe UI,sans-serif}
+button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line)}
+/* the race: a bar along the top, the time in its middle, the page to read below */
+#top{position:fixed;left:0;right:0;top:0;z-index:50;background:var(--panel);border-bottom:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));padding-top:max(8px,env(safe-area-inset-top,0px))}
+#top .row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+#top .l{min-width:0;display:flex;flex-direction:column}
+#top .l b{font-size:15px}#top .l small{color:var(--muted)}
+#clock{justify-self:center;text-align:center}
+#clock .t{display:inline-block;min-width:132px;font-variant-numeric:tabular-nums;transition:background .2s,color .2s;padding:6px 16px;border-radius:999px;background:var(--chip);color:var(--chip-ink);font:800 22px/1.1 ui-monospace,Consolas,monospace;letter-spacing:.04em;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#clock .t.done,#res .clock .t.done{background:#1f8f6a;color:#fff}
+#clock small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+#goal{justify-self:end;display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:4px 10px 4px 4px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+#goal img,#goal .ph{width:40px;height:40px;border-radius:7px;object-fit:cover;flex:none;background:#dfe3ea;display:grid;place-items:center;color:#556;font-weight:800}
+#goal span{display:flex;flex-direction:column;min-width:0}#goal small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+#goal b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trail{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
+#trail .path{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;color:var(--muted);font-size:12px;scrollbar-width:thin}
+#trail .path b{color:var(--fg)}
+#trail button{padding:5px 10px;font-size:12px}
+#rivals{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.rv{display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 2px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:12px;white-space:nowrap}
+.rv .bbl-face{width:20px;height:20px;font-size:10px}
+.bbl-face{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#2a3170;color:#fff;font-size:13px;flex:none}
+.bbl-face img{width:100%;height:100%;object-fit:cover}
+#read{position:fixed;left:0;right:0;bottom:0;top:var(--top,120px);overflow-y:auto;padding:16px max(12px,env(safe-area-inset-right,0px)) 40px max(12px,env(safe-area-inset-left,0px))}
+#paper{max-width:960px;margin:0 auto;background:var(--paper);color:var(--paper-ink);border-radius:12px;padding:20px 28px 40px;box-shadow:0 6px 24px rgba(0,0,0,.25);font:15px/1.6 Georgia,"Linux Libertine","Times New Roman",serif;overflow-wrap:break-word}
+#paper h1{font:400 28px/1.25 Georgia,"Linux Libertine",serif;border-bottom:1px solid #a2a9b1;margin:0 0 12px;padding-bottom:4px}
+#paper.loading{opacity:.5;pointer-events:none}
+/* Wikipedia's page, readable without Wikipedia's own styles */
+#paper a{color:var(--link);text-decoration:none}#paper a:hover{text-decoration:underline}
+#paper a.off{color:inherit;pointer-events:none}
+#paper a.goal-link{background:#fff3c4;border-radius:3px;box-shadow:0 0 0 2px #fff3c4}
+#paper h2{font:400 22px/1.3 Georgia,serif;border-bottom:1px solid #a2a9b1;margin:22px 0 8px}
+#paper h3{font:700 16px/1.4 system-ui,sans-serif;margin:16px 0 6px}
+#paper img{max-width:100%;height:auto}
+#paper table{border-collapse:collapse;font:13px/1.4 system-ui,sans-serif;max-width:100%}
+#paper td,#paper th{padding:3px 6px;vertical-align:top}
+#paper .wikitable td,#paper .wikitable th{border:1px solid #a2a9b1}
+#paper .infobox{float:right;clear:right;width:300px;margin:0 0 12px 16px;border:1px solid #a2a9b1;background:#f8f9fa;font-size:12.5px}
+#paper .infobox-above,#paper .infobox-title{font-size:15px;font-weight:700;text-align:center}
+#paper figure,#paper .thumb{float:right;clear:right;margin:4px 0 12px 16px;max-width:260px;border:1px solid #c8ccd1;background:#f8f9fa;padding:4px;font:12px/1.4 system-ui,sans-serif}
+#paper figure figcaption{padding:4px 2px 0}
+#paper .navbox{clear:both;border:1px solid #a2a9b1;margin:10px 0;font:12px/1.5 system-ui,sans-serif;width:100%}
+#paper .navbox th{background:#ccf;text-align:center}
+#paper .hatnote{font-style:italic;padding-left:1.6em;margin-bottom:.5em}
+#paper .mw-editsection,#paper sup.reference,#paper .reflist,#paper .mw-references-wrap,#paper .references,#paper .mw-empty-elt,#paper .noprint,#paper .metadata,#paper .ambox,#paper .sistersitebox,#paper .portalbox{display:none}
+#paper .mw-parser-output>div[role=note]{font-style:italic}
+@media(max-width:700px){#paper{padding:14px 14px 30px}#paper .infobox,#paper figure,#paper .thumb{float:none;width:auto;max-width:100%;margin:8px 0}}
+/* full screens over the race: lobby, results, final */
+.sheet{position:fixed;inset:0;z-index:100;overflow-y:auto;background:var(--bg);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.sheet[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;max-width:520px;margin:6vh auto 0}
+.card h2{margin:0 0 6px;font-size:18px;letter-spacing:.14em;text-transform:uppercase}
+.sub{color:var(--muted);font-size:13px;margin:4px 0}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin:10px 0;border-radius:8px;background:var(--bg)}
+.lrow select{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.lplayers{display:grid;gap:8px;margin:12px 0}
+.lplayers .p{display:flex;align-items:center;gap:10px;font-weight:600}.lplayers .p small{color:var(--muted)}.lplayers .p.joining{opacity:.5}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.wait{color:var(--muted);align-self:center;margin-right:auto}
+/* results */
+#res .wrap{max-width:1100px;margin:0 auto;display:grid;gap:16px}
+#res .clock{text-align:center}
+#res .clock .t{display:inline-block;font-variant-numeric:tabular-nums;padding:8px 22px;border-radius:999px;background:var(--chip);color:var(--chip-ink);font:800 30px/1.1 ui-monospace,Consolas,monospace;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+#res .clock small{display:block;color:var(--muted);margin-top:6px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.box h3{margin:0 0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.win{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.win .bbl-face{width:56px;height:56px;font-size:22px;box-shadow:0 0 0 3px #e0a400}
+.win .who{font-size:22px;font-weight:800}.win .how{color:var(--muted)}
+.route{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.route .arr{align-self:center;color:var(--muted);font-size:18px;flex:none;margin-top:-18px}
+.pc{flex:none;width:118px;display:flex;flex-direction:column;gap:5px;text-decoration:none;color:inherit}
+.pc .im{width:118px;height:80px;border-radius:9px;background:#dfe3ea center/cover no-repeat;border:1px solid var(--line);display:grid;place-items:center;color:#5b6275;font:800 26px Georgia,serif}
+.pc .tt{font-size:12px;line-height:1.3;text-align:center;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc.end .im{box-shadow:0 0 0 2px var(--good)}
+.route.sm .pc{width:88px}.route.sm .pc .im{width:88px;height:58px;font-size:20px}.route.sm .pc .tt{font-size:11px}
+.pc.ghost{opacity:.6}.pc.ghost .im{border-style:dashed}
+.route .gap{align-self:center;flex:none;margin:-18px 4px 0;padding:3px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);font-size:11px;white-space:nowrap}
+.pl{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.pl:first-of-type{border-top:0;padding-top:0}
+.pl .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pl .hd b{font-size:15px}.pl .hd small{color:var(--muted)}
+.away{margin-left:auto;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-weight:700;font-size:12px}
+.away.got{color:var(--good)}
+.stand{width:100%;border-collapse:collapse}.stand td{padding:8px 6px;border-top:1px solid var(--line)}.stand td.n{text-align:right;font-variant-numeric:tabular-nums}
+.stand tr:first-child td{border-top:0}.stand .p{display:flex;align-items:center;gap:8px;font-weight:600}
+.hist{display:grid;gap:4px;font-size:13px;color:var(--muted)}.hist b{color:var(--fg)}
+#msg{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:120;background:#1a1d33;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;max-width:calc(100vw - 32px)}
+#msg:empty{display:none}
+@media(max-width:820px){#top .row{grid-template-columns:1fr auto}#goal{grid-column:1/-1;justify-self:stretch}#top .l small{display:none}#clock .t{font-size:18px;min-width:112px}#rivals{display:none}}
+#boot{position:fixed;inset:0;display:grid;place-items:center;margin:0;color:var(--muted);font-size:15px;pointer-events:none}
+#boot[hidden]{display:none}
+</style></head><body>
+<p id="boot">Setting up Wikipedia Duels&hellip;</p>
+<div id="top" hidden>
+  <div class="row">
+    <div class="l"><b>Wikipedia Duels</b><small id="roundTxt"></small></div>
+    <div id="clock"><span class="t" id="clockT">0:00.00</span><small id="clockS"></small></div>
+    <div id="goal"><span class="ph" id="goalImg">?</span><span><small>Get to</small><b id="goalT"></b></span></div>
+  </div>
+  <div id="trail"><button type="button" class="ghost" id="back" disabled>&larr; Back</button><div class="path" id="path"></div><button type="button" class="ghost" id="endRound" hidden title="End this round for everyone">End round</button><div id="rivals"></div></div>
+</div>
+<div id="read" hidden><article id="paper"></article></div>
+
+<div id="lobby" class="sheet" hidden><div class="card">
+  <h2>Wikipedia Duels</h2>
+  <p class="sub">Everyone starts on the same Wikipedia page. Click links to race to the end page; the first one there wins the round and the round ends for everyone. Play solo, or friends in your BroBro party race with you.</p>
+  <div class="lrow"><span>Rounds</span><select id="lobRounds"></select><b id="lobRoundsVal" hidden></b></div>
+  <div class="lrow" id="lobTimeRow"><span>Time per round (solo)</span><select id="lobTime"></select><b id="lobTimeVal" hidden></b></div>
+  <div class="lplayers" id="lobPlayers"></div>
+  <p class="sub" id="lobNote"></p>
+  <div class="acts" id="lobActs"></div>
+</div></div>
+
+<div id="res" class="sheet" hidden><div class="wrap">
+  <div class="clock"><span class="t" id="resT">0:00</span><small id="resS"></small></div>
+  <div class="box" id="resWin"></div>
+  <div class="box" id="resOthers"></div>
+  <div class="acts" id="resActs"></div>
+</div></div>
+
+<div id="fin" class="sheet" hidden><div class="card" style="max-width:640px">
+  <h2>Final results</h2>
+  <p class="sub" id="finSub"></p>
+  <table class="stand" id="finRows"></table>
+  <div class="box" style="margin-top:14px"><h3>Rounds</h3><div class="hist" id="finHist"></div></div>
+  <div class="acts" id="finActs"></div>
+</div></div>
+<div id="msg"></div>
+
+<script src="js/config.js"></script>
+<script src="js/brobro.js"></script>
+<script src="js/wiki.js"></script>
+<script src="js/soil-host.js"></script>
+<script src="js/soil-party.js"></script>
+<script src="js/bb-lobby.js"></script>
+<script>
+var KIND = "soil-wikirace";
+var $ = function (id) { return document.getElementById(id); };
+var party = null, api = null, shownKey = null, resKey = null, clockOffset = 0, current = null, loadingTitle = null, myPath = [], stopAt = null;
+var ME = (function () { var u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser(); return u ? { id: u.id, username: u.username, avatar: u.avatar || null } : { id: "guest", username: "You" }; })();
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function button(text, cls, fn) { var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", function () { fn(b); }); return b; }
+function face(m) { return window.SoilLobby ? SoilLobby.face(m, null) : el("span", "bbl-face", (m.username || "?").charAt(0).toUpperCase()); }
+function isHost() { return !!party && party.hostId === ME.id; }
+function me() { return party && party.members.find(function (m) { return m.id === ME.id; }); }
+function nameOf(id) { var m = party && party.members.find(function (x) { return x.id === id; }); return m ? m.username : "the host"; }
+function say(t) { $("msg").textContent = t || ""; if (t) { clearTimeout(say.t); say.t = setTimeout(function () { $("msg").textContent = ""; }, 4000); } }
+function send(ev, data) { return api.emit(ev, data || {}).then(function (r) { if (!r.ok) say(r.error || "That didn't work."); return r; }); }
+function clock(ms, cs) { ms = Math.max(0, ms || 0); var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) + (cs ? "." + ("0" + Math.floor(ms % 1000 / 10)).slice(-2) : ""); }
+function fmtTime(t) { return !t ? "No limit" : t < 60 ? t + " seconds" : t / 60 + (t === 60 ? " minute" : " minutes"); }
+function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+function goHome() { (api ? api.emit("party:leave") : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
+
+// ---- the party: lobby -> round -> results -> final, drawn from party:state ----
+function onState(p) {
+  if (p && p.kind !== KIND) return;
+  party = p;
+  if (!p) { shownKey = null; return; }
+  if (p.serverNow) clockOffset = p.serverNow - Date.now();
+  var key = p.id + ":" + p.phase + ":" + p.round;
+  if (key !== shownKey) { shownKey = key; enter(); }
+  update();
+}
+function enter() {
+  var ph = party.phase;
+  $("boot").hidden = true;
+  $("lobby").hidden = ph !== "lobby"; $("res").hidden = ph !== "results"; $("fin").hidden = ph !== "final";
+  $("top").hidden = $("read").hidden = !(ph === "round" || ph === "results");
+  if (ph !== "results") stopAt = null;
+  if (ph === "round") enterRound();
+  if (ph === "results") {
+    resKey = null; $("res").scrollTop = 0;
+    // you just got there: your stopped run clock stays up a moment before the results
+    if (stopAt) { $("res").hidden = true; var k = shownKey; setTimeout(function () { if (shownKey === k) $("res").hidden = false; }, 1600); }
+  }
+  if (ph === "final") renderFinal();
+}
+function update() {
+  if (party.phase === "lobby") renderLobby();
+  if (party.phase === "round") { renderTop(); }
+  if (party.phase === "results") renderResults();
+}
+// the run clock: counts up in hundredths from the round's start, and stops (green) the moment you reach the end page
+(function run() {
+  var ct = $("clockT");
+  if (!ct) return;   // another page has been written in: this page's clock stops
+  if (party && (party.phase === "round" || (party.phase === "results" && stopAt)) && party.startedAt) {
+    var t = Date.now() + clockOffset, end = stopAt || t;
+    ct.textContent = clock(end - party.startedAt, true);
+    ct.classList.toggle("done", !!stopAt);
+    $("clockS").textContent = stopAt ? "You got there!" : party.roundEndsAt ? clock(party.roundEndsAt - t) + " left" : "";
+  }
+  requestAnimationFrame(run);
+})();
+
+function renderLobby() {
+  var host = isHost();
+  function fill(sel, list, val, txt, label) {
+    if (sel.options.length !== list.length) { sel.textContent = ""; list.forEach(function (t) { var o = el("option", null, txt(t)); o.value = String(t); sel.appendChild(o); }); }
+    sel.value = String(val); sel.hidden = !host; label.hidden = host; label.textContent = txt(val);
+  }
+  fill($("lobRounds"), party.options.rounds, party.settings.rounds, function (n) { return String(n); }, $("lobRoundsVal"));
+  fill($("lobTime"), party.options.timeLimit, party.settings.timeLimit, fmtTime, $("lobTimeVal"));
+  $("lobTimeRow").hidden = party.members.length > 1; // party races have no clock
+  var pl = $("lobPlayers"); pl.textContent = "";
+  party.members.forEach(function (m) {
+    var r = el("div", "p"); r.appendChild(face(m)); r.appendChild(el("span", null, m.username));
+    if (m.id === party.hostId) r.appendChild(el("small", null, "host")); pl.appendChild(r);
+  });
+  (party.invited || []).forEach(function (m) {
+    var r = el("div", "p joining"); r.title = m.username + " is in your BroBro party and still connecting (they need Soilguessr open)";
+    r.appendChild(face(m)); r.appendChild(el("span", null, m.username)); r.appendChild(el("small", null, "joining…")); pl.appendChild(r);
+  });
+  var n = party.members.length, inv = (party.invited || []).length;
+  $("lobNote").textContent = n < 2 ? (inv ? inv + " still connecting: they need Soilguessr open. You can start without them." : "Solo race against the clock. Friends join from the Friends list.")
+    : inv ? inv + " still connecting. You can start without them." : "Everyone's in. No time limit: each round ends when someone gets there.";
+  var a = $("lobActs"); a.textContent = "";
+  if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
+  a.appendChild(button("Leave", "ghost", goHome));
+  if (host) { var s = button("Start", "", function (b) { b.disabled = true; send("party:start").then(function () { b.disabled = false; }); }); a.appendChild(s); }
+}
+$("lobRounds").addEventListener("change", function () { send("party:settings", { rounds: Number(this.value) }); });
+$("lobTime").addEventListener("change", function () { send("party:settings", { timeLimit: Number(this.value) }); });
+
+// ---- the round: read the page, follow links ----
+function enterRound() {
+  // your own path so far (after a refresh, the game still has it): carry on from the page you were on
+  var loc = party.location, mine = me(); current = null; stopAt = null;
+  myPath = mine && mine.path && mine.path.length ? mine.path.slice() : [loc.start];
+  $("roundTxt").textContent = "Round " + party.round + " of " + party.totalRounds;
+  $("goalT").textContent = loc.target;
+  var gi = el("span", "ph", loc.target.charAt(0)); gi.id = "goalImg"; $("goalImg").replaceWith(gi);
+  WikiRace.thumbs([loc.target]).then(function (t) {
+    var v = t[loc.target]; $("goalT").title = v.desc || "";
+    if (!v.img || !party || !party.location || party.location.target !== loc.target) return;
+    var im = el("img"); im.src = v.img; im.alt = ""; im.id = "goalImg"; $("goalImg").replaceWith(im);
+  });
+  layout(); openPage(myPath[myPath.length - 1], false);
+}
+function layout() { document.documentElement.style.setProperty("--top", $("top").offsetHeight + "px"); }
+window.addEventListener("resize", layout);
+function renderTop() {
+  var m = me();
+  if (m && m.path && m.path.length) myPath = m.path.slice();
+  var p = $("path"); p.textContent = "";
+  myPath.forEach(function (t, i) { if (i) p.appendChild(document.createTextNode(" › ")); p.appendChild(i === myPath.length - 1 ? el("b", null, t) : document.createTextNode(t)); });
+  p.appendChild(document.createTextNode("  · " + plural(myPath.length - 1, "click")));
+  p.scrollLeft = p.scrollWidth;
+  $("back").disabled = myPath.length < 2 || party.phase !== "round";
+  $("endRound").hidden = !isHost();
+  var r = $("rivals"); r.textContent = "";
+  party.members.forEach(function (x) { if (x.id === ME.id || !x.participating) return; var c = el("span", "rv"); c.appendChild(face(x)); c.appendChild(document.createTextNode(x.username + " · " + plural(x.clicks || 0, "click"))); r.appendChild(c); });
+  layout();
+}
+// Wikipedia's page, cleaned: no scripts or other sites' frames; links to articles play, the rest are just text
+function clean(html) {
+  var doc = new DOMParser().parseFromString("<div>" + html + "</div>", "text/html"), root = doc.body.firstChild;
+  root.querySelectorAll("script,iframe,object,embed,form,input,button,link,meta,base,noscript").forEach(function (x) { x.remove(); });
+  root.querySelectorAll("*").forEach(function (x) {
+    for (var i = x.attributes.length - 1; i >= 0; i--) { var a = x.attributes[i].name; if (/^on/i.test(a) || ((a === "href" || a === "src") && /^\s*javascript:/i.test(x.getAttribute(a)))) x.removeAttribute(a); }
+  });
+  root.querySelectorAll("img").forEach(function (im) {
+    ["src", "srcset"].forEach(function (k) { var v = im.getAttribute(k); if (v) im.setAttribute(k, v.replace(/(^|,\s*)\/\//g, "$1https://")); });
+    im.loading = "lazy";
+  });
+  var target = party.location.target;
+  root.querySelectorAll("a").forEach(function (a) {
+    var h = a.getAttribute("href") || "";
+    if (h.charAt(0) === "#") return; // footnote and section links stay on the page
+    var t = WikiRace.linkTitle(a);
+    if (!t) { a.classList.add("off"); a.removeAttribute("href"); return; }
+    a.setAttribute("data-go", t); a.setAttribute("href", "#"); a.removeAttribute("title");
+    if (WikiRace.same(t, target)) a.classList.add("goal-link");
+  });
+  return root;
+}
+function openPage(title, count) {
+  if (!party || party.phase !== "round") return;
+  loadingTitle = title; $("paper").classList.add("loading");
+  WikiRace.article(title).then(function (pg) {
+    if (loadingTitle !== title || !party || party.phase !== "round") return;
+    var paper = $("paper"); paper.textContent = ""; paper.classList.remove("loading");
+    var h = el("h1", null, pg.title); paper.appendChild(h); paper.appendChild(clean(pg.html));
+    $("read").scrollTop = 0; current = pg.title;
+    if (count && WikiRace.same(pg.title, party.location.target)) stopAt = Date.now() + clockOffset; // stop the clock here, not when the host answers
+    if (count) {
+      myPath.push(pg.title); renderTopLocal();
+      send("party:move", { title: pg.title });
+    }
+  }, function (e) { $("paper").classList.remove("loading"); say(e.message || "Couldn't load that page."); });
+}
+function renderTopLocal() { var m = me(); if (m) m.path = myPath.slice(); renderTop(); }
+$("paper").addEventListener("click", function (e) {
+  var a = e.target.closest("a"); if (!a) return;
+  var h = a.getAttribute("href") || "";
+  if (h.charAt(0) === "#" && h.length > 1 && !a.dataset.go) { e.preventDefault(); var id = decodeURIComponent(h.slice(1)), t = document.getElementById(id); if (t) t.scrollIntoView({ block: "start" }); return; }
+  if (!a.dataset.go) return;
+  e.preventDefault();
+  openPage(a.dataset.go, true);
+});
+// the host can call a round that nobody can finish (party races have no clock)
+$("endRound").addEventListener("click", function () { send("party:endRound"); });
+// Back opens the page before this one (it counts as a click, like any move)
+$("back").addEventListener("click", function () { if (myPath.length > 1) openPage(myPath[myPath.length - 2], true); });
+
+// ---- results: the winner and their route, then how far everyone else was ----
+function card(t, cls, thumbs) {
+  var c = el("a", "pc" + (cls ? " " + cls : "")); c.href = "https://en.wikipedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_")); c.target = "_blank"; c.rel = "noopener"; c.title = t;
+  var im = el("div", "im"), v = thumbs[t];
+  if (v && v.img) im.style.backgroundImage = 'url("' + v.img.replace(/"/g, "%22") + '")'; else im.textContent = t.charAt(0);
+  c.appendChild(im); c.appendChild(el("div", "tt", t)); return c;
+}
+function routeRow(titles, small, endTitle, ghost, thumbs) {
+  var r = el("div", "route" + (small ? " sm" : ""));
+  titles.forEach(function (t, i) {
+    if (i) r.appendChild(el("span", "arr", "→"));
+    r.appendChild(card(t, (WikiRace.same(t, endTitle) ? "end" : "") + (ghost ? " ghost" : ""), thumbs));
+  });
+  return r;
+}
+function renderResults() {
+  var lr = party.lastRound; if (!lr) return;
+  var key = JSON.stringify(lr); if (key === resKey) return; resKey = key;
+  var titles = [lr.start, lr.target];
+  lr.players.forEach(function (p) { titles = titles.concat(p.path, p.route || []); });
+  WikiRace.thumbs(titles).then(function (th) { if (resKey === key) draw(lr, th); });
+  draw(lr, {});
+}
+function draw(lr, th) {
+  $("resT").textContent = clock(lr.timeMs, true);
+  $("resT").classList.toggle("done", lr.winnerId === ME.id && lr.players.some(function (p) { return p.userId === ME.id && p.finished; }));
+  $("resS").textContent = "Round " + lr.round + " of " + party.totalRounds + " · " + lr.start + " → " + lr.target;
+  var w = lr.players.find(function (p) { return p.userId === lr.winnerId; }), box = $("resWin"); box.textContent = "";
+  var solo = lr.players.length === 1;
+  box.appendChild(el("h3", null, solo ? "Your race" : "Winner"));
+  if (solo && !w) w = lr.players[0];
+  if (!w) box.appendChild(el("p", "sub", lr.computing ? "Round over. Working out who got closest…" : "Nobody got there."));
+  else {
+    var head = el("div", "win"); head.appendChild(face(w));
+    var who = el("div"); who.appendChild(el("div", "who", (w.finished || !solo ? "🏆 " : "") + w.username));
+    who.appendChild(el("div", "how", w.finished ? "Reached " + lr.target + " in " + clock(w.timeMs, true) + " with " + plural(w.clicks, "click") : (solo ? "Round over: " : "Round over: closest, ") + (w.away == null ? "4 or more links" : plural(w.away, "link")) + " away"));
+    head.appendChild(who); box.appendChild(head);
+    box.appendChild(routeRow(w.path, false, lr.target, false, th));
+    if (!w.finished && w.route && w.route.length > 1) { box.appendChild(el("p", "sub", "The way to the end from there:")); box.appendChild(routeRow(w.route, true, lr.target, true, th)); }
+  }
+  var o = $("resOthers"); o.textContent = "";
+  var rest = lr.players.filter(function (p) { return p !== w; }).sort(function (a, b) { return ((a.away == null ? 99 : a.away) - (b.away == null ? 99 : b.away)) || (a.clicks - b.clicks); });
+  o.hidden = !rest.length;
+  o.appendChild(el("h3", null, "Links away from " + lr.target));
+  rest.forEach(function (p) {
+    var row = el("div", "pl"), hd = el("div", "hd");
+    hd.appendChild(face(p)); hd.appendChild(el("b", null, p.username)); hd.appendChild(el("small", null, plural(p.clicks, "click")));
+    var aw = p.finished ? "Got there" : p.away == null ? (lr.computing && !p.route ? "Working out…" : "4+ links away") : plural(p.away, "link") + " away";
+    hd.appendChild(el("span", "away" + (p.finished ? " got" : ""), aw));
+    row.appendChild(hd);
+    // their route, then (dimmed) the shortest way on from where they stopped
+    var r = routeRow(p.path, true, lr.target, false, th);
+    if (p.route && p.route.length > 1) { r.appendChild(el("span", "gap", "to the end")); p.route.slice(1).forEach(function (t, i) { if (i) r.appendChild(el("span", "arr", "→")); r.appendChild(card(t, (WikiRace.same(t, lr.target) ? "end " : "") + "ghost", th)); }); }
+    row.appendChild(r); o.appendChild(row);
+  });
+  var a = $("resActs"); a.textContent = "";
+  a.appendChild(button("Leave", "ghost", goHome));
+  if (isHost()) a.appendChild(button(party.isLastRound ? "Final results" : "Next round", "", function (b) { b.disabled = true; send("party:next").then(function () { b.disabled = false; }); }));
+  else a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to go on…"));
+}
+
+// ---- final: rounds won, then the time it took ----
+function renderFinal() {
+  var ms = party.members.slice().sort(function (a, b) { return (b.points - a.points) || (a.timeMs - b.timeMs); });
+  var solo = party.members.length === 1;
+  $("finSub").textContent = plural(party.history.length, "round") + (solo ? " · rounds finished in time" : " · most rounds won");
+  var t = $("finRows"); t.textContent = "";
+  ms.forEach(function (m, i) {
+    var tr = el("tr"), td = el("td"), p = el("div", "p");
+    p.appendChild(el("span", null, ["🥇", "🥈", "🥉"][i] || (i + 1) + ".")); p.appendChild(face(m)); p.appendChild(el("span", null, m.username));
+    td.appendChild(p); tr.appendChild(td); tr.appendChild(el("td", "n", solo ? m.points + " of " + party.history.length + " reached" : plural(m.points, "win"))); t.appendChild(tr);
+  });
+  var h = $("finHist"); h.textContent = "";
+  party.history.forEach(function (r) {
+    var w = r.players.find(function (p) { return p.userId === r.winnerId; }), d = el("div");
+    d.appendChild(document.createTextNode(r.round + ". " + r.start + " → " + r.target + ": "));
+    if (solo && !w) w = r.players[0];
+    d.appendChild(el("b", null, w ? w.username : "nobody"));
+    if (w) d.appendChild(document.createTextNode(w.finished ? " in " + clock(w.timeMs, true) + ", " + plural(w.clicks, "click") : solo ? " didn't get there" + (w.away != null ? ", " + plural(w.away, "link") + " away" : "") : " (closest)"));
+    h.appendChild(d);
+  });
+  var a = $("finActs"); a.textContent = "";
+  a.appendChild(button("Home", "ghost", goHome));
+  if (isHost()) a.appendChild(button("Play again", "", function (b) { b.disabled = true; send("party:toLobby").then(function () { b.disabled = false; }); }));
+  else a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + "…"));
+}
+
+// open the game: a member of someone else's BroBro party waits for the host's game (their browser joins it by
+// itself); the party's host (or anyone not in a party) opens the lobby
+function startGame() {
+  api = SoilParty.connect(onState, KIND);
+  api.ready.then(function () {
+    var c = api.current(); if (c && c.kind === KIND && c.phase !== "final") return;
+    var bb = window.SoilToolbar && SoilToolbar.party();
+    if (bb && bb.members && bb.members.length > 1 && bb.hostId !== ME.id) {
+      $("boot").hidden = true; $("lobby").hidden = false; $("lobRounds").hidden = $("lobTime").hidden = true; $("lobPlayers").textContent = "";
+      var host = (bb.members.find(function (x) { return x.id === bb.hostId; }) || {}).username || "the host";
+      $("lobNote").textContent = "You're in " + host + "'s BroBro party. The race opens here when " + host + " starts Wikipedia Duels.";
+      var a = $("lobActs"); a.textContent = ""; a.appendChild(button("Home", "ghost", goHome));
+      return;
+    }
+    api.emit("party:create", { kind: KIND }).then(function (r) { if (!r.ok) { $("boot").textContent = r.error || "Couldn't start the game."; say(r.error || "Couldn't start the game."); } });
+  });
+}
+startGame();
+</script>
+<script src="js/toolbar.js"></script>
+</body></html>

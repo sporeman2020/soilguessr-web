@@ -4,7 +4,7 @@ For Druv's coding agent. Soilguessr (soilguessr.com, static on GitHub Pages) is 
 
 **No new login is needed from BroBro.** Soilguessr has no accounts of its own. Every page on soilguessr.com needs "Log in with BroBro" (the existing `/connect` flow), and any BroBro account can use it: each player gets their own token from your `/connect` page, and every request below comes with that player's token.
 
-**Status (from Druv's answer, docs/one-session-for-soilguessr.md):** A, B, C (picture), D, F items 8–10 and G are built on BroBro but **not live yet**. Password and email changes, and E, are declined, which matches what Soilguessr wants. Still open: **item 11** (soil parties on BroBro, which the soil games now depend on) and **H** (Druv is checking the Google key). Soilguessr is ready for all of it: it uses the one-time frame address and `avatarUrl`, and sends the admin through `/connect` again on `401 "Log in with BroBro again…"`. Soilguessr no longer posts games to `POST /api/soil/games` from the browser (item 8): BroBro's server stores them when a soil party ends. When BroBro says it's live, set `brobroEmbed: true` in `js/config.js`.
+**Status (from Druv's answer, docs/one-session-for-soilguessr.md):** A, B, C (picture), D, F items 8–10 and G are built on BroBro but **not live yet**. Password and email changes, and E, are declined, which matches what Soilguessr wants. Still open: **item 11** (soil parties on BroBro, which the soil games now depend on), **H** (Druv is checking the Google key) and **L** (new, 2026-12-20: Soilguessr's six modes in BroBro's party system, joining from BroBro, a party relay, and Soilguessr keeping its own API keys). Soilguessr is ready for all of it: it uses the one-time frame address and `avatarUrl`, and sends the admin through `/connect` again on `401 "Log in with BroBro again…"`. Soilguessr no longer posts games to `POST /api/soil/games` from the browser (item 8): BroBro's server stores them when a soil party ends. When BroBro says it's live, set `brobroEmbed: true` in `js/config.js`.
 
 **Shared rules for every item**
 
@@ -120,7 +120,7 @@ Already done and working (thanks): the `/connect` flow, `/api/connect/token`, `/
 
 14. **A third Soilguessr party kind, `soil-voicememo`** ("Streetview Telephone with your voice"). Soilguessr's page (`voicememo.html`) draws your `party:state` the way `game.html` does, and has no one-device fallback: the players are the party. The rules were first written as a small reference server in `voicememo.html` (`Server()`, since removed from the page; see its git history); the events and the state below are exactly what it used.
     - **Presence:** `{kind: "soil-voicememo", map, round, rounds}`, shown as **"Soilguessr: Streetview Voice Memos"**, like items 11.
-    - **Create:** `party:create { mapId, kind: "soil-voicememo" }`, from Soilguessr's home page: the player picks Voice Memos, then any of your maps, and the spots come from that map the way your Classic picks them (pass 1's place; later places are the previous pin). At least 3 members to start and at most 12, like your Streetview Telephone (answer `party:start` with an error outside that): players join from the Friends list, the host sets the rules and starts once the party has filled up. The record time (`speakTime`) and the search time (`searchTime`) are separate settings again: `party:settings { speakTime }` and `party:settings { searchTime }`, each from `options.speakTime` / `options.searchTime`.
+    - **Create:** `party:create { mapId, kind: "soil-voicememo" }`, from Soilguessr's home page: the player picks Voice Memos, then any of your maps, and the spots come from that map the way your Classic picks them (pass 1's place; later places are the previous pin). At least 2 members to start and at most 12 (answer `party:start` with an error outside that; with 2, each chain is one memo and one search): players join from the Friends list, the host sets the rules and starts once the party has filled up. The record time (`speakTime`) and the search time (`searchTime`) are separate settings again: `party:settings { speakTime }` and `party:settings { searchTime }`, each from `options.speakTime` / `options.searchTime`.
     - **Settings (host, lobby only):** `party:settings { speakTime, searchTime, chains }`. `options`: `speakTime` `[15,30,45,60,90,120,180]`, `searchTime` `[15,30,45,60,90,120,180,300]`, `chains` `[1 … members]`. Defaults 60, 60, 1. Soilguessr shows one time for both and always sends `speakTime` and `searchTime` together with the same value; please keep them equal (if only one arrives, set the other to it).
     - **A chain** goes through every member once. Chain *i* starts with member *i* (rotating), so `order` is the members from that starter. There are `hops = members − 1` passes. Each pass has two phases:
       1. **`speak`:** `speakerId = order[hop−1]` is shown a place and records **one take**. Pass 1's place is a spot from the map (`origin`). From pass 2 on, the place is **the spot the previous player pinned** (`{lat, lng, kind: "guess"}`), so the speaker describes wherever the last pin landed. If the previous player ran out of time with no pin, send a random spot instead (`kind: "lost"`).
@@ -155,6 +155,79 @@ Already done and working (thanks): the `/connect` flow, `/api/connect/token`, `/
     - **Presence:** "Soilguessr: Soil Streaks" (item 15/17), with Join if your Streaks allows it.
     - Soilguessr draws it on its own page with the triangle; it needs your streak events and state to do that (or the frame of item 12, with the triangle added on your side).
 
+## L. Soilguessr's modes inside BroBro's party system (what Soilguessr still needs)
+
+> Added 2026-12-20. Soilguessr now has six modes: Soil Classic, Satellite Soil, Soil Duels (Soil Classic with `vs`), Streetview Voice Memos, Sentinel (find a ship from satellite pictures) and Wikipedia Duels (race from one Wikipedia page to another). Items 11 and 14 ask BroBro to *run* some of them. This item asks for less than that and covers all six: BroBro keeps the party (who's in it, who hosts, which mode, which map, which settings) and tells everyone's browser where to play. The rounds can run in the host's Soilguessr browser, which they already do today through `js/soil-host.js`. If BroBro later runs a mode itself (items 11 and 14), nothing here changes for the players.
+
+19. **Soilguessr supplies its own API keys. Keep it that way.**
+    - BroBro never sends its keys to Soilguessr: not in `party:state`, presence, `/api/connect/*` or anything else. That includes the Google Maps key in `GET /api/me` (item 13).
+    - Soilguessr draws Street View, maps and satellite pictures with its own keys. It reads soil, Wikipedia and ship data from free public services itself. Its keys stay in Soilguessr's own settings (restricted to soilguessr.com), never in its public repo.
+    - BroBro shouldn't call paid services on Soilguessr's behalf, or proxy them. If a mode needs data, Soilguessr fetches it.
+    - Soilguessr never receives password data: login stays "Log in with BroBro" (the `/connect` flow and its token).
+    - Check: no response or socket message to a Soilguessr token contains `googleMapsApiKey` or any other key.
+
+20. **Party kinds BroBro holds but doesn't run.** Accept these in `party:create { kind, mapId?, settings? }`, keep them in the party, and send them in `party:state` and presence like your own modes, without starting your own rounds:
+
+    | `kind` | Shown as | Map | Players | Page on Soilguessr |
+    |---|---|---|---|---|
+    | `soil-classic` | Soilguessr: Soil Classic (Soil Duels when `settings.vs`) | any of your maps (`mapId` required) | 1+ (Duels 2+) | `/#game` |
+    | `soil-satellite` | Soilguessr: Satellite Soil | any of your maps (`mapId` required) | 1+ | `/#satsoil` |
+    | `soil-voicememo` | Soilguessr: Streetview Voice Memos | any of your maps (`mapId` required) | 2–12 | `/#voicememo` |
+    | `soil-sentinel` | Soilguessr: Sentinel | none (Soilguessr's own ships) | 1+ | `/#sentinel` |
+    | `soil-wikirace` | Soilguessr: Wikipedia Duels | none (Wikipedia) | 1+ | `/#wikirace` |
+
+    - **There's no default map.** For the three map modes, `mapId` is whatever the host picked from your map grid. Refuse `party:create` without one (`{error: "Pick a map first."}`), and never swap in another map. `party:settings { mapId }` from the host in the lobby changes it.
+    - **Settings pass through.** Store `party:settings` keys for these kinds as sent: `timeLimit`, `vs`, `vsRush`, `expert`, `speakTime`, `searchTime`, `rounds`, `mapId`. Only the host may change them, and only in the lobby. Echo them in `party.settings` so every member's page shows the same lobby.
+    - **Phase.** Keep `phase: "lobby"` until the host starts. Then set `phase: "playing"` (or keep your own name for it) until `party:toLobby` or the party ends, so presence can show "in a game".
+    - **Members.** Join, leave, invite, the host passing on when they leave, and the party roster all stay exactly as your parties do now. Soilguessr's in-browser host only lets in your party's current members.
+    - Check: from soilguessr.com, `party:create { kind: "soil-sentinel" }` answers `{ok: true}`, and every member's sockets (BroBro tabs and Soilguessr tabs) get a `party:state` with that `kind`, the host's settings and the roster.
+
+21. **Start sends everyone to the game, wherever they are.** When the host starts a party of one of these kinds, send every member a `party:launch` event: `{ partyId, kind, url: "https://soilguessr.com/#<page>", hostId }`.
+    - **A member on soilguessr.com:** Soilguessr's page goes to the right game itself.
+    - **A member on brobro.druvce.pro:** show it the way you show your own game starting, with a **Play on Soilguessr** button that opens the `url`. If that member has never connected Soilguessr, the button goes through `/connect` first, then on to the `url`. Don't open a new tab without a click: browsers block that.
+    - Also send it when someone joins a party that's already playing, so a late joiner lands in the game.
+    - Check: the host starts Wikipedia Duels on Soilguessr. A friend in the same party who has only BroBro open gets the launch prompt and ends up in the same race.
+
+22. **Joining a friend's Soilguessr game from BroBro (completes item 17).**
+    - **Friends list and party line:** a friend in one of these kinds shows as "Soilguessr: <mode>" with your usual **Join** button.
+    - **Join:** `party:join` as normal, then the same launch prompt as item 21 (to the lobby page if the party is still in its lobby).
+    - **Presence:** send the party id in each friend's presence game (`{ kind, partyId, map, phase }`) to both sites, so Soilguessr's sidebar can offer the same Join. Also please answer item 15 (which field marks a friend, and how online, offline and in-game are told apart).
+    - **The other way round:** a Soilguessr player who joins a friend's party that's playing one of *your* modes gets your normal `party:state`. Soilguessr opens your game screen for it through the frame address of item 12.
+
+23. **Pick Soilguessr's modes from BroBro (optional).** In your game-mode picker, add a Soilguessr group listing the five kinds above. Picking one creates the party with that `kind` (and the map from your map grid for the three map modes), then follows item 21.
+    - Don't hard-code Soilguessr's list: read it from `https://soilguessr.com/modes.json` (item 26).
+
+24. **A message relay inside the party (replaces the PeerJS fallback).** Today the host's browser and the other members' browsers connect directly through the free PeerJS service. It's unreliable on some networks, and it can't reach a member whose browser blocks WebRTC. Please add:
+    - **`party:relay { to?, data }`.** The party's host may send to one member (`to: userId`) or to all. Any other member may send only to the host. Forward it as `party:relay { from, data }` to the receiver's sockets.
+    - **Limits:** only between members of the same party; `data` at most 256 KB a message (Voice Memos recordings are sent in parts); about 20 messages a second per sender. Drop the rest with `{error}`.
+    - **Nothing stored:** BroBro doesn't read or keep `data`. It's the game's own traffic: moves, guesses, the state the host sends out.
+    - Check: two members of a party, on two networks, exchange `party:relay` messages through BroBro with WebRTC turned off in one browser.
+    - Soilguessr keeps PeerJS as the backup until this is live, then switches to the relay.
+
+25. **Two read endpoints Soilguessr's host needs (add to item 4).** Token and CORS as in item 4:
+    - `GET /api/maps/<id>` with the map's spots: `{ id, name, description, image, locations: [{ lat, lng, panoId, heading }] }`. Soilguessr's host plays the map the host picked from these spots, and looks up soil for each spot itself (SoilGrids, free).
+    - `GET /api/parties/<id>`: the party's current roster and host, for a member who refreshes the page in the middle of a game. Or say that `party:state` is always sent again on reconnect, which works too.
+    - Check: `curl -H "Origin: https://soilguessr.com" -H "Authorization: Bearer bb_…" https://brobro.druvce.pro/api/maps/<id>` returns the spots with the CORS header.
+
+26. **A party kind BroBro has no reference for: check Soilguessr for it.** Soilguessr will keep adding modes, and BroBro shouldn't need a change for each one. When `party:create`, `party:join`, `party:settings`, presence or a friend's Join meets a `kind` BroBro doesn't know, look it up in Soilguessr's mode list before refusing it:
+    - **Where:** `GET https://soilguessr.com/modes.json` (public, no key or token, served by GitHub Pages with `Access-Control-Allow-Origin: *`). Fetch it from your server, keep it for an hour, and fetch it again sooner when a kind isn't in your cached copy (at most once a minute).
+    - **What it says, per mode:** `kind`, `name`, `shownAs` (the label for friends lists and the party line), `description`, `needsMap`, `players {min, max}`, `page` (where members play), `settings` (each allowed key with its allowed values), `defaults`, and optionally `variant` plus `create.settings` (Soil Duels is `soil-classic` created with `vs: true`).
+    - **Hosting a kind found there:** hold the party the way item 20 describes, using that entry's rules:
+      - Refuse `party:create` without `mapId` when `needsMap` is true.
+      - Accept only the settings keys and values it lists, starting from `defaults`.
+      - Refuse `party:start` outside `players.min`–`players.max`.
+      - Label it with `shownAs` in presence.
+      - On start, send `party:launch` with that entry's `page` (item 21).
+      - Joining from BroBro works the same way (item 22).
+    - **Trust:** take only the kinds starting `soil-`, and only from `https://soilguessr.com/modes.json`, never from an address a client sends. Treat every field as plain text, and send players only to `page` addresses on `https://soilguessr.com/`. If the file can't be fetched and the kind isn't cached, answer `{error: "That game isn't available right now."}`.
+    - **Your own modes win:** if BroBro already knows a kind (because it runs it, as items 11 and 14 ask), use your own rules and ignore the file's entry.
+    - Check: Soilguessr adds a new mode to `modes.json`. Without any change on BroBro, a party can be created with it from either site, it shows as its `shownAs` label in the friends list, and Start sends every member to its `page`.
+
+**Already done on Soilguessr's side for item L:** `modes.json` with all six modes (Soil Duels as a variant of Soil Classic), updated whenever a mode is added or its settings change; the in-browser host for all six modes (`js/soil-host.js`), and games that survive a refresh (the host's game is saved in the tab and members reconnect by themselves). Each mode's lobby takes the map the host picked, with no default map. Soilguessr already listens for both new events, so nothing more is needed on its side when BroBro adds them:
+- **`party:launch`** (item 21): a Soilguessr tab in that party goes to the mode's page. It only follows `soil-` kinds and `https://soilguessr.com/#<page>` addresses (`js/toolbar.js`).
+- **`party:relay`** (item 24): a member asks BroBro once whether it relays (any answer counts as yes). From then on, the hello, moves and states go through BroBro instead of PeerJS. A host always accepts both. Messages over 180,000 characters go in parts. Sending is paced to 15 a second, and a newer state for the same player replaces one still waiting. Until BroBro answers, PeerJS carries everything, as now (`js/soil-host.js`).
+- **New kinds:** the toolbar names and routes any `soil-` mode it finds in `modes.json`, so a mode added there shows up in Soilguessr's party line and friends list too.
+
 ---
 
 **Soilguessr files that call all this:**
@@ -167,3 +240,6 @@ Already done and working (thanks): the `/connect` flow, `/api/connect/token`, `/
 | `js/brobro-profile.js` | profiles, using your `/js/profile.js` |
 | `js/soil-party.js`, `game.html` | soil games, as BroBro parties |
 | `voicememo.html` | Streetview Voice Memos (item 14), BroBro party only |
+| `js/soil-host.js` | the in-browser host for all six modes, until BroBro runs them (item L) |
+| `sentinel.html`, `wikirace.html` | Sentinel and Wikipedia Duels, BroBro party kinds (item L) |
+| `modes.json` | Soilguessr's mode list, for kinds BroBro has no reference for (item 26) |

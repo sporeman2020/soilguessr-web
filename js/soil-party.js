@@ -10,10 +10,10 @@
 window.SoilParty = (function () {
   "use strict";
   var MAX = 2500;
-  var KINDS = { "soil-classic": "Soil Classic", "soil-satellite": "Satellite Soil", "soil-voicememo": "Streetview Voice Memos", "soil-sentinel": "Sentinel" };
+  var KINDS = { "soil-classic": "Soil Classic", "soil-satellite": "Satellite Soil", "soil-voicememo": "Streetview Voice Memos", "soil-sentinel": "Sentinel", "soil-wikirace": "Wikipedia Duels" };
   // the fallback plays all three (Voice Memos sends its recordings browser to browser while BroBro can't store them)
   var LOCAL = { "soil-classic": 1, "soil-satellite": 1, "soil-voicememo": 1 };
-  var ONLY_HERE = { "soil-sentinel": 1 };
+  var ONLY_HERE = { "soil-sentinel": 1, "soil-wikirace": 1 };
   var START_WAIT = 6000; // BroBro has this long after Start to begin the game before Soilguessr's host takes over
 
   function me() {
@@ -21,17 +21,20 @@ window.SoilParty = (function () {
     return u ? { id: u.id, username: u.username, avatar: u.avatar || null } : { id: "guest", username: "You" };
   }
 
-  function connect(onState) {
+  // kind: the page's own mode. A game of another mode still running in this tab (Wikipedia Duels, say, before you
+  // opened Soil Classic) isn't this page's: the page starts its own, which ends that one.
+  function connect(onState, kind) {
     var local = null;
+    function mine(s) { var c = s && s.current && s.current(); return !kind || !c || c.kind === kind; }
     function useLocal(s) {
       local = s;
       s.onState(function (p) { if (local === s) { if (!p) local = null; onState(p); } });
       var c = s.current(); if (c) onState(c);
     }
     // a member whose browser already joined the host's fallback game (from the toolbar) keeps playing it here
-    if (window.SoilHost && SoilHost.session()) useLocal(SoilHost.session());
+    if (window.SoilHost && SoilHost.session() && mine(SoilHost.session())) useLocal(SoilHost.session());
     // ...or joins it while this page is open
-    var look = setInterval(function () { if (!local && window.SoilHost && SoilHost.session()) useLocal(SoilHost.session()); }, 1000);
+    var look = setInterval(function () { if (!local && window.SoilHost && SoilHost.session() && mine(SoilHost.session())) useLocal(SoilHost.session()); }, 1000);
     window.addEventListener("pagehide", function () { clearInterval(look); });
     var ready = new Promise(function (done) {
       var waited = 0;
@@ -42,7 +45,9 @@ window.SoilParty = (function () {
             SoilToolbar.onParty(function (p) { if (window.SoilHost) SoilHost.roster(p); if (!local) onState(p); });
             var p = SoilToolbar.party(); if (p && !local) onState(p);
           }
-          if (SoilToolbar.connected() || waited > 10000) { done(); return; }
+          // connected, or nothing to wait for: no BroBro login means no connection is coming (play goes on here alone)
+          var noLogin = !(window.BroBro && BroBro.hasToken && BroBro.hasToken());
+          if (SoilToolbar.connected() || noLogin || waited > 10000) { done(); return; }
         }
         waited += 100; setTimeout(hook, 100);
       })();

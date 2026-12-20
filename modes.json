@@ -1,0 +1,77 @@
+{
+  "about": "Soilguessr's game modes, for BroBro (docs/brobro-requests.md, item L). When BroBro gets a party kind it has no reference for, it looks the kind up here and holds the party with these rules. Served at https://soilguessr.com/modes.json. Keys and logins are never in this file.",
+  "version": 1,
+  "site": "https://soilguessr.com",
+  "updated": "2026-12-20",
+  "modes": [
+    {
+      "kind": "soil-classic",
+      "name": "Soil Classic",
+      "shownAs": "Soilguessr: Soil Classic",
+      "description": "Drop a pin where you think you are. Closest wins.",
+      "needsMap": true,
+      "players": { "min": 1, "max": 12 },
+      "page": "https://soilguessr.com/#game",
+      "settings": { "timeLimit": [0, 30, 60, 90, 120, 180, 300], "vs": [false, true], "vsRush": [0, 10, 15, 30] },
+      "defaults": { "timeLimit": 0, "vs": false, "vsRush": 0 }
+    },
+    {
+      "kind": "soil-classic",
+      "variant": "duel",
+      "name": "Soil Duels",
+      "shownAs": "Soilguessr: Soil Duels",
+      "description": "Head to head. Fall behind on a round and you lose health.",
+      "needsMap": true,
+      "players": { "min": 2, "max": 12 },
+      "page": "https://soilguessr.com/#game",
+      "create": { "settings": { "vs": true } },
+      "settings": { "timeLimit": [0, 30, 60, 90, 120, 180, 300], "vsRush": [0, 10, 15, 30] },
+      "defaults": { "timeLimit": 0, "vs": true, "vsRush": 0 }
+    },
+    {
+      "kind": "soil-satellite",
+      "name": "Satellite Soil",
+      "shownAs": "Soilguessr: Satellite Soil",
+      "description": "Guess the place from above.",
+      "needsMap": true,
+      "players": { "min": 1, "max": 12 },
+      "page": "https://soilguessr.com/#satsoil",
+      "settings": { "timeLimit": [0, 30, 60, 90, 120, 180, 300], "expert": [false, true] },
+      "defaults": { "timeLimit": 0, "expert": false }
+    },
+    {
+      "kind": "soil-voicememo",
+      "name": "Streetview Voice Memos",
+      "shownAs": "Soilguessr: Streetview Voice Memos",
+      "description": "Audio Telephone with piggybacked Locations. For 2-12 players.",
+      "needsMap": true,
+      "players": { "min": 2, "max": 12 },
+      "page": "https://soilguessr.com/#voicememo",
+      "settings": { "speakTime": [15, 30, 45, 60, 90, 120, 180], "searchTime": [15, 30, 45, 60, 90, 120, 180, 300] },
+      "defaults": { "speakTime": 60, "searchTime": 60 }
+    },
+    {
+      "kind": "soil-sentinel",
+      "name": "Sentinel",
+      "shownAs": "Soilguessr: Sentinel",
+      "description": "Follow a real ship from a little of its route and pin where it was, or name the strait from a satellite photo.",
+      "needsMap": false,
+      "players": { "min": 1, "max": 12 },
+      "page": "https://soilguessr.com/#sentinel",
+      "settings": { "timeLimit": [0, 30, 60, 90, 120, 180, 300] },
+      "defaults": { "timeLimit": 0 }
+    },
+    {
+      "kind": "soil-wikirace",
+      "name": "Wikipedia Duels",
+      "shownAs": "Soilguessr: Wikipedia Duels",
+      "description": "Race to reach a Wikipedia page.",
+      "needsMap": false,
+      "players": { "min": 1, "max": 12 },
+      "page": "https://soilguessr.com/#wikirace",
+      "settings": { "rounds": [1, 3, 5], "timeLimit": [0, 60, 120, 180, 300, 600] },
+      "defaults": { "rounds": 3, "timeLimit": 0 },
+      "notes": "timeLimit applies to solo games only; a party race runs until someone reaches the page."
+    }
+  ]
+}

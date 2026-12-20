@@ -278,25 +278,34 @@
   // creates the party. Opened with no Voice Memos party, this page sends you to pick a map.
   function startParty() {
     if (!window.SoilParty || !window.SoilToolbar) { cant("Voice Memos is a party game, so it needs the BroBro connection."); return; }
-    api = SoilParty.connect(onPartyState);
+    api = SoilParty.connect(onPartyState, KIND);
     api.ready.then(function () {
       if (!api.connected()) { cant("Voice Memos is a party game, so it needs the BroBro connection."); return; }
+      var pick = takePick();
       var c = api.current();
       if (c && c.kind === KIND && c.phase !== "final") { mode = "party"; return; }
-      // no Voice Memos party yet: open one on the map you used last (or BroBro's first map); change it in the lobby
-      loadMaps().then(function (maps) {
-        var last = null; try { last = localStorage.getItem(MAP_KEY); } catch (e) {}
-        var pick = maps.filter(function (m) { return m.id === last; })[0] || maps[0];
-        if (!pick) { cant("BroBro didn't send its maps, so there's nothing to play on yet."); return; }
-        api.emit("party:create", { mapId: pick.id, kind: KIND }).then(function (r) {
-          if (r.ok) { mode = "party"; return; }
-          cant(r.error === "not_connected" ? "Lost the connection to BroBro." : "BroBro doesn't host Voice Memos yet (" + (r.error || "no answer") + ").");
-        });
+      // no Voice Memos party yet: open one on the map the host just picked on the home page. There's no default
+      // map: with no pick, this page sends you to pick one (the lobby's Map dropdown changes it later)
+      if (!pick) { cant("Pick a map for Voice Memos on the home page first.", true); return; }
+      api.emit("party:create", { mapId: pick.mapId, kind: KIND }).then(function (r) {
+        if (r.ok) { mode = "party"; return; }
+        cant(r.error === "not_connected" ? "Lost the connection to BroBro." : r.error || "BroBro didn't start Voice Memos.");
       });
     });
   }
+  // the map the host just picked on the home page (once): a Voice Memos lobby Soilguessr already runs here moves
+  // to it (back in its lobby) instead of keeping its old map; returns the pick, or null
+  function takePick() {
+    var pick = null; try { pick = JSON.parse(sessionStorage.getItem("soilguessr-pick") || "null"); sessionStorage.removeItem("soilguessr-pick"); } catch (e) {}
+    if (!pick || pick.kind !== KIND || !pick.mapId) return null;
+    var c = api.current();
+    if (c && c.kind === KIND && api.isLocal() && c.hostId === ME.id && !(c.map && c.map.id === pick.mapId && c.phase === "lobby")) {
+      (c.phase === "lobby" ? Promise.resolve() : api.emit("party:toLobby")).then(function () { return api.emit("party:settings", { mapId: pick.mapId }); });
+    }
+    return pick;
+  }
   // BroBro's maps, for the Map dropdown (Street View maps only: quizzes are not places to describe)
-  var MIN_PLAYERS = 3, MAX_PLAYERS = 12; // as BroBro's Streetview Telephone ("For 3 to 12 players")
+  var MIN_PLAYERS = 2, MAX_PLAYERS = 12; // 2 players: each chain is one memo and one search
   var MAP_KEY = "soilguessr-vm-map", maps = null;
   function loadMaps() {
     if (maps) return Promise.resolve(maps);
@@ -685,7 +694,12 @@
     ["timeupdate", "play", "pause", "ended", "durationchange", "seeked"].forEach(function (ev) { au.addEventListener(ev, draw); });
     host._memoAudio = au; draw();
     // timeupdate only fires a few times a second: keep the playhead smooth while playing (stops when unmounted)
-    (function tick() { if (host._memoAudio !== au) return; if (!au.paused) paint(); requestAnimationFrame(tick); })();
+    (function tick() {
+      if (host._memoAudio !== au) return;
+      if (!host.isConnected) { try { au.pause(); } catch (e) {} return; }   // the page was left: no memo keeps playing behind the next one
+      if (!au.paused) paint();
+      requestAnimationFrame(tick);
+    })();
     if (autoplay) au.play().catch(function () {});   // if the browser blocks it, the play button is there
   }
   // In-browser speech to text (Whisper tiny via transformers.js), loaded on the first "Transcribe" click only.

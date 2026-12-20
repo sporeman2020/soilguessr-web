@@ -17,7 +17,7 @@
   Object.keys(CONT_LIST).forEach(function (c) { CONT_LIST[c].split(" ").forEach(function (code) { CONTINENT_OF[code] = c; }); });
   var CONTINENTS = ["Europe", "Asia", "Africa", "North America", "South America", "Oceania"];
   var QUIZ_KINDS = [["", "All"], ["list", "List"], ["choice", "Choice"], ["text", "Type it"], ["pin", "Pin"], ["picture", "Pictures"], ["mixed", "Mixed"]];
-  var MODES = { move: "Moving", nomove: "No move", nmpz: "NMPZ" };
+  var MODES = { move: "Moving", nomove: "No move", nmpz: "NMPZ", classic: "Classic", duel: "Duels", vs: "Duels" };
 
   var data = { maps: [], quizzes: [], home: null, people: {} };
   var filter = { cont: "", sort: "name", qtype: "" };
@@ -32,7 +32,7 @@
   var hue = function (s) { return Array.prototype.reduce.call(s, function (h, c) { return (h * 31 + c.charCodeAt(0)) % 360; }, 7); };
   var quizKind = function (q) { return q.types && q.types.length > 1 ? "mixed" : (q.types && q.types[0]) || "mixed"; };
   function statsOf(id) { return (data.home && data.home.mapStats && data.home.mapStats[id]) || { games: 0, records: {}, myBest: {} }; }
-  function modeName(m) { return MODES[m] || m || ""; }
+  function modeName(m) { return MODES[m] || (m ? m.charAt(0).toUpperCase() + m.slice(1) : ""); }
 
   // ---------- the map grid ----------
   function picture(m, quiz) {
@@ -98,6 +98,37 @@
     if (!cards.length) sec.appendChild(el("p", "muted", key === "custom" ? "Nobody has made a map yet." : "None yet."));
     return sec;
   }
+  // the map lists share one box: a tab for each, folded to just the titles until a tab is clicked (click it again to fold)
+  // (closed on every visit; stays as it is while the grid redraws for a filter)
+  var browse = { open: false, tab: "world" }, pickHead = null;
+  function browseBox(tabs) {
+    var sec = el("section", "grid-group gg-browse");
+    var head = el("header", "gg-head gg-tabs"), bar = el("div", "gg-tabbar"), panels = [];
+    bar.setAttribute("role", "tablist");
+    function sync() {
+      sec.dataset.gtab = browse.tab; sec.dataset.open = browse.open ? "1" : "0";
+      panels.forEach(function (p) { p.hidden = p.dataset.gtab !== browse.tab; });
+      bar.querySelectorAll(".gg-tab").forEach(function (b) { var on = b.dataset.gtab === browse.tab; b.setAttribute("aria-selected", String(on && browse.open)); b.classList.toggle("on", on); });
+    }
+    tabs.forEach(function (t) {
+      var b = el("button", "gg-tab gg-tab-" + t[0]); b.type = "button"; b.dataset.gtab = t[0]; b.setAttribute("role", "tab");
+      b.appendChild(el("span", "gg-tab-name", t[1])); b.appendChild(el("span", "gg-count", String(t[3].length)));
+      b.addEventListener("click", function () {
+        if (browse.open && browse.tab === t[0]) browse.open = false; else { browse.tab = t[0]; browse.open = true; }
+        sync();
+      });
+      bar.appendChild(b);
+      var p = group(t[0], t[1], t[2], t[3], t[4]); p.className = "gg-panel gg-" + t[0]; p.dataset.gtab = t[0]; p.setAttribute("role", "tabpanel");
+      panels.push(p);
+    });
+    // the page's "Pick a map" heading (its text follows the picked game) sits at the top of the box
+    pickHead = pickHead || document.querySelector(".pick-head");
+    if (pickHead) sec.appendChild(pickHead);
+    head.appendChild(bar); sec.appendChild(head);
+    panels.forEach(function (p) { sec.appendChild(p); });
+    sync();
+    return sec;
+  }
   function chipRow(list, current, attr, onPick) {
     var row = el("div", "gg-tools"); row.setAttribute("role", "toolbar");
     list.forEach(function (x) {
@@ -130,13 +161,20 @@
     [["name", "A–Z"], ["games", "Most played"]].forEach(function (o) { var op = el("option", "", o[1]); op.value = o[0]; if (filter.sort === o[0]) op.selected = true; sort.appendChild(op); });
     sort.addEventListener("change", function () { filter.sort = sort.value; applyFilters(root); });
     tools.appendChild(sort);
-    // the player map that covers the whole world ("Entire world"), first, above the country maps
-    var world = data.maps.filter(function (m) { return !isCountryMap(m) && /^\s*entire\s+world\b/i.test(m.name); }).sort(function (a, b) { return (b.locationCount || 0) - (a.locationCount || 0); });
-    if (world.length) root.appendChild(group("world", "Whole world", "Anywhere on Earth, from the player maps.", world.map(mapCard)));
-    root.appendChild(group("country", "Country Maps", "One for every country, made by BroBro.", country.map(mapCard), tools));
+    // World Maps: every map with "world" in its name, from both lists (they stay in their own lists too),
+    // the Entire world maps first; the first tab of the map box
+    var world = data.maps.filter(function (m) { return /\bworld\b/i.test(m.name || ""); }).sort(function (a, b) {
+      var ea = /^\s*entire\s+world\b/i.test(a.name), eb = /^\s*entire\s+world\b/i.test(b.name);
+      return (eb - ea) || byName(a, b);
+    });
+    var players = data.maps.filter(function (m) { return !isCountryMap(m); }).sort(byName);
+    root.appendChild(browseBox([
+      ["world", "World Maps", "Maps that cover the world, from the country and player lists.", world.map(mapCard)],
+      ["country", "Country Maps", "One for every country, made by BroBro.", country.map(mapCard), tools],
+      ["custom", "Player Maps", "Made by players, for a place, a theme or a challenge.", players.map(mapCard)]
+    ]));
     var qtools = chipRow(QUIZ_KINDS, filter.qtype, "qtype", function (v) { filter.qtype = v; renderGrid(); });
     root.appendChild(group("quiz", "Quizzes", "Name them all, pick the answer, or pin it on the map.", data.quizzes.slice().sort(byName).map(quizCard), qtools));
-    root.appendChild(group("custom", "Player Maps", "Made by players, for a place, a theme or a challenge.", data.maps.filter(function (m) { return !isCountryMap(m); }).sort(byName).map(mapCard)));
     applyFilters(root);
     root.querySelectorAll("[data-map],[data-quiz]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -149,15 +187,37 @@
   function renderDaily(day) {
     var box = $("bb-daily"); if (!box || !day) return;
     box.textContent = ""; box.hidden = false;
-    [["map", "Daily map"], ["quiz", "Daily quiz"]].forEach(function (k) {
+    [["map", "Daily map"]].forEach(function (k) {
       var d = day[k[0]]; if (!d) return;
-      var t = el("section", "daily-tile");
-      t.appendChild(el("h4", "", k[1]));
+      var t = el("section", "daily-tile"), h = el("h4", "", k[1]), sub = el("p", "muted");
+      t.appendChild(h);
       t.appendChild(el("p", "big", d.name));
-      t.appendChild(el("p", "muted", plural(d.rounds, "round") + " · " + plural(d.playersToday || 0, "player") + " today" + (d.played ? " · you played" : "")));
-      var b = el("button", "small", d.played ? "See the board" : "Play"); b.type = "button";
-      b.addEventListener("click", function () { if (window.BBGames) BBGames.daily(k[0]); });
-      t.appendChild(b);
+      t.appendChild(sub);
+      var acts = el("div", "daily-acts"), b = el("button", "small", ""); b.type = "button";
+      acts.appendChild(b);
+      // Soil mode turns the tile into the Soil Classic version of the map of the day (BroBro's daily spots stay
+      // BroBro's); nothing starts until you press Start, the way BroBro's own daily tile works
+      var mapId = k[0] === "map" && (d.mapId || (data.maps.filter(function (m) { return m.name === d.name; })[0] || {}).id);
+      var soil = false, sb = null;
+      function draw() {
+        t.classList.toggle("soil", soil);
+        h.textContent = soil ? k[1] + " · Soil Classic" : k[1];
+        sub.textContent = soil ? plural(d.rounds || 5, "round") + " · place each spot's soil and pin where it is"
+          : plural(d.rounds, "round") + " · " + plural(d.playersToday || 0, "player") + " today" + (d.played ? " · you played" : "");
+        b.textContent = soil ? "Start" : d.played ? "See the board" : "Play";
+        if (sb) { sb.setAttribute("aria-pressed", String(soil)); sb.title = soil ? "Back to BroBro's daily map" : "Switch to the Soil Classic version of " + d.name; }
+      }
+      b.addEventListener("click", function () {
+        if (!window.BBGames) return;
+        if (soil) BBGames.soilDaily(mapId, d.name); else BBGames.daily(k[0]);
+      });
+      if (mapId && window.BBGames && BBGames.soilDaily) {
+        sb = el("button", "small soil-daily", "Soil mode"); sb.type = "button";
+        sb.addEventListener("click", function () { soil = !soil; draw(); });
+        acts.appendChild(sb);
+      }
+      draw();
+      t.appendChild(acts);
       box.appendChild(t);
     });
   }
@@ -202,10 +262,12 @@
   function cellLink(c) { var td = el("td"); td.appendChild(playerLink(c.player, c.text)); return td; }
   function table(cols, rows) {
     var t = el("table", "score-table"); var tr = el("tr");
-    cols.forEach(function (c) { tr.appendChild(el("th", "", c)); });
+    // the rank column is narrow; the numbers after the player line up on the right
+    var cls = function (i) { return i === 0 ? "rank" : i >= 2 ? "num" : ""; };
+    cols.forEach(function (c, i) { tr.appendChild(el("th", cls(i), c)); });
     var th = el("thead"); th.appendChild(tr); t.appendChild(th);
     var tb = el("tbody");
-    rows.forEach(function (r) { var row = el("tr"); r.forEach(function (c) { row.appendChild(c && c.player ? cellLink(c) : el("td", "", c)); }); tb.appendChild(row); });
+    rows.forEach(function (r) { var row = el("tr"); r.forEach(function (c, i) { row.appendChild(c && c.player ? cellLink(c) : el("td", cls(i), c)); }); tb.appendChild(row); });
     t.appendChild(tb);
     var wrap = el("div", "table-scroll"); wrap.appendChild(t); return wrap;
   }
@@ -213,15 +275,21 @@
     var box = $("bb-boards"); if (!box) return;
     box.textContent = "";
     var hof = (data.home && data.home.hallOfFame) || [];
-    box.appendChild(el("h3", "", "Hall of fame"));
-    box.appendChild(hof.length ? table(["#", "Player", "Games", "Wins", "Best game", "Per round"], hof.map(function (p, i) { return [String(i + 1), { player: p.userId, text: p.username }, fmt(p.games), fmt(p.wins), fmt(p.best), fmt(p.avgPerRound)]; })) : el("p", "muted", "No games yet."));
+    // each part in its own box, like the map grid's groups, so it reads on the page's background in both themes
+    var part = function (cls, title, note) {
+      var sec = el("section", "grid-group lb-box " + cls), head = el("header", "gg-head");
+      head.appendChild(el("h3", "", title)); if (note) head.appendChild(el("span", "gg-note", note));
+      sec.appendChild(head); box.appendChild(sec); return sec;
+    };
+    var fame = part("lb-fame", "Hall of fame", "The best players across every map.");
+    fame.appendChild(hof.length ? table(["#", "Player", "Games", "Wins", "Best game", "Per round"], hof.map(function (p, i) { return [String(i + 1), { player: p.userId, text: p.username }, fmt(p.games), fmt(p.wins), fmt(p.best), fmt(p.avgPerRound)]; })) : el("p", "muted", "No games yet."));
+    var byMap = part("lb-map", "By map", "The best scores on one map, for each mode.");
     var pick = el("div", "board-pick");
-    pick.appendChild(el("h3", "", "By map"));
     var sel = el("select"); sel.setAttribute("aria-label", "Map");
     sel.appendChild(el("option", "", "Pick a map…")).value = "";
     data.maps.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (m) { var o = el("option", "", m.name); o.value = m.id; sel.appendChild(o); });
-    pick.appendChild(sel); box.appendChild(pick);
-    var out = el("div"); box.appendChild(out);
+    pick.appendChild(sel); byMap.appendChild(pick);
+    var out = el("div", "lb-out"); byMap.appendChild(out);
     sel.addEventListener("change", function () {
       out.textContent = ""; if (!sel.value) return;
       out.appendChild(el("p", "muted", "Loading…"));

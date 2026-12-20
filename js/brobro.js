@@ -37,7 +37,8 @@
   // Resolves the user, or null (nothing to finish, or cancelled).
   async function finishLogin() {
     const q = new URLSearchParams(location.search);
-    const saved = JSON.parse(store.get(sessionStorage, "bb-login") || "null");
+    let saved = null;
+    try { saved = JSON.parse(store.get(sessionStorage, "bb-login") || "null"); } catch (e) {} // a damaged entry is the same as none
     if (!q.get("state") || !(q.get("code") || q.get("error"))) return null;
     store.del(sessionStorage, "bb-login");
     history.replaceState(null, "", location.pathname + location.hash); // tidy the address bar

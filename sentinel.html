@@ -290,7 +290,7 @@ function enterFinal() {
 // open the game: a member of someone else's BroBro party waits for the host's Sentinel (their browser joins it by
 // itself); everyone else hosts it, solo or for their party
 function startGame() {
-  api = SoilParty.connect(onState);
+  api = SoilParty.connect(onState, KIND);
   $("msg").textContent = "Setting up…";
   api.ready.then(function () {
     var c = api.current(); if (c && c.kind === KIND && c.phase !== "final") return;

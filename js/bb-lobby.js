@@ -44,5 +44,34 @@ window.SoilLobby = (function () {
       tbody.appendChild(tr);
     });
   }
-  return { face: face, pills: pills, board: board, el: el };
+  // BroBro's Leaderboards look, for end-of-game screens: the top three on a podium (2nd, 1st, 3rd), everyone
+  // else as rows with a bar. rows: [{ username, avatar, me, score, outOf, where, share (0-1), stats: [[value, label]] }]
+  function podium(pod, list, rows) {
+    pod.textContent = ""; list.textContent = "";
+    rows = rows || [];
+    pod.className = "lb-podium" + (rows.length === 2 ? " two" : rows.length === 1 ? " one" : "");
+    [1, 0, 2].forEach(function (i) {
+      var p = rows[i]; if (!p) return;
+      var d = el("div", "lbp lbp-" + (i + 1) + (p.me ? " me" : ""));
+      var av = el("span", "lbp-av"); av.appendChild(face(p)); av.appendChild(el("span", "lbp-medal", String(i + 1))); d.appendChild(av);
+      d.appendChild(el("span", "lbp-name", p.username));
+      d.appendChild(el("span", "lbp-score", p.score));
+      d.appendChild(el("span", "lbp-max", p.outOf || ""));
+      d.appendChild(el("span", "lbp-where", p.where || ""));
+      var blk = el("span", "lbp-block");
+      (p.stats || []).forEach(function (s) { var x = el("span"); x.appendChild(el("b", null, s[0])); x.appendChild(document.createTextNode(" " + s[1])); blk.appendChild(x); });
+      d.appendChild(blk); pod.appendChild(d);
+    });
+    rows.slice(3).forEach(function (p, k) {
+      var li = el("li", "lb-row" + (p.me ? " me" : ""));
+      li.appendChild(el("span", "lb-rank", String(k + 4)));
+      li.appendChild(face(p));
+      var who = el("span", "lb-who"); who.appendChild(el("span", "lb-name", p.username)); who.appendChild(el("small", null, p.where || "")); li.appendChild(who);
+      var bar = el("span", "lb-bar"), bi = el("i"); bi.style.width = Math.max(0, Math.min(100, (p.share || 0) * 100)).toFixed(1) + "%"; bar.appendChild(bi); li.appendChild(bar);
+      var best = el("span", "lb-best"); best.appendChild(el("b", null, p.score)); best.appendChild(el("small", null, p.outOf || "")); li.appendChild(best);
+      list.appendChild(li);
+    });
+    pod.hidden = !rows.length; list.hidden = rows.length < 4;
+  }
+  return { face: face, pills: pills, board: board, podium: podium, el: el };
 })();

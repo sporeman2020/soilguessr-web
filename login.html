@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/png" href="favicon.png">
 <title>Soilguessr: Log in</title>
-<script>try { var _t = localStorage.getItem("soilguessr-theme"); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
+<script>var _t = null; try { _t = localStorage.getItem("soilguessr-theme"); } catch (e) {} document.documentElement.setAttribute("data-theme", _t || "dark"); /* dark unless you picked light */</script>
 <style>
   :root { --fg: #1f2a1c; --muted: #4f5a46; --accent: #3f6b2a; --accent-fg: #ffffff; --line: rgba(60,50,30,0.25); --error: #a33a2a; --panel: rgba(255,255,255,0.86); color-scheme: light; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fg: #e8ecdf; --muted: #c9cfbf; --accent: #7fb35a; --accent-fg: #10170b; --line: rgba(255,255,255,0.18); --error: #f0a090; --panel: rgba(22,28,18,0.86); color-scheme: dark; } }
