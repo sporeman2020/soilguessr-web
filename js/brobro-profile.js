@@ -54,7 +54,15 @@
     return shapesP;
   }
 
-  function withAbsolutePictures(u) { if (!u) return u; var c = Object.assign({}, u); if (c.avatar) c.avatar = abs(c.avatar); return c; }
+  // after you change your picture, its URL stays the same: a new query makes the browser fetch the new one
+  var bust = "";
+  function withAbsolutePictures(u) {
+    if (!u) return u;
+    var c = Object.assign({}, u), me = window.BroBro && BroBro.cachedUser();
+    if (c.avatar) c.avatar = abs(c.avatar);
+    if (c.avatar && bust && me && me.id === c.id) c.avatar += (c.avatar.indexOf("?") === -1 ? "?" : "&") + bust;
+    return c;
+  }
 
   // ---- Soilguessr's numbers, from BroBro too (p.soil, once BroBro stores Soilguessr games) ----
   function soilSection(p, isMe) {
@@ -104,6 +112,14 @@
   // ---- buttons on the page, as brobro handles them ----
   body.addEventListener("click", function (e) {
     if (profilePage && profilePage.click(e)) return;
+    // your own profile: change your BroBro picture here (BroBro takes it with the Soilguessr login), then redraw
+    if (e.target.closest("#ppAvatar")) {
+      if (window.SoilToolbar && SoilToolbar.changePicture) SoilToolbar.changePicture(function () { bust = "v=" + Date.now(); setTimeout(load, 300); });
+      return;
+    }
+    // making and editing maps happens on BroBro itself
+    var made = e.target.closest('a[href^="#map-new"],a[href^="#map-edit/"],a[href^="#quiz-edit/"]');
+    if (made) { e.preventDefault(); window.open(BROBRO + "/" + made.getAttribute("href"), "_blank", "noopener"); return; }
     var link = e.target.closest("[data-player]");
     if (link) { SoilRoute.player(link.getAttribute("data-player")); return; }
     var emit = function (ev, data) { return SoilToolbar.emit(ev, data).catch(function (x) { alertLine(x.message === "not_connected" ? "That needs the live BroBro connection." : x.message); }); };

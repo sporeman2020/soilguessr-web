@@ -861,7 +861,11 @@ window.SoilHost = window.SoilHost || (function () {
       persist(self);
     }
     function startRound(n) {
-      var p = window.WikiRace ? WikiRace.pair(used) : { start: "Platypus", target: "Moon" };
+      // a player's pick for this round (either page may be left to chance), otherwise a random pair
+      var pick = st.pick || {}, rnd = window.WikiRace ? WikiRace.pair(used) : { start: "Platypus", target: "Moon" };
+      var p = { start: pick.start || rnd.start, target: pick.target || rnd.target };
+      for (var i = 0; i < 20 && window.WikiRace && WikiRace.same(p.start, p.target); i++) { rnd = WikiRace.pair(used); if (pick.target) p.start = rnd.start; else p.target = rnd.target; }
+      st.pick = null;
       used[p.start] = used[p.target] = 1;
       st.phase = "round"; st.round = n; st.isLastRound = n >= st.totalRounds;
       st.location = { start: p.start, target: p.target };
@@ -927,7 +931,7 @@ window.SoilHost = window.SoilHost || (function () {
           if (st.phase === "round") return { ok: false, error: "The race is on." };
           if (st.members.length < WIKI_MIN) return { ok: false, error: "Wikipedia Duels needs at least " + WIKI_MIN + " players. Invite friends from the Friends list." };
           reset(); startRound(1); return { ok: true };
-        // a player opened a page (a link they followed, or Back); the title is the page's real title after redirects
+        // a player opened a page (a link they followed); the title is the page's real title after redirects
         case "party:move":
           if (st.phase !== "round" || !m.participating || m.finished) return { ok: false, error: "This round is over." };
           var t = String(data.title || "").slice(0, 256).trim();
@@ -940,6 +944,13 @@ window.SoilHost = window.SoilHost || (function () {
         case "party:endRound":
           if (!host) return { ok: false, error: "Only the host can end the round." };
           closeRound(null); return { ok: true };
+        // anyone may choose the next round's start and end pages between rounds (blank = random; the latest pick counts)
+        case "party:pick":
+          if (st.phase !== "lobby" && !(st.phase === "results" && !st.isLastRound)) return { ok: false, error: "Pages can be picked between rounds." };
+          var ps = String(data.start || "").slice(0, 256).trim(), pt = String(data.target || "").slice(0, 256).trim();
+          if (ps && pt && (window.WikiRace ? WikiRace.same(ps, pt) : ps === pt)) return { ok: false, error: "The start and end pages must be different." };
+          st.pick = ps || pt ? { start: ps || null, target: pt || null, by: m.username, byId: m.id } : null;
+          publish(); return { ok: true };
         case "party:next":
           if (!host || st.phase !== "results") return { ok: false, error: "Only the host moves the party on." };
           if (st.isLastRound) finish(); else startRound(st.round + 1);

@@ -316,7 +316,9 @@
     document.body.appendChild(d); d.showModal();
     return { dialog: d, error: err };
   }
-  function pictureDialog() {
+  // done(): called after the picture is changed or removed (the profile page redraws with it)
+  function pictureDialog(done) {
+    done = typeof done === "function" ? done : function () {};
     var crop = { img: null, x: 0, y: 0, z: 1, drag: null };
     var SIZE = 256;
     dialog("Change picture", function (b, acts) {
@@ -360,7 +362,7 @@
       rm.addEventListener("click", function () {
         account("/api/me/avatar", "DELETE").then(function () {
           var u = Object.assign({}, state.me || {}, { avatarUrl: null, avatar: null }); setUser(u);
-          rm.closest("dialog").close();
+          rm.closest("dialog").close(); done();
         }).catch(function (x) { rm.closest("form").querySelector(".err").textContent = x.message; });
       });
       paint();
@@ -371,6 +373,7 @@
         var u = Object.assign({}, state.me || {}, { avatarUrl: res.avatarUrl || res.avatar || null });
         setUser(u);
         if (window.BroBro) BroBro.currentUser().then(function (v) { if (v) setUser(v); }).catch(function () {});
+        done();
       });
     });
   }
@@ -803,6 +806,8 @@
 
   window.SoilToolbar = {
     setUser: setUser,
+    // BroBro's picture change (the same dialog as the account menu's "Change picture")
+    changePicture: function (done) { if (!GUEST) pictureDialog(done); },
     connected: function () { return !!(window.__tbSocket && window.__tbSocket.connected); },
     createParty: function (mapId) { return emitAck("party:create", { mapId: mapId }); },
     // Any of brobro's own socket events, answered like brobro's page expects: { ok, error }.

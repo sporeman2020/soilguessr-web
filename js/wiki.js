@@ -132,5 +132,32 @@ window.WikiRace = window.WikiRace || (function () {
     }).catch(function () { return null; });
   }
 
-  return { pair: pair, article: article, linkTitle: linkTitle, thumbs: thumbs, route: route, same: same, norm: norm };
+  // what a player typed, as a real article title: the exact page (redirects followed), else Wikipedia's best match.
+  // Disambiguation pages are refused (they're lists of other pages)
+  function exact(t) {
+    return q({ action: "query", titles: t, redirects: 1, prop: "pageprops", ppprop: "disambiguation" }).then(function (d) {
+      var p = d.query && d.query.pages && d.query.pages[0];
+      if (!p || p.missing || p.invalid || p.ns !== 0) return null;
+      if (p.pageprops && "disambiguation" in p.pageprops) throw new Error('"' + p.title + '" is a disambiguation page. Pick one of the pages it lists.');
+      return p.title;
+    });
+  }
+  function suggest(text, n) {
+    text = String(text || "").trim();
+    if (!text) return Promise.resolve([]);
+    return q({ action: "opensearch", search: text, limit: n || 8, namespace: 0, redirects: "resolve" }).then(function (o) { return (o && o[1]) || []; }, function () { return []; });
+  }
+  function resolve(text) {
+    text = String(text || "").trim();
+    if (!text) return Promise.resolve(null);
+    return exact(text).then(function (t) {
+      if (t) return t;
+      return suggest(text, 1).then(function (s) {
+        if (!s.length) throw new Error('Wikipedia has no page called "' + text + '".');
+        return exact(s[0]).then(function (t2) { if (!t2) throw new Error('Wikipedia has no page called "' + text + '".'); return t2; });
+      });
+    });
+  }
+
+  return { resolve: resolve, suggest: suggest, pair: pair, article: article, linkTitle: linkTitle, thumbs: thumbs, route: route, same: same, norm: norm };
 })();

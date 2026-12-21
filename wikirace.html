@@ -98,6 +98,17 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
 #msg{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:120;background:#1a1d33;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;max-width:calc(100vw - 32px)}
 #msg:empty{display:none}
 @media(max-width:820px){#top .row{grid-template-columns:1fr auto}#goal{grid-column:1/-1;justify-self:stretch}#top .l small{display:none}#clock .t{font-size:18px;min-width:112px}#rivals{display:none}}
+/* the next round's pages: anyone picks between rounds, or leaves them random */
+.pick{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;display:grid;gap:8px}
+.lobby-pick .pick{background:var(--bg)}
+.pick h3{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pick .f{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
+.pick label{display:grid;gap:3px;font-size:12px;color:var(--muted);min-width:0}
+.pick input{font:inherit;font-size:14px;padding:7px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--fg);min-width:0;width:100%;box-sizing:border-box}
+.pick .to{color:var(--muted);padding-bottom:8px}
+.pick .b{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pick .now{font-size:13px;color:var(--muted);margin-right:auto}.pick .now b{color:var(--fg)}
+@media(max-width:520px){.pick .f{grid-template-columns:1fr}.pick .to{display:none}}
 #boot{position:fixed;inset:0;display:grid;place-items:center;margin:0;color:var(--muted);font-size:15px;pointer-events:none}
 #boot[hidden]{display:none}
 </style></head><body>
@@ -108,7 +119,7 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
     <div id="clock"><span class="t" id="clockT">0:00.00</span><small id="clockS"></small></div>
     <div id="goal"><span class="ph" id="goalImg">?</span><span><small>Get to</small><b id="goalT"></b></span></div>
   </div>
-  <div id="trail"><button type="button" class="ghost" id="back" disabled>&larr; Back</button><div class="path" id="path"></div><button type="button" class="ghost" id="endRound" hidden title="End this round for everyone">End round</button><div id="rivals"></div></div>
+  <div id="trail"><div class="path" id="path"></div><button type="button" class="ghost" id="endRound" hidden title="End this round for everyone">End round</button><div id="rivals"></div></div>
 </div>
 <div id="read" hidden><article id="paper"></article></div>
 
@@ -118,6 +129,7 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
   <div class="lrow"><span>Rounds</span><select id="lobRounds"></select><b id="lobRoundsVal" hidden></b></div>
   <div class="lrow" id="lobTimeRow"><span>Time per round (solo)</span><select id="lobTime"></select><b id="lobTimeVal" hidden></b></div>
   <div class="lplayers" id="lobPlayers"></div>
+  <div class="lobby-pick" id="lobPickHome"></div>
   <p class="sub" id="lobNote"></p>
   <div class="acts" id="lobActs"></div>
 </div></div>
@@ -126,8 +138,19 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
   <div class="clock"><span class="t" id="resT">0:00</span><small id="resS"></small></div>
   <div class="box" id="resWin"></div>
   <div class="box" id="resOthers"></div>
+  <div id="resPickHome"></div>
   <div class="acts" id="resActs"></div>
 </div></div>
+<div class="pick" id="pick" hidden>
+  <h3>Next round's pages</h3>
+  <div class="f">
+    <label>Start page<input id="pickStart" list="pickList" placeholder="Random" autocomplete="off" maxlength="200"></label>
+    <span class="to">&rarr;</span>
+    <label>End page<input id="pickEnd" list="pickList" placeholder="Random" autocomplete="off" maxlength="200"></label>
+  </div>
+  <datalist id="pickList"></datalist>
+  <div class="b"><span class="now" id="pickNow"></span><button type="button" class="ghost" id="pickRandom">Random</button><button type="button" id="pickSet">Use these</button></div>
+</div>
 
 <div id="fin" class="sheet" hidden><div class="card" style="max-width:640px">
   <h2>Final results</h2>
@@ -190,6 +213,7 @@ function update() {
   if (party.phase === "lobby") renderLobby();
   if (party.phase === "round") { renderTop(); }
   if (party.phase === "results") renderResults();
+  renderPick();
 }
 // the run clock: counts up in hundredths from the round's start, and stops (green) the moment you reach the end page
 (function run() {
@@ -233,10 +257,52 @@ function renderLobby() {
 $("lobRounds").addEventListener("change", function () { send("party:settings", { rounds: Number(this.value) }); });
 $("lobTime").addEventListener("change", function () { send("party:settings", { timeLimit: Number(this.value) }); });
 
+// ---- the next round's pages: anyone can pick them in the lobby or between rounds; blank means random ----
+function renderPick() {
+  var box = $("pick"), ph = party.phase;
+  var home = ph === "lobby" ? $("lobPickHome") : ph === "results" && !party.isLastRound ? $("resPickHome") : null;
+  box.hidden = !home;
+  if (!home) return;
+  if (box.parentNode !== home) home.appendChild(box);
+  var p = party.pick, now = $("pickNow"); now.textContent = "";
+  if (!p) { now.textContent = "Random pages"; return; }
+  now.appendChild(el("b", null, p.start || "Random")); now.appendChild(document.createTextNode(" → "));
+  now.appendChild(el("b", null, p.target || "Random"));
+  now.appendChild(document.createTextNode(" · picked by " + (p.byId === ME.id ? "you" : p.by)));
+}
+$("pickSet").addEventListener("click", function () {
+  var b = this, s = $("pickStart").value.trim(), t = $("pickEnd").value.trim();
+  if (!s && !t) { send("party:pick", {}); return; }
+  b.disabled = true; b.textContent = "Checking…";
+  // typed titles become real Wikipedia pages (redirects followed, close spellings matched) before anyone sees them
+  Promise.all([WikiRace.resolve(s), WikiRace.resolve(t)]).then(function (r) {
+    if (r[0] && r[1] && WikiRace.same(r[0], r[1])) throw new Error("The start and end pages must be different.");
+    return send("party:pick", { start: r[0], target: r[1] }).then(function (res) {
+      if (res.ok) { $("pickStart").value = r[0] || ""; $("pickEnd").value = r[1] || ""; }
+    });
+  }).catch(function (e) { say(e.message || "Couldn't check those pages."); })
+    .then(function () { b.disabled = false; b.textContent = "Use these"; });
+});
+$("pickRandom").addEventListener("click", function () { $("pickStart").value = $("pickEnd").value = ""; send("party:pick", {}); });
+["pickStart", "pickEnd"].forEach(function (id) {
+  var t = null;
+  $(id).addEventListener("input", function () {
+    var v = this.value; clearTimeout(t);
+    t = setTimeout(function () {
+      WikiRace.suggest(v).then(function (list) {
+        var dl = $("pickList"); dl.textContent = "";
+        list.forEach(function (x) { var o = el("option"); o.value = x; dl.appendChild(o); });
+      });
+    }, 250);
+  });
+  $(id).addEventListener("keydown", function (e) { if (e.key === "Enter") $("pickSet").click(); });
+});
+
 // ---- the round: read the page, follow links ----
 function enterRound() {
   // your own path so far (after a refresh, the game still has it): carry on from the page you were on
   var loc = party.location, mine = me(); current = null; stopAt = null;
+  $("pickStart").value = $("pickEnd").value = ""; // that pick has been played: the next one starts blank (random)
   myPath = mine && mine.path && mine.path.length ? mine.path.slice() : [loc.start];
   $("roundTxt").textContent = "Round " + party.round + " of " + party.totalRounds;
   $("goalT").textContent = loc.target;
@@ -257,7 +323,6 @@ function renderTop() {
   myPath.forEach(function (t, i) { if (i) p.appendChild(document.createTextNode(" › ")); p.appendChild(i === myPath.length - 1 ? el("b", null, t) : document.createTextNode(t)); });
   p.appendChild(document.createTextNode("  · " + plural(myPath.length - 1, "click")));
   p.scrollLeft = p.scrollWidth;
-  $("back").disabled = myPath.length < 2 || party.phase !== "round";
   $("endRound").hidden = !isHost();
   var r = $("rivals"); r.textContent = "";
   party.members.forEach(function (x) { if (x.id === ME.id || !x.participating) return; var c = el("span", "rv"); c.appendChild(face(x)); c.appendChild(document.createTextNode(x.username + " · " + plural(x.clicks || 0, "click"))); r.appendChild(c); });
@@ -311,9 +376,6 @@ $("paper").addEventListener("click", function (e) {
 });
 // the host can call a round that nobody can finish (party races have no clock)
 $("endRound").addEventListener("click", function () { send("party:endRound"); });
-// Back opens the page before this one (it counts as a click, like any move)
-$("back").addEventListener("click", function () { if (myPath.length > 1) openPage(myPath[myPath.length - 2], true); });
-
 // ---- results: the winner and their route, then how far everyone else was ----
 function card(t, cls, thumbs) {
   var c = el("a", "pc" + (cls ? " " + cls : "")); c.href = "https://en.wikipedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_")); c.target = "_blank"; c.rel = "noopener"; c.title = t;
