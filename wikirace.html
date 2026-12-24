@@ -1,22 +1,33 @@
 <!doctype html>
-<html lang="en" data-soil-page="wikirace" data-soil-ingame><head><script src="js/route.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-soil-page="wikirace" data-soil-ingame><head><script src="js/route.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Wikipedia Duels</title>
 <style>
 :root{--bg:#2a3046;--panel:#343b55;--line:#454d6b;--fg:#e6edf3;--muted:#9aa6bd;--accent:#f4ad34;--accent-ink:#1a1d33;--good:#6ee7a8;--paper:#fff;--paper-ink:#202122;--link:#3366cc;--chip:rgba(255,255,255,.94);--chip-ink:#0b1147;color-scheme:dark}
 :root[data-theme="light"]{--bg:#f3ede6;--panel:#fff;--line:#e2d9cf;--fg:#1a1d33;--muted:#6b6f86;--accent:#f4ad34;--accent-ink:#1a1d33;--good:#1f8f6a;--chip:#1a1d33;--chip-ink:#fff;color-scheme:light}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,Segoe UI,sans-serif}
+/* the page fills the screen and never moves sideways: wide parts of an article scroll inside themselves */
+html,body{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
+#read{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+#paper{max-width:min(960px,100%);box-sizing:border-box;min-width:0}
+#paper .wikitable,#paper pre{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
 button:disabled{opacity:.4;cursor:default}
 button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line)}
 /* the race: a bar along the top, the time in its middle, the page to read below */
 #top{position:fixed;left:0;right:0;top:0;z-index:50;background:var(--panel);border-bottom:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));padding-top:max(8px,env(safe-area-inset-top,0px))}
-#top .row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+#top .row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding-right:calc(var(--tb-w,0px) + 8px)} /* room for the toolbar's pill */
 #top .l{min-width:0;display:flex;flex-direction:column}
 #top .l b{font-size:15px}#top .l small{color:var(--muted)}
 #clock{justify-self:center;text-align:center}
 #clock .t{display:inline-block;min-width:132px;font-variant-numeric:tabular-nums;transition:background .2s,color .2s;padding:6px 16px;border-radius:999px;background:var(--chip);color:var(--chip-ink);font:800 22px/1.1 ui-monospace,Consolas,monospace;letter-spacing:.04em;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 #clock .t.done,#res .clock .t.done{background:#1f8f6a;color:#fff}
+/* someone got there: the 15 second countdown, flashing red, in place of the round clock */
+#clock .t.final{background:#d93a3a;color:#fff;animation:wr-flash .5s steps(1) infinite}
+#clock .t.final.low{animation-duration:.25s}
+#clock small.final{color:#ff8a80;font-weight:700}
+@keyframes wr-flash{50%{background:#7a1414}}
+@media (prefers-reduced-motion:reduce){#clock .t.final{animation:none}}
 #clock small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
 #goal{justify-self:end;display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:4px 10px 4px 4px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 #goal img,#goal .ph{width:40px;height:40px;border-radius:7px;object-fit:cover;flex:none;background:#dfe3ea;display:grid;place-items:center;color:#556;font-weight:800}
@@ -25,7 +36,13 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
 #trail{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
 #trail .path{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;color:var(--muted);font-size:12px;scrollbar-width:thin}
 #trail .path b{color:var(--fg)}
-#trail button{padding:5px 10px;font-size:12px}
+#trail button{padding:5px 10px;font-size:12px;white-space:nowrap}
+#trail .zoom{display:flex;gap:4px}#trail .zoom button{min-width:30px;padding:5px 0;font-size:15px;line-height:1}#trail .zoom button:disabled{opacity:.4;cursor:default}
+/* the article's text size (the − / + buttons): 1 is the largest */
+#paper{zoom:var(--fs,1)}
+/* during a round the toolbar is just your profile badge: the party sidebar and the other buttons wait for the round to end */
+html.in-round .tb-side,html.in-round .tb-tab,html.in-round .tb .pl,html.in-round .tb .esc,html.in-round .tb .fs,html.in-round .tb .th{display:none!important}
+#trail #surrender[aria-pressed="true"]{background:#d93a3a;color:#fff;border-color:#d93a3a}
 #rivals{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .rv{display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 2px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:12px;white-space:nowrap}
 .rv .bbl-face{width:20px;height:20px;font-size:10px}
@@ -94,6 +111,11 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
 .away.got{color:var(--good)}
 .stand{width:100%;border-collapse:collapse}.stand td{padding:8px 6px;border-top:1px solid var(--line)}.stand td.n{text-align:right;font-variant-numeric:tabular-nums}
 .stand tr:first-child td{border-top:0}.stand .p{display:flex;align-items:center;gap:8px;font-weight:600}
+.stand th{text-align:right;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:0 6px 6px}.stand th:first-child{text-align:left}
+.stand td.n b{font-size:16px}.stand td.n small{display:block;color:var(--muted);font-size:11px}
+.stand tr.me td{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.rs{padding:3px 10px;border-radius:999px;background:var(--fg);color:var(--bg);font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow-x:auto}
 .hist{display:grid;gap:4px;font-size:13px;color:var(--muted)}.hist b{color:var(--fg)}
 #msg{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:120;background:#1a1d33;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;max-width:calc(100vw - 32px)}
 #msg:empty{display:none}
@@ -102,13 +124,21 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
 .pick{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;display:grid;gap:8px}
 .lobby-pick .pick{background:var(--bg)}
 .pick h3{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.pick .f{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
+.pick .f{display:grid;grid-template-columns:1fr auto auto 1fr auto;gap:8px;align-items:end;position:relative}
+.pick .rnd{padding:7px 12px}
+/* the start / end page dropdown: bizarre pairs first, then Wikipedia's pages for what you typed */
+.drop{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:30;max-height:320px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.35);padding:6px}
+.drop h4{margin:6px 8px 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.drop button{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;padding:7px 9px;border:0;border-radius:7px;background:none;color:var(--fg);font:inherit;font-size:14px;cursor:pointer}
+.drop button:hover,.drop button.on{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.drop button .arr{color:var(--muted)}
+.drop button small{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
 .pick label{display:grid;gap:3px;font-size:12px;color:var(--muted);min-width:0}
 .pick input{font:inherit;font-size:14px;padding:7px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--fg);min-width:0;width:100%;box-sizing:border-box}
 .pick .to{color:var(--muted);padding-bottom:8px}
 .pick .b{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pick .now{font-size:13px;color:var(--muted);margin-right:auto}.pick .now b{color:var(--fg)}
-@media(max-width:520px){.pick .f{grid-template-columns:1fr}.pick .to{display:none}}
+@media(max-width:520px){.pick .f{grid-template-columns:1fr auto}.pick .to{display:none}}
 #boot{position:fixed;inset:0;display:grid;place-items:center;margin:0;color:var(--muted);font-size:15px;pointer-events:none}
 #boot[hidden]{display:none}
 </style></head><body>
@@ -117,16 +147,17 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
   <div class="row">
     <div class="l"><b>Wikipedia Duels</b><small id="roundTxt"></small></div>
     <div id="clock"><span class="t" id="clockT">0:00.00</span><small id="clockS"></small></div>
-    <div id="goal"><span class="ph" id="goalImg">?</span><span><small>Get to</small><b id="goalT"></b></span></div>
+    <div id="goal"><span class="ph" id="goalImg">?</span><span><small id="goalLbl">Get to</small><b id="goalT"></b></span></div>
   </div>
-  <div id="trail"><div class="path" id="path"></div><button type="button" class="ghost" id="endRound" hidden title="End this round for everyone">End round</button><div id="rivals"></div></div>
+  <div id="trail"><div class="path" id="path"></div><span class="zoom" role="group" aria-label="Text size"><button type="button" class="ghost" id="fsDown" title="Smaller text" aria-label="Smaller text">−</button><button type="button" class="ghost" id="fsUp" title="Bigger text" aria-label="Bigger text">+</button></span><button type="button" class="ghost" id="surrender" hidden title="Give up this round. It ends once everyone still racing has pressed it.">Surrender</button><button type="button" class="ghost" id="endRound" hidden title="End this round for everyone">End round</button><div id="rivals"></div></div>
 </div>
 <div id="read" hidden><article id="paper"></article></div>
 
 <div id="lobby" class="sheet" hidden><div class="card">
   <h2>Wikipedia Duels</h2>
-  <p class="sub">Everyone starts on the same Wikipedia page. Click links to race to the end page; the first one there wins the round and the round ends for everyone. Play solo, or friends in your BroBro party race with you.</p>
-  <div class="lrow"><span>Rounds</span><select id="lobRounds"></select><b id="lobRoundsVal" hidden></b></div>
+  <p class="sub" id="lobModeNote" hidden>Page to Page: one run through 5 destinations. Reach one and the next appears, and you carry on from that page; it's over once someone reaches the fifth.</p>
+  <p class="sub">Everyone starts on the same Wikipedia page. Click links to race to the end page; the first one there wins the round, and everyone else then has 15 seconds to get there too. Play solo, or friends in your BroBro party race with you.</p>
+  <div class="lrow"><span>Mode</span><select id="lobMode"></select><b id="lobModeVal" hidden></b></div>
   <div class="lrow" id="lobTimeRow"><span>Time per round (solo)</span><select id="lobTime"></select><b id="lobTimeVal" hidden></b></div>
   <div class="lplayers" id="lobPlayers"></div>
   <div class="lobby-pick" id="lobPickHome"></div>
@@ -138,24 +169,27 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
   <div class="clock"><span class="t" id="resT">0:00</span><small id="resS"></small></div>
   <div class="box" id="resWin"></div>
   <div class="box" id="resOthers"></div>
+  <div class="box" id="resStand"><h3>Scores</h3><div class="tbl-wrap"><table class="stand" id="resStandRows"></table></div></div>
   <div id="resPickHome"></div>
   <div class="acts" id="resActs"></div>
 </div></div>
 <div class="pick" id="pick" hidden>
-  <h3>Next round's pages</h3>
+  <h3 id="pickTitle">Next round's pages</h3>
   <div class="f">
-    <label>Start page<input id="pickStart" list="pickList" placeholder="Random" autocomplete="off" maxlength="200"></label>
+    <label>Start page<input id="pickStart" placeholder="Random" autocomplete="off" maxlength="200" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pickDrop"></label>
+    <button type="button" class="ghost rnd" id="pickRandomStart" title="A random start page">Random</button>
     <span class="to">&rarr;</span>
-    <label>End page<input id="pickEnd" list="pickList" placeholder="Random" autocomplete="off" maxlength="200"></label>
+    <label><span id="pickEndLbl">End page</span><input id="pickEnd" placeholder="Random" autocomplete="off" maxlength="200" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pickDrop"></label>
+    <button type="button" class="ghost rnd" id="pickRandomEnd" title="A random end page">Random</button>
+    <div class="drop" id="pickDrop" role="listbox" hidden></div>
   </div>
-  <datalist id="pickList"></datalist>
-  <div class="b"><span class="now" id="pickNow"></span><button type="button" class="ghost" id="pickRandom">Random</button><button type="button" id="pickSet">Use these</button></div>
+  <div class="b"><span class="now" id="pickNow"></span><button type="button" id="pickSet">Use these</button></div>
 </div>
 
 <div id="fin" class="sheet" hidden><div class="card" style="max-width:640px">
   <h2>Final results</h2>
   <p class="sub" id="finSub"></p>
-  <table class="stand" id="finRows"></table>
+  <div class="tbl-wrap"><table class="stand" id="finRows"></table></div>
   <div class="box" style="margin-top:14px"><h3>Rounds</h3><div class="hist" id="finHist"></div></div>
   <div class="acts" id="finActs"></div>
 </div></div>
@@ -171,7 +205,7 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
 var KIND = "soil-wikirace";
 var $ = function (id) { return document.getElementById(id); };
 var party = null, api = null, shownKey = null, resKey = null, clockOffset = 0, current = null, loadingTitle = null, myPath = [], stopAt = null;
-var ME = (function () { var u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser(); return u ? { id: u.id, username: u.username, avatar: u.avatar || null } : { id: "guest", username: "You" }; })();
+var ME = (function () { var u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser(), g = !u && window.SoilGuest && SoilGuest.me(); return u ? { id: u.id, username: u.username, avatar: u.avatarUrl || u.avatar || null } : g ? { id: g.id, username: g.username } : { id: "guest", username: "You" }; })();
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function button(text, cls, fn) { var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", function () { fn(b); }); return b; }
 function face(m) { return window.SoilLobby ? SoilLobby.face(m, null) : el("span", "bbl-face", (m.username || "?").charAt(0).toUpperCase()); }
@@ -183,7 +217,12 @@ function send(ev, data) { return api.emit(ev, data || {}).then(function (r) { if
 function clock(ms, cs) { ms = Math.max(0, ms || 0); var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) + (cs ? "." + ("0" + Math.floor(ms % 1000 / 10)).slice(-2) : ""); }
 function fmtTime(t) { return !t ? "No limit" : t < 60 ? t + " seconds" : t / 60 + (t === 60 ? " minute" : " minutes"); }
 function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
-function goHome() { (api ? api.emit("party:leave") : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
+// solo games: par is the fewest clicks from start to end, plus 1 ("5+" when the shortest way is 4 links or more)
+function solo() { return !!party && party.members.length === 1; }
+// Page to Page (p2p): one continuous run through 5 destinations. Rounds (race): 5 races, with the results between
+function modeName(m) { return m === "p2p" ? "Page to Page" : "Rounds"; }
+function parText(par, far, none) { return par == null ? (none || "") : "par " + par + (far ? "+" : ""); }
+function goHome() { (api ? api.leave() : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
 
 // ---- the party: lobby -> round -> results -> final, drawn from party:state ----
 function onState(p) {
@@ -193,19 +232,26 @@ function onState(p) {
   if (p.serverNow) clockOffset = p.serverNow - Date.now();
   var key = p.id + ":" + p.phase + ":" + p.round;
   if (key !== shownKey) { shownKey = key; enter(); }
+  if (p.surrendered && p.surrendered.at !== onState.gaveUp) { onState.gaveUp = p.surrendered.at; say("Everyone surrendered round " + p.surrendered.round + ". Pick new pages, or play it again with random ones."); }
   update();
 }
 function enter() {
   var ph = party.phase;
   $("boot").hidden = true;
   $("lobby").hidden = ph !== "lobby"; $("res").hidden = ph !== "results"; $("fin").hidden = ph !== "final";
-  $("top").hidden = $("read").hidden = !(ph === "round" || ph === "results");
+  // the article and its bar only while a round is played: hidden (not just covered) in the lobby, results and final
+  $("top").hidden = $("read").hidden = ph !== "round";
+  document.documentElement.classList.toggle("in-round", ph === "round");
+  dropClose();
   if (ph !== "results") stopAt = null;
   if (ph === "round") enterRound();
   if (ph === "results") {
     resKey = null; $("res").scrollTop = 0;
-    // you just got there: your stopped run clock stays up a moment before the results
-    if (stopAt) { $("res").hidden = true; var k = shownKey; setTimeout(function () { if (shownKey === k) $("res").hidden = false; }, 1600); }
+    // you just got there: your stopped run clock stays up a moment before the results, then the article goes
+    if (stopAt) {
+      $("res").hidden = true; $("top").hidden = $("read").hidden = false;
+      var k = shownKey; setTimeout(function () { if (shownKey !== k) return; $("res").hidden = false; $("top").hidden = $("read").hidden = true; }, 1600);
+    }
   }
   if (ph === "final") renderFinal();
 }
@@ -220,10 +266,22 @@ function update() {
   var ct = $("clockT");
   if (!ct) return;   // another page has been written in: this page's clock stops
   if (party && (party.phase === "round" || (party.phase === "results" && stopAt)) && party.startedAt) {
-    var t = Date.now() + clockOffset, end = stopAt || t;
-    ct.textContent = clock(end - party.startedAt, true);
+    var t = Date.now() + clockOffset, mine = me(), cs = $("clockS");
+    if (!stopAt && mine && mine.finished && mine.finishedAt) stopAt = mine.finishedAt; // after a refresh
+    var countdown = party.phase === "round" && party.finalEndsAt && !stopAt;
+    if (countdown) {
+      // someone got there: the others' round clock becomes the countdown to the end of the round
+      var left = Math.max(0, party.finalEndsAt - t), secs = Math.ceil(left / 1000);
+      ct.textContent = "0:" + ("0" + secs).slice(-2);
+      cs.textContent = nameOf(party.firstId) + " got there! Finish before it ends";
+    } else {
+      ct.textContent = clock((stopAt || t) - party.startedAt, true);
+      cs.textContent = stopAt ? (party.phase === "round" && party.finalEndsAt ? "You got there! The others have " + Math.max(0, Math.ceil((party.finalEndsAt - t) / 1000)) + "s" : "You got there!")
+        : party.roundEndsAt ? clock(party.roundEndsAt - t) + " left" : "";
+    }
     ct.classList.toggle("done", !!stopAt);
-    $("clockS").textContent = stopAt ? "You got there!" : party.roundEndsAt ? clock(party.roundEndsAt - t) + " left" : "";
+    ct.classList.toggle("final", !!countdown); ct.classList.toggle("low", !!countdown && left <= 5000);
+    cs.classList.toggle("final", !!countdown);
   }
   requestAnimationFrame(run);
 })();
@@ -234,7 +292,8 @@ function renderLobby() {
     if (sel.options.length !== list.length) { sel.textContent = ""; list.forEach(function (t) { var o = el("option", null, txt(t)); o.value = String(t); sel.appendChild(o); }); }
     sel.value = String(val); sel.hidden = !host; label.hidden = host; label.textContent = txt(val);
   }
-  fill($("lobRounds"), party.options.rounds, party.settings.rounds, function (n) { return String(n); }, $("lobRoundsVal"));
+  fill($("lobMode"), party.options.modes || ["race"], party.settings.mode || "race", modeName, $("lobModeVal"));
+  $("lobModeNote").hidden = party.settings.mode !== "p2p";
   fill($("lobTime"), party.options.timeLimit, party.settings.timeLimit, fmtTime, $("lobTimeVal"));
   $("lobTimeRow").hidden = party.members.length > 1; // party races have no clock
   var pl = $("lobPlayers"); pl.textContent = "";
@@ -248,13 +307,13 @@ function renderLobby() {
   });
   var n = party.members.length, inv = (party.invited || []).length;
   $("lobNote").textContent = n < 2 ? (inv ? inv + " still connecting: they need Soilguessr open. You can start without them." : "Solo race against the clock. Friends join from the Friends list.")
-    : inv ? inv + " still connecting. You can start without them." : "Everyone's in. No time limit: each round ends when someone gets there.";
+    : inv ? inv + " still connecting. You can start without them." : "Everyone's in. No time limit: each round ends 15 seconds after someone gets there.";
   var a = $("lobActs"); a.textContent = "";
   if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
   a.appendChild(button("Leave", "ghost", goHome));
   if (host) { var s = button("Start", "", function (b) { b.disabled = true; send("party:start").then(function () { b.disabled = false; }); }); a.appendChild(s); }
 }
-$("lobRounds").addEventListener("change", function () { send("party:settings", { rounds: Number(this.value) }); });
+$("lobMode").addEventListener("change", function () { send("party:settings", { mode: this.value }); });
 $("lobTime").addEventListener("change", function () { send("party:settings", { timeLimit: Number(this.value) }); });
 
 // ---- the next round's pages: anyone can pick them in the lobby or between rounds; blank means random ----
@@ -263,6 +322,9 @@ function renderPick() {
   var home = ph === "lobby" ? $("lobPickHome") : ph === "results" && !party.isLastRound ? $("resPickHome") : null;
   box.hidden = !home;
   if (!home) return;
+  var pp = party.settings.mode === "p2p";
+  $("pickTitle").textContent = pp ? "Start and last destination" : "Next round's pages";
+  $("pickEndLbl").textContent = pp ? "Last destination" : "End page";
   if (box.parentNode !== home) home.appendChild(box);
   var p = party.pick, now = $("pickNow"); now.textContent = "";
   if (!p) { now.textContent = "Random pages"; return; }
@@ -283,19 +345,84 @@ $("pickSet").addEventListener("click", function () {
   }).catch(function (e) { say(e.message || "Couldn't check those pages."); })
     .then(function () { b.disabled = false; b.textContent = "Use these"; });
 });
-$("pickRandom").addEventListener("click", function () { $("pickStart").value = $("pickEnd").value = ""; send("party:pick", {}); });
+// Random, one by each box: a real page straight into that box (the other box stays as it is), then set as the pick
+// like "Use these", so everyone sees which pages are next
+function randomInto(id) {
+  var used = {};
+  ((party && party.history) || []).forEach(function (h) { used[h.start] = used[h.target] = 1; });
+  if (party && party.surrendered) used[party.surrendered.start] = used[party.surrendered.target] = 1;
+  var other = $(id === "pickStart" ? "pickEnd" : "pickStart").value.trim(), p;
+  for (var i = 0; i < 20; i++) { p = WikiRace.pair(used); if (!other || !WikiRace.same(id === "pickStart" ? p.start : p.target, other)) break; }
+  $(id).value = id === "pickStart" ? p.start : p.target;
+  dropClose(); $("pickSet").click();
+}
+$("pickRandomStart").addEventListener("click", function () { randomInto("pickStart"); });
+$("pickRandomEnd").addEventListener("click", function () { randomInto("pickEnd"); });
+// The start / end page dropdown: a few bizarre pairs first (picking one fills both boxes), then Wikipedia's pages for
+// what's typed (picking one fills that box). Arrow keys move, Enter picks, Escape closes.
+// obscure pages paired at random (every title checked against Wikipedia's API, as it stands after redirects)
+var BIZARRE = [
+  ["Netherlands men's national artistic gymnastics team", "Hippopotamuses in Colombia"], ["Hacienda Nápoles", "Elfstedentocht"],
+  ["Gävle goat", "Kingdom of Redonda"], ["Tarrare", "Phosphate mining in Banaba and Nauru"], ["Cadaver Synod", "Underwater rugby"],
+  ["Bielefeld conspiracy", "Lake Nyos disaster"], ["Icelandic Phallological Museum", "Soviet space dogs"], ["Toynbee tiles", "Republic of Ezo"],
+  ["Kentucky meat shower", "Lapsang souchong"], ["War of the Bucket", "Kiribati national football team"], ["Mary Toft", "Bunkers in Albania"],
+  ["Frisian freedom", "Chess boxing"], ["Bokito (gorilla)", "Paraguayan War"], ["Dancing mania", "Hungarian notation"],
+  ["Republic of Molossia", "Cuisine of Luxembourg"], ["Pig War (1859)", "Tuvan throat singing"], ["Fan death", "Kingdom of Araucanía and Patagonia"],
+  ["Bloop", "Moldovan wine"], ["Pizza effect", "Wieliczka Salt Mine"], ["Principality of Sealand", "Finnish tango"],
+  ["Monkey hanger", "Inca road system"], ["Wow! signal", "Klomp"], ["Great Stink", "Sepak takraw"], ["Kowloon Walled City", "Mole Day"],
+  ["Phantom time conspiracy theory", "Bog body"], ["Surströmming", "Tristan da Cunha"], ["Tulip mania", "Jackalope"],
+  ["Basketball in Lithuania", "Voynich manuscript"], ["Big Mac Index", "Bophuthatswana"], ["Year Without a Summer", "Cow tipping"]
+];
+var drop = { box: null, items: [], on: -1, seq: 0 };
+function dropClose() { $("pickDrop").hidden = true; drop.box = null; drop.items = []; drop.on = -1; ["pickStart", "pickEnd"].forEach(function (id) { $(id).setAttribute("aria-expanded", "false"); }); }
+function dropPick(it) {
+  if (!it) return;
+  if (it.pair) { $("pickStart").value = it.pair[0]; $("pickEnd").value = it.pair[1]; } else $(drop.box).value = it.page;
+  dropClose();
+}
+function dropShow(id, pages) {
+  var d = $("pickDrop"), v = $(id).value.trim().toLowerCase(); d.textContent = ""; drop.box = id; drop.items = []; drop.on = -1;
+  // the pairs: those that match what's typed, or a handful at random when the box is empty
+  var pairs = v ? BIZARRE.filter(function (p) { return p[0].toLowerCase().indexOf(v) !== -1 || p[1].toLowerCase().indexOf(v) !== -1; }).slice(0, 5)
+    : BIZARRE.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 6);
+  function add(it, node) { var i = drop.items.length; drop.items.push(it); node.setAttribute("role", "option"); node.addEventListener("mousedown", function (e) { e.preventDefault(); dropPick(drop.items[i]); }); d.appendChild(node); }
+  if (pairs.length) {
+    d.appendChild(el("h4", null, "Bizarre connections"));
+    pairs.forEach(function (p) {
+      var b = el("button"); b.type = "button"; b.appendChild(el("span", null, p[0])); b.appendChild(el("span", "arr", "→")); b.appendChild(el("span", null, p[1])); b.appendChild(el("small", null, "fills both"));
+      add({ pair: p }, b);
+    });
+  }
+  var list = (pages || []).filter(function (x) { return !pairs.some(function (p) { return p[0] === x || p[1] === x; }); });
+  if (list.length) {
+    d.appendChild(el("h4", null, id === "pickStart" ? "Start page" : "End page"));
+    list.forEach(function (x) { var b = el("button", null, x); b.type = "button"; add({ page: x }, b); });
+  }
+  d.hidden = !drop.items.length; $(id).setAttribute("aria-expanded", String(!d.hidden));
+}
+function dropMove(n) {
+  var bs = $("pickDrop").querySelectorAll("button"); if (!bs.length) return;
+  drop.on = (drop.on + n + bs.length) % bs.length;
+  bs.forEach(function (b, i) { b.classList.toggle("on", i === drop.on); }); bs[drop.on].scrollIntoView({ block: "nearest" });
+}
 ["pickStart", "pickEnd"].forEach(function (id) {
   var t = null;
-  $(id).addEventListener("input", function () {
-    var v = this.value; clearTimeout(t);
-    t = setTimeout(function () {
-      WikiRace.suggest(v).then(function (list) {
-        var dl = $("pickList"); dl.textContent = "";
-        list.forEach(function (x) { var o = el("option"); o.value = x; dl.appendChild(o); });
-      });
-    }, 250);
+  function refresh() {
+    var v = $(id).value, n = ++drop.seq; clearTimeout(t);
+    dropShow(id, []);                                   // the pairs straight away
+    if (!v.trim()) return;
+    t = setTimeout(function () { WikiRace.suggest(v).then(function (list) { if (n === drop.seq && document.activeElement === $(id)) dropShow(id, list); }); }, 250);
+  }
+  $(id).addEventListener("focus", refresh);
+  $(id).addEventListener("input", refresh);
+  $(id).addEventListener("blur", function () { setTimeout(function () { if (drop.box === id) dropClose(); }, 120); });
+  $(id).addEventListener("keydown", function (e) {
+    var open = !$("pickDrop").hidden;
+    if (e.key === "ArrowDown" && open) { e.preventDefault(); dropMove(1); }
+    else if (e.key === "ArrowUp" && open) { e.preventDefault(); dropMove(-1); }
+    else if (e.key === "Escape" && open) { e.preventDefault(); dropClose(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (open && drop.on >= 0) dropPick(drop.items[drop.on]); else { dropClose(); $("pickSet").click(); } }
   });
-  $(id).addEventListener("keydown", function (e) { if (e.key === "Enter") $("pickSet").click(); });
 });
 
 // ---- the round: read the page, follow links ----
@@ -304,15 +431,25 @@ function enterRound() {
   var loc = party.location, mine = me(); current = null; stopAt = null;
   $("pickStart").value = $("pickEnd").value = ""; // that pick has been played: the next one starts blank (random)
   myPath = mine && mine.path && mine.path.length ? mine.path.slice() : [loc.start];
-  $("roundTxt").textContent = "Round " + party.round + " of " + party.totalRounds;
-  $("goalT").textContent = loc.target;
-  var gi = el("span", "ph", loc.target.charAt(0)); gi.id = "goalImg"; $("goalImg").replaceWith(gi);
-  WikiRace.thumbs([loc.target]).then(function (t) {
-    var v = t[loc.target]; $("goalT").title = v.desc || "";
-    if (!v.img || !party || !party.location || party.location.target !== loc.target) return;
+  $("roundTxt").textContent = loc.stops ? "Page to Page" : "Round " + party.round + " of " + party.totalRounds;
+  shownGoal = null; setGoal(loc.target);
+  layout(); openPage(myPath[myPath.length - 1], false);
+}
+// the page you're heading for, in the top bar (Point to point: the stop you're on; it changes as you clear each one)
+var shownGoal = null;
+function setGoal(target) {
+  if (target === shownGoal) return;
+  shownGoal = target;
+  var from = party.location && party.location.stopsTotal ? party.location.from : null; // Point to point: this leg, "Mexico → Orange juice"
+  $("goalT").textContent = from ? from + " → " + target : target; $("goalT").title = "";
+  var gi = el("span", "ph", target.charAt(0)); gi.id = "goalImg"; $("goalImg").replaceWith(gi);
+  WikiRace.thumbs([target]).then(function (t) {
+    var v = t[target] || {}; if (shownGoal === target) $("goalT").title = v.desc || "";
+    if (!v.img || shownGoal !== target) return;
     var im = el("img"); im.src = v.img; im.alt = ""; im.id = "goalImg"; $("goalImg").replaceWith(im);
   });
-  layout(); openPage(myPath[myPath.length - 1], false);
+  // the links to it on the page you're reading light up
+  $("paper").querySelectorAll("a[data-go]").forEach(function (a) { a.classList.toggle("goal-link", WikiRace.same(a.dataset.go, target)); });
 }
 function layout() { document.documentElement.style.setProperty("--top", $("top").offsetHeight + "px"); }
 window.addEventListener("resize", layout);
@@ -324,8 +461,20 @@ function renderTop() {
   p.appendChild(document.createTextNode("  · " + plural(myPath.length - 1, "click")));
   p.scrollLeft = p.scrollWidth;
   $("endRound").hidden = !isHost();
+  var L = party.location;
+  if (L.stopsTotal && shownGoal && L.target !== shownGoal) say("Destination " + (L.stop - 1) + " reached! Next: " + L.target);
+  setGoal(L.target);
+  $("goalLbl").textContent = L.stopsTotal ? "Destination " + L.stop + " of " + L.stopsTotal + " · " + parText(L.legPar, false, "par …")
+    : "Get to" + (solo() ? " · " + parText(party.par, party.parFar, "par …") : "");
+  // Surrender: the round is given up once everyone still racing has pressed it; the count shows who has
+  var racing = party.members.filter(function (x) { return x.participating && !x.finished; });
+  var gave = racing.filter(function (x) { return x.surrender; }).length, sb = $("surrender"), mineOn = !!(m && m.surrender);
+  sb.hidden = !m || !m.participating || m.finished;
+  sb.setAttribute("aria-pressed", String(mineOn));
+  sb.textContent = racing.length > 1 ? (mineOn ? "Surrendered " : "Surrender ") + gave + "/" + racing.length : "Surrender";
   var r = $("rivals"); r.textContent = "";
-  party.members.forEach(function (x) { if (x.id === ME.id || !x.participating) return; var c = el("span", "rv"); c.appendChild(face(x)); c.appendChild(document.createTextNode(x.username + " · " + plural(x.clicks || 0, "click"))); r.appendChild(c); });
+  // Point to point shows nothing about the others
+  party.members.forEach(function (x) { if (x.id === ME.id || !x.participating || party.location.stopsTotal) return; var c = el("span", "rv"); c.appendChild(face(x)); c.appendChild(document.createTextNode(x.username + " · " + plural(x.clicks || 0, "click") + (party.location.stopsTotal ? " · stop " + Math.min((x.leg || 0) + 1, party.location.stopsTotal) + "/" + party.location.stopsTotal : ""))); r.appendChild(c); });
   layout();
 }
 // Wikipedia's page, cleaned: no scripts or other sites' frames; links to articles play, the rest are just text
@@ -358,7 +507,9 @@ function openPage(title, count) {
     var paper = $("paper"); paper.textContent = ""; paper.classList.remove("loading");
     var h = el("h1", null, pg.title); paper.appendChild(h); paper.appendChild(clean(pg.html));
     $("read").scrollTop = 0; current = pg.title;
-    if (count && WikiRace.same(pg.title, party.location.target)) stopAt = Date.now() + clockOffset; // stop the clock here, not when the host answers
+    // the end page (in Point to point, the last stop): stop the clock here, not when the host answers
+    var L = party.location, last = !L.stopsTotal || L.stop === L.stopsTotal;
+    if (count && last && WikiRace.same(pg.title, L.target)) stopAt = Date.now() + clockOffset;
     if (count) {
       myPath.push(pg.title); renderTopLocal();
       send("party:move", { title: pg.title });
@@ -372,10 +523,23 @@ $("paper").addEventListener("click", function (e) {
   if (h.charAt(0) === "#" && h.length > 1 && !a.dataset.go) { e.preventDefault(); var id = decodeURIComponent(h.slice(1)), t = document.getElementById(id); if (t) t.scrollIntoView({ block: "start" }); return; }
   if (!a.dataset.go) return;
   e.preventDefault();
+  if (stopAt || (me() && me().finished)) return; // you got there: wait for the others
   openPage(a.dataset.go, true);
 });
 // the host can call a round that nobody can finish (party races have no clock)
 $("endRound").addEventListener("click", function () { send("party:endRound"); });
+// text size: starts at the largest; − makes it smaller (down to 60%), + back up; remembered on this device
+var FS_STEPS = [1, 0.9, 0.8, 0.7, 0.6], fsAt = 0;
+try { fsAt = Math.max(0, FS_STEPS.indexOf(Number(localStorage.getItem("soilguessr-wiki-fs")))); } catch (e) {}
+function fsApply() {
+  document.documentElement.style.setProperty("--fs", String(FS_STEPS[fsAt]));
+  $("fsUp").disabled = fsAt === 0; $("fsDown").disabled = fsAt === FS_STEPS.length - 1;
+  try { localStorage.setItem("soilguessr-wiki-fs", String(FS_STEPS[fsAt])); } catch (e) {}
+}
+$("fsDown").addEventListener("click", function () { if (fsAt < FS_STEPS.length - 1) { fsAt++; fsApply(); } });
+$("fsUp").addEventListener("click", function () { if (fsAt > 0) { fsAt--; fsApply(); } });
+fsApply();
+$("surrender").addEventListener("click", function () { var m = me(); send("party:surrender", { on: !(m && m.surrender) }); });
 // ---- results: the winner and their route, then how far everyone else was ----
 function card(t, cls, thumbs) {
   var c = el("a", "pc" + (cls ? " " + cls : "")); c.href = "https://en.wikipedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_")); c.target = "_blank"; c.rel = "noopener"; c.title = t;
@@ -402,59 +566,86 @@ function renderResults() {
 function draw(lr, th) {
   $("resT").textContent = clock(lr.timeMs, true);
   $("resT").classList.toggle("done", lr.winnerId === ME.id && lr.players.some(function (p) { return p.userId === ME.id && p.finished; }));
-  $("resS").textContent = "Round " + lr.round + " of " + party.totalRounds + " · " + lr.start + " → " + lr.target;
+  $("resS").textContent = (lr.stops ? "" : "Round " + lr.round + " of " + party.totalRounds + " · ") + lr.start + " → " + (lr.stops ? lr.stops.join(" → ") : lr.target);
   var w = lr.players.find(function (p) { return p.userId === lr.winnerId; }), box = $("resWin"); box.textContent = "";
   var solo = lr.players.length === 1;
   box.appendChild(el("h3", null, solo ? "Your race" : "Winner"));
   if (solo && !w) w = lr.players[0];
-  if (!w) box.appendChild(el("p", "sub", lr.computing ? "Round over. Working out who got closest…" : "Nobody got there."));
+  if (!w) box.appendChild(el("p", "sub", lr.computing ? "…" : "—"));
   else {
     var head = el("div", "win"); head.appendChild(face(w));
     var who = el("div"); who.appendChild(el("div", "who", (w.finished || !solo ? "🏆 " : "") + w.username));
-    who.appendChild(el("div", "how", w.finished ? "Reached " + lr.target + " in " + clock(w.timeMs, true) + " with " + plural(w.clicks, "click") : (solo ? "Round over: " : "Round over: closest, ") + (w.away == null ? "4 or more links" : plural(w.away, "link")) + " away"));
-    head.appendChild(who); box.appendChild(head);
+    // just the time (or, short of the end, where they got to): the score is the number
+    who.appendChild(el("div", "how", w.finished ? clock(w.timeMs, true) : (lr.stops ? Math.min((w.leg || 0) + 1, lr.stops.length) + "/" + lr.stops.length + " · " : "") + (w.away == null ? "4+" : w.away) + " away"));
+    head.appendChild(who);
+    if (w.score != null) head.appendChild(el("span", "rs", "+" + w.score));
+    box.appendChild(head);
     box.appendChild(routeRow(w.path, false, lr.target, false, th));
-    if (!w.finished && w.route && w.route.length > 1) { box.appendChild(el("p", "sub", "The way to the end from there:")); box.appendChild(routeRow(w.route, true, lr.target, true, th)); }
+    if (!w.finished && w.route && w.route.length > 1) box.appendChild(routeRow(w.route, true, lr.target, true, th)); // the way on, dimmed
   }
   var o = $("resOthers"); o.textContent = "";
   var rest = lr.players.filter(function (p) { return p !== w; }).sort(function (a, b) { return ((a.away == null ? 99 : a.away) - (b.away == null ? 99 : b.away)) || (a.clicks - b.clicks); });
   o.hidden = !rest.length;
-  o.appendChild(el("h3", null, "Links away from " + lr.target));
+  o.appendChild(el("h3", null, "Others"));
   rest.forEach(function (p) {
     var row = el("div", "pl"), hd = el("div", "hd");
-    hd.appendChild(face(p)); hd.appendChild(el("b", null, p.username)); hd.appendChild(el("small", null, plural(p.clicks, "click")));
-    var aw = p.finished ? "Got there" : p.away == null ? (lr.computing && !p.route ? "Working out…" : "4+ links away") : plural(p.away, "link") + " away";
+    hd.appendChild(face(p)); hd.appendChild(el("b", null, p.username));
+    var aw = p.finished ? clock(p.timeMs, true) : p.away == null ? (lr.computing && !p.route ? "…" : "4+ away") : p.away + " away";
+    if (lr.stops && !p.finished) aw = Math.min((p.leg || 0) + 1, lr.stops.length) + "/" + lr.stops.length + " · " + aw;
     hd.appendChild(el("span", "away" + (p.finished ? " got" : ""), aw));
+    if (p.score != null) hd.appendChild(el("span", "rs", "+" + p.score));
     row.appendChild(hd);
     // their route, then (dimmed) the shortest way on from where they stopped
     var r = routeRow(p.path, true, lr.target, false, th);
-    if (p.route && p.route.length > 1) { r.appendChild(el("span", "gap", "to the end")); p.route.slice(1).forEach(function (t, i) { if (i) r.appendChild(el("span", "arr", "→")); r.appendChild(card(t, (WikiRace.same(t, lr.target) ? "end " : "") + "ghost", th)); }); }
+    if (p.route && p.route.length > 1) { r.appendChild(el("span", "gap", "⋯")); p.route.slice(1).forEach(function (t, i) { if (i) r.appendChild(el("span", "arr", "→")); r.appendChild(card(t, (WikiRace.same(t, lr.target) ? "end " : "") + "ghost", th)); }); }
     row.appendChild(r); o.appendChild(row);
   });
+  standings($("resStandRows"), lr);
   var a = $("resActs"); a.textContent = "";
   a.appendChild(button("Leave", "ghost", goHome));
   if (isHost()) a.appendChild(button(party.isLastRound ? "Final results" : "Next round", "", function (b) { b.disabled = true; send("party:next").then(function () { b.disabled = false; }); }));
   else a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to go on…"));
 }
 
-// ---- final: rounds won, then the time it took ----
-function renderFinal() {
-  var ms = party.members.slice().sort(function (a, b) { return (b.points - a.points) || (a.timeMs - b.timeMs); });
-  var solo = party.members.length === 1;
-  $("finSub").textContent = plural(party.history.length, "round") + (solo ? " · rounds finished in time" : " · most rounds won");
-  var t = $("finRows"); t.textContent = "";
+// ---- each player's score (lowest first), the par for the rounds they played (when the game has par) and time ----
+function standings(t, lr) {
+  t.textContent = "";
+  var ms = party.members.filter(function (m) { return m.participating || m.score; })
+    .sort(function (a, b) { return ((a.score || 0) - (b.score || 0)) || ((a.timeMs || 0) - (b.timeMs || 0)); });
+  // par: added up over the rounds each player was in (only solo games and Rounds have par)
+  var withPar = party.history.some(function (r) { return r.par != null; });
+  function parOf(m) {
+    var s = 0, far = false;
+    party.history.forEach(function (r) { if (r.par != null && r.players.some(function (x) { return x.userId === m.id; })) { s += r.par; far = far || !!r.parFar; } });
+    return s + (far ? "+" : "");
+  }
+  var hr = el("tr"); ["Player", "Score"].concat(withPar ? ["Par"] : [], ["Time"]).forEach(function (h) { hr.appendChild(el("th", null, h)); }); t.appendChild(hr);
   ms.forEach(function (m, i) {
-    var tr = el("tr"), td = el("td"), p = el("div", "p");
-    p.appendChild(el("span", null, ["🥇", "🥈", "🥉"][i] || (i + 1) + ".")); p.appendChild(face(m)); p.appendChild(el("span", null, m.username));
-    td.appendChild(p); tr.appendChild(td); tr.appendChild(el("td", "n", solo ? m.points + " of " + party.history.length + " reached" : plural(m.points, "win"))); t.appendChild(tr);
+    var tr = el("tr", m.id === ME.id ? "me" : ""), td = el("td"), p = el("div", "p");
+    p.appendChild(el("span", null, ms.length > 1 ? (["🥇", "🥈", "🥉"][i] || (i + 1) + ".") : "")); p.appendChild(face(m)); p.appendChild(el("span", null, m.username));
+    td.appendChild(p); tr.appendChild(td);
+    var mine = lr && lr.players.find(function (x) { return x.userId === m.id; });
+    var sc = el("td", "n"); sc.appendChild(el("b", null, String(m.score || 0)));
+    if (mine) sc.appendChild(el("small", null, mine.score != null ? "+" + mine.score : lr.computing ? "…" : ""));
+    tr.appendChild(sc);
+    if (withPar) tr.appendChild(el("td", "n", parOf(m)));
+    tr.appendChild(el("td", "n", clock(m.timeMs || 0, true)));
+    t.appendChild(tr);
   });
+}
+// ---- final: the scores, then each round ----
+function renderFinal() {
+  var solo = party.members.length === 1;
+  $("finSub").textContent = "";
+  standings($("finRows"), null);
+  // each round: its pages, then everyone's score for it (and its par)
   var h = $("finHist"); h.textContent = "";
   party.history.forEach(function (r) {
-    var w = r.players.find(function (p) { return p.userId === r.winnerId; }), d = el("div");
-    d.appendChild(document.createTextNode(r.round + ". " + r.start + " → " + r.target + ": "));
-    if (solo && !w) w = r.players[0];
-    d.appendChild(el("b", null, w ? w.username : "nobody"));
-    if (w) d.appendChild(document.createTextNode(w.finished ? " in " + clock(w.timeMs, true) + ", " + plural(w.clicks, "click") : solo ? " didn't get there" + (w.away != null ? ", " + plural(w.away, "link") + " away" : "") : " (closest)"));
+    var d = el("div");
+    d.appendChild(document.createTextNode(r.round + ". " + r.start + " → " + r.target + "  "));
+    var sc = r.players.filter(function (p) { return p.score != null; }).map(function (p) { return (solo ? "" : p.username + " ") + "+" + p.score; });
+    if (r.par != null) sc.push("par " + r.par + (r.parFar ? "+" : ""));
+    if (sc.length) d.appendChild(el("b", null, sc.join(" · ")));
     h.appendChild(d);
   });
   var a = $("finActs"); a.textContent = "";
@@ -471,7 +662,7 @@ function startGame() {
     var c = api.current(); if (c && c.kind === KIND && c.phase !== "final") return;
     var bb = window.SoilToolbar && SoilToolbar.party();
     if (bb && bb.members && bb.members.length > 1 && bb.hostId !== ME.id) {
-      $("boot").hidden = true; $("lobby").hidden = false; $("lobRounds").hidden = $("lobTime").hidden = true; $("lobPlayers").textContent = "";
+      $("boot").hidden = true; $("lobby").hidden = false; $("lobTime").hidden = $("lobMode").hidden = true; $("lobPlayers").textContent = "";
       var host = (bb.members.find(function (x) { return x.id === bb.hostId; }) || {}).username || "the host";
       $("lobNote").textContent = "You're in " + host + "'s BroBro party. The race opens here when " + host + " starts Wikipedia Duels.";
       var a = $("lobActs"); a.textContent = ""; a.appendChild(button("Home", "ghost", goHome));

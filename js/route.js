@@ -8,21 +8,35 @@
   var t = null; try { t = localStorage.getItem("soilguessr-theme"); } catch (e) {}
   if (!document.documentElement.getAttribute("data-theme")) document.documentElement.setAttribute("data-theme", t || "dark");
 })();
+// A guest: someone in a game they joined with its party code, without a BroBro login. Who they said they are lives in
+// this tab only (sessionStorage): { id: "guest-…", username, code }.
+window.SoilGuest = window.SoilGuest || {
+  me: function () { try { var g = JSON.parse(sessionStorage.getItem("soilguessr-guest") || "null"); return g && g.id ? g : null; } catch (e) { return null; } },
+  set: function (g) { try { sessionStorage.setItem("soilguessr-guest", JSON.stringify(g)); } catch (e) {} },
+  clear: function () { try { sessionStorage.removeItem("soilguessr-guest"); } catch (e) {} }
+};
 (function () {
-  var PAGES = { login: "login.html", landing: "landing.html", profile: "profile.html", soil: "soil.html", game: "game.html", satsoil: "game.html", sentinel: "sentinel.html", voicememo: "voicememo.html", wikirace: "wikirace.html", bb: "bb.html" };
+  var PAGES = { login: "login.html", landing: "landing.html", profile: "profile.html", soil: "soil.html", game: "game.html", satsoil: "game.html", sentinel: "sentinel.html", voicememo: "voicememo.html", wikirace: "wikirace.html", bb: "bb.html", join: "join.html" };
   var ARGS = "soilguessr-route-args";
-  var FILE = /^(?:\.?\/)?(login|landing|profile|soil|game|satsoil|sentinel|voicememo|wikirace|index)\.html(\?[^#]*)?(#.*)?$/;
+  var FILE = /^(?:\.?\/)?(login|landing|profile|soil|game|satsoil|sentinel|voicememo|wikirace|join|index)\.html(\?[^#]*)?(#.*)?$/;
+  // the pages a guest may see: the join page, and Soilguessr's game pages once they're in a game
+  var GAME = { game: 1, satsoil: 1, sentinel: 1, voicememo: 1, wikirace: 1 };
 
   var fromBroBro = function () { return /[?&](code|error)=/.test(location.search); }; // the login coming back from BroBro
   // Every page needs a BroBro login on soilguessr.com (BroBro's login only works there, so a local copy skips it)
   var live = /^(www\.)?soilguessr\.com$/.test(location.hostname);
   var loggedIn = function () { try { return !!localStorage.getItem("soilguessr-token"); } catch (e) { return false; } };
   var mustLogIn = function () { return live && !loggedIn(); };
+  // ...except a guest's join page and game pages
+  var mustLogInFor = function (name) { return mustLogIn() && !(name === "join" || (GAME[name] && window.SoilGuest.me())); };
+  var joinHash = function (h) { return /^join(\/[A-Za-z]{3})?$/.test(h); };
 
   // which page "/" + this hash means: the login page until you're logged in
   function pick() {
     var h = location.hash.replace(/^#/, "");
-    if (fromBroBro() || h === "admin" || mustLogIn()) return "login";
+    if (fromBroBro() || h === "admin") return "login";
+    if (joinHash(h)) return "join";
+    if (mustLogInFor(h)) return "login";
     if (h === "profile" || h === "soil" || h === "game" || h === "satsoil" || h === "sentinel" || h === "voicememo" || h === "wikirace" || /^bb\//.test(h) || /^player\/[A-Za-z0-9_-]{1,64}$/.test(h)) return h.indexOf("player/") === 0 ? (window.SOILGUESSR_BB ? "bb" : "profile") : h.indexOf("bb/") === 0 ? "bb" : h;
     return "landing";
   }
@@ -61,7 +75,8 @@
   // Go to a page. opts.args: query string for the page ("q=…"), opts.replace: no new history entry.
   function go(name, opts) {
     opts = opts || {};
-    if (name !== "login" && mustLogIn()) { name = "login"; opts = { replace: true }; } // logged out: only the login page
+    if (name !== "login" && mustLogInFor(name)) { name = "login"; opts = { replace: true }; } // logged out: only the login page (and a guest's)
+    if (name === "join") { opts.hash = opts.hash || "join"; }
     if (opts.hash) { // e.g. "player/<id>": a profile anyone can open, like brobro's #player/<id>
       var u = "/#" + opts.hash;
       if (opts.replace) history.replaceState(null, "", u); else history.pushState(null, "", u);
@@ -88,17 +103,17 @@
   };
 
   // ---- this run: the shell at "/" (index.html, no data-soil-page), or a page ----
-  var m = location.pathname.match(/\/(login|landing|profile|soil|game|sentinel|voicememo|wikirace|index)\.html$/);
+  var m = location.pathname.match(/\/(login|landing|profile|soil|game|sentinel|voicememo|wikirace|join|index)\.html$/);
   var keepQuery = fromBroBro() ? location.search : "";
   if (m && location.search && !fromBroBro()) { try { sessionStorage.setItem(ARGS, location.search.slice(1)); } catch (e) {} }
   if (!document.documentElement.hasAttribute("data-soil-page")) {
     var want = pick();
-    var deep = want !== "login" && /^#(bb\/|player\/)/.test(location.hash); // keep /#bb/… and /#player/… as they are
+    var deep = want !== "login" && /^#(bb\/|player\/|join)/.test(location.hash); // keep /#bb/…, /#player/… and /#join/… as they are
     history.replaceState(null, "", (deep ? "/" + location.hash : urlFor(want)) + keepQuery);
     load(want);
     return;
   }
-  if (m && m[1] !== "login" && mustLogIn()) { location.replace("/"); return; } // e.g. /profile.html while logged out
+  if (m && m[1] !== "login" && mustLogInFor(m[1])) { location.replace("/"); return; } // e.g. /profile.html while logged out
   if (m) { // a page file opened directly, e.g. /profile.html: same page, clean address
     history.replaceState(null, "", urlFor(m[1]) + keepQuery);
     window.__soilRoute = m[1];

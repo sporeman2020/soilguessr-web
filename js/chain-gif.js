@@ -137,13 +137,13 @@ window.ChainGif = (function () {
         var sp = who(h.speakerId) || {}, ls = who(h.listenerId) || {};
         var prev = i ? hops[i - 1].km : null, trend = prev == null || h.km == null ? "" : h.km < prev ? " · closer" : " · drifted";
         caption(h.speakerId, (i + 1) + ". " + (sp.username || "?") + " described it, " + (ls.username || "?") + " pinned it",
-          (h.guess ? fmtKm(h.km) + " from where it began" : "no pin") + trend + " · +" + fmt(h.points) + " points", said(h.memo));
+          (h.guess ? fmtKm(h.km) + " from the place before" : "no pin") + trend + " · +" + fmt(h.points) + " points", said(h.memo));
         frame(2800);
       });
       // 3. the damage
       base(); pins(hops.length);
       var total = hops.reduce(function (a, h) { return a + (h.points || 0); }, 0), last = hops[hops.length - 1];
-      caption(chain.starter || (hops[0] && hops[0].speakerId), "Round the circle", (last ? "Last pin " + fmtKm(last.km) + " from where it began" : "") + " · " + fmt(total) + " points in all", "How well did you do as a group?");
+      caption(chain.starter || (hops[0] && hops[0].speakerId), "Round the circle", (last ? "Last pin " + fmtKm(last.km) + " from the place before" : "") + " · " + fmt(total) + " points in all", "How well did you do as a group?");
       frame(4500);
       gif.finish();
       return new Blob([gif.bytes()], { type: "image/gif" });

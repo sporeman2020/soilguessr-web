@@ -11,6 +11,7 @@
   html, body { margin: 0; height: 100%; background: #fcf5f0; }
   :root[data-theme="dark"] body { background: #0b1147; }
   #frame { position: fixed; left: 0; right: 0; bottom: 0; top: calc(48px + env(safe-area-inset-top, 0px)); width: 100%; height: calc(100% - 48px); border: 0; background: transparent; }
+  html.bb-ingame #frame { top: 0; height: 100%; } /* a game: no Soilguessr bar above it (js/toolbar.js) */
   .msg { padding: 80px 28px; font: 15px system-ui, sans-serif; color: #5d6180; }
   .msg a { color: #d81f60; }
 </style>

@@ -11,9 +11,14 @@ window.SoilLobby = (function () {
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function face(m, hostId) {
     var f = el("span", "bbl-face" + (m && hostId && m.id === hostId ? " host" : ""));
-    var src = m && (m.avatarUrl || m.avatar);
-    if (src && /^(https:\/\/|\/)/.test(src)) { var img = el("img"); img.alt = ""; img.src = src.charAt(0) === "/" ? BROBRO + src : src; f.appendChild(img); }
-    else f.textContent = ((m && m.username) || "?").charAt(0).toUpperCase();
+    // BroBro's picture: its public copy (/connect/pictures/…, like the toolbar) for an /avatars/ path; the initial if
+    // there's none or it doesn't load
+    var src = m && (m.avatarUrl || m.avatar), letter = ((m && m.username) || "?").charAt(0).toUpperCase();
+    if (src && /^\/avatars\//.test(src)) src = BROBRO + "/connect/pictures/" + src.slice(9);
+    else if (src && /^\/[A-Za-z0-9_\-\/.?=&]+$/.test(src)) src = BROBRO + src;
+    else if (!(src && /^https:\/\//.test(src))) src = null;
+    if (src) { var img = el("img"); img.alt = ""; img.src = src; img.onerror = function () { img.remove(); f.textContent = letter; }; f.appendChild(img); }
+    else f.textContent = letter;
     f.title = (m && m.username) || "";
     return f;
   }

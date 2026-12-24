@@ -1,0 +1,5706 @@
+{
+ "name": "Around the World",
+ "about": "500 random towns in countries with Street View (GeoNames, CC BY 4.0). Soil from tools/soil_for_map.py.",
+ "spots": [
+  {
+   "label": "Karlova Ves, Slovakia",
+   "lat": 48.15344,
+   "lng": 17.05522,
+   "soil": {
+    "texture": "loam",
+    "sand": 28.9,
+    "silt": 46.0,
+    "clay": 25.1,
+    "gravel": 10.8,
+    "organicCarbon": 61.6,
+    "ph": 5.7,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      25
+     ],
+     [
+      "Luvisols",
+      21
+     ],
+     [
+      "Calcisols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Las Gabias, Spain",
+   "lat": 37.13548,
+   "lng": -3.67029,
+   "soil": {
+    "texture": "loam",
+    "sand": 34.1,
+    "silt": 43.5,
+    "clay": 22.4,
+    "gravel": 13.3,
+    "organicCarbon": 19.4,
+    "ph": 7.6,
+    "nearKm": 3.3,
+    "wrb": "Calcisols",
+    "wrbTop": [
+     [
+      "Calcisols",
+      16
+     ],
+     [
+      "Cambisols",
+      16
+     ],
+     [
+      "Luvisols",
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Wainuiomata, New Zealand",
+   "lat": -41.26667,
+   "lng": 174.95,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 41.2,
+    "silt": 28.9,
+    "clay": 29.8,
+    "gravel": 12.9,
+    "organicCarbon": 173.3,
+    "ph": 5.2,
+    "nearKm": 3.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      25
+     ],
+     [
+      "Andosols",
+      21
+     ],
+     [
+      "Nitisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Sitges, Spain",
+   "lat": 41.23506,
+   "lng": 1.81193,
+   "soil": {
+    "texture": null,
+    "sand": null,
+    "silt": null,
+    "clay": null,
+    "gravel": null,
+    "organicCarbon": null,
+    "ph": null,
+    "nearKm": 0,
+    "wrb": null,
+    "wrbTop": [
+     [
+      "Albeluvisols",
+      null
+     ],
+     [
+      "Acrisols",
+      null
+     ],
+     [
+      "Fluvisols",
+      null
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Neiba, Dominican Republic",
+   "lat": 18.4898,
+   "lng": -71.41894,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 29.0,
+    "silt": 32.0,
+    "clay": 39.0,
+    "gravel": 13.2,
+    "organicCarbon": 31.3,
+    "ph": 6.9,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      15
+     ],
+     [
+      "Fluvisols",
+      11
+     ],
+     [
+      "Luvisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Lokeren, Belgium",
+   "lat": 51.10364,
+   "lng": 3.99339,
+   "soil": {
+    "texture": "sandy clay loam",
+    "sand": 54.0,
+    "silt": 22.4,
+    "clay": 23.6,
+    "gravel": 5.3,
+    "organicCarbon": 55.5,
+    "ph": 5.5,
+    "nearKm": 2.2,
+    "wrb": "Podzols",
+    "wrbTop": [
+     [
+      "Podzols",
+      32
+     ],
+     [
+      "Fluvisols",
+      22
+     ],
+     [
+      "Cambisols",
+      19
+     ]
+    ]
+   }
+  },
+  {
+   "label": "San Pablo Autopan, Mexico",
+   "lat": 19.35702,
+   "lng": -99.65714,
+   "soil": {
+    "texture": "sandy clay loam",
+    "sand": 45.8,
+    "silt": 25.8,
+    "clay": 28.3,
+    "gravel": 14.6,
+    "organicCarbon": 37.3,
+    "ph": 6.2,
+    "nearKm": 2.2,
+    "wrb": "Phaeozems",
+    "wrbTop": [
+     [
+      "Phaeozems",
+      18
+     ],
+     [
+      "Luvisols",
+      15
+     ],
+     [
+      "Vertisols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Karlovac, Croatia",
+   "lat": 45.49167,
+   "lng": 15.55,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 31.3,
+    "silt": 41.6,
+    "clay": 27.0,
+    "gravel": 4.1,
+    "organicCarbon": 56.7,
+    "ph": 6.3,
+    "nearKm": 2.2,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      32
+     ],
+     [
+      "Cambisols",
+      25
+     ],
+     [
+      "Gleysols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Sakurai, Japan",
+   "lat": 34.5,
+   "lng": 135.85,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 38.9,
+    "silt": 32.4,
+    "clay": 28.7,
+    "gravel": 10.1,
+    "organicCarbon": 53.8,
+    "ph": 5.4,
+    "nearKm": 3.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      28
+     ],
+     [
+      "Gleysols",
+      18
+     ],
+     [
+      "Acrisols",
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Chur, Switzerland",
+   "lat": 46.84986,
+   "lng": 9.53287,
+   "soil": {
+    "texture": "loam",
+    "sand": 42.9,
+    "silt": 36.7,
+    "clay": 20.4,
+    "gravel": 5.9,
+    "organicCarbon": 111.5,
+    "ph": 5.5,
+    "nearKm": 3.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      23
+     ],
+     [
+      "Luvisols",
+      16
+     ],
+     [
+      "Fluvisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Zvolen, Slovakia",
+   "lat": 48.57442,
+   "lng": 19.15324,
+   "soil": {
+    "texture": "silt loam",
+    "sand": 18.1,
+    "silt": 57.4,
+    "clay": 24.5,
+    "gravel": 9.5,
+    "organicCarbon": 56.9,
+    "ph": 6.2,
+    "nearKm": 2.2,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      18
+     ],
+     [
+      "Chernozems",
+      15
+     ],
+     [
+      "Cambisols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Zumarraga, Philippines",
+   "lat": 11.6388,
+   "lng": 124.8417,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 31.6,
+    "silt": 31.8,
+    "clay": 36.6,
+    "gravel": 5.4,
+    "organicCarbon": 48.4,
+    "ph": 5.3,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      24
+     ],
+     [
+      "Histosols",
+      15
+     ],
+     [
+      "Acrisols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Prievidza, Slovakia",
+   "lat": 48.77446,
+   "lng": 18.6275,
+   "soil": {
+    "texture": "silt loam",
+    "sand": 20.5,
+    "silt": 53.2,
+    "clay": 26.3,
+    "gravel": 6.9,
+    "organicCarbon": 46.8,
+    "ph": 6.7,
+    "nearKm": 2.2,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      20
+     ],
+     [
+      "Cambisols",
+      13
+     ],
+     [
+      "Chernozems",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Dzhankoy, Ukraine",
+   "lat": 45.7131,
+   "lng": 34.39273,
+   "soil": {
+    "texture": "silty clay loam",
+    "sand": 11.3,
+    "silt": 50.3,
+    "clay": 38.4,
+    "gravel": 11.4,
+    "organicCarbon": 39.2,
+    "ph": 7.4,
+    "nearKm": 2.2,
+    "wrb": "Chernozems",
+    "wrbTop": [
+     [
+      "Chernozems",
+      17
+     ],
+     [
+      "Cambisols",
+      15
+     ],
+     [
+      "Kastanozems",
+      15
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Pedroso, Portugal",
+   "lat": 41.41103,
+   "lng": -8.74897,
+   "soil": {
+    "texture": "loam",
+    "sand": 48.4,
+    "silt": 34.1,
+    "clay": 17.5,
+    "gravel": 10.9,
+    "organicCarbon": 73.6,
+    "ph": 5.4,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      16
+     ],
+     [
+      "Acrisols",
+      12
+     ],
+     [
+      "Leptosols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Gikongoro, Rwanda",
+   "lat": -2.46397,
+   "lng": 29.57389,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 43.0,
+    "silt": 18.1,
+    "clay": 38.9,
+    "gravel": 5.5,
+    "organicCarbon": 43.8,
+    "ph": 5.1,
+    "nearKm": 0,
+    "wrb": "Ferralsols",
+    "wrbTop": [
+     [
+      "Ferralsols",
+      28
+     ],
+     [
+      "Cambisols",
+      27
+     ],
+     [
+      "Acrisols",
+      23
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Yeang, Cambodia",
+   "lat": 13.54972,
+   "lng": 103.60905,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 22.4,
+    "silt": 38.3,
+    "clay": 39.3,
+    "gravel": 4.1,
+    "organicCarbon": 27.9,
+    "ph": 5.5,
+    "nearKm": 0,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      17
+     ],
+     [
+      "Fluvisols",
+      17
+     ],
+     [
+      "Gleysols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Parque Lefevre, Panama",
+   "lat": 9.02266,
+   "lng": -79.47864,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 33.2,
+    "silt": 33.6,
+    "clay": 33.2,
+    "gravel": 14.3,
+    "organicCarbon": 134.9,
+    "ph": 6.2,
+    "nearKm": 2.2,
+    "wrb": "Fluvisols",
+    "wrbTop": [
+     [
+      "Fluvisols",
+      15
+     ],
+     [
+      "Acrisols",
+      12
+     ],
+     [
+      "Vertisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Molde, Norway",
+   "lat": 62.73752,
+   "lng": 7.15912,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 63.8,
+    "silt": 31.5,
+    "clay": 4.7,
+    "gravel": 14.7,
+    "organicCarbon": 268.2,
+    "ph": 4.6,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      26
+     ],
+     [
+      "Podzols",
+      22
+     ],
+     [
+      "Gleysols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Kyzyl-Kyya, Kyrgyzstan",
+   "lat": 40.25684,
+   "lng": 72.12793,
+   "soil": {
+    "texture": "loam",
+    "sand": 29.7,
+    "silt": 46.1,
+    "clay": 24.2,
+    "gravel": 6.7,
+    "organicCarbon": 23.5,
+    "ph": 7.7,
+    "nearKm": 2.2,
+    "wrb": "Regosols",
+    "wrbTop": [
+     [
+      "Regosols",
+      20
+     ],
+     [
+      "Cambisols",
+      18
+     ],
+     [
+      "Calcisols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Shelek, Kazakhstan",
+   "lat": 43.59623,
+   "lng": 78.25745,
+   "soil": {
+    "texture": "loam",
+    "sand": 30.9,
+    "silt": 44.0,
+    "clay": 25.1,
+    "gravel": 6.7,
+    "organicCarbon": 25.4,
+    "ph": 7.5,
+    "nearKm": 0,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      14
+     ],
+     [
+      "Kastanozems",
+      13
+     ],
+     [
+      "Calcisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Chebba, Tunisia",
+   "lat": 35.23722,
+   "lng": 11.115,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 35.3,
+    "silt": 29.2,
+    "clay": 35.6,
+    "gravel": 8.5,
+    "organicCarbon": 46.3,
+    "ph": 7.7,
+    "nearKm": 2.2,
+    "wrb": "Regosols",
+    "wrbTop": [
+     [
+      "Regosols",
+      14
+     ],
+     [
+      "Cambisols",
+      13
+     ],
+     [
+      "Solonchaks",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Bankstown, Australia",
+   "lat": -33.91667,
+   "lng": 151.03333,
+   "soil": {
+    "texture": "sandy clay loam",
+    "sand": 59.3,
+    "silt": 19.7,
+    "clay": 21.0,
+    "gravel": 8.1,
+    "organicCarbon": 48.5,
+    "ph": 5.7,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      14
+     ],
+     [
+      "Luvisols",
+      13
+     ],
+     [
+      "Planosols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Protaras, Cyprus",
+   "lat": 35.0125,
+   "lng": 34.05833,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 29.3,
+    "silt": 39.5,
+    "clay": 31.3,
+    "gravel": 21.7,
+    "organicCarbon": 50.4,
+    "ph": 7.9,
+    "nearKm": 2.2,
+    "wrb": "Leptosols",
+    "wrbTop": [
+     [
+      "Leptosols",
+      11
+     ],
+     [
+      "Vertisols",
+      11
+     ],
+     [
+      "Luvisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "La Vega, Dominican Republic",
+   "lat": 19.22031,
+   "lng": -70.53101,
+   "soil": {
+    "texture": "clay",
+    "sand": 25.3,
+    "silt": 34.7,
+    "clay": 40.0,
+    "gravel": 5.3,
+    "organicCarbon": 39.8,
+    "ph": 5.7,
+    "nearKm": 2.2,
+    "wrb": "Vertisols",
+    "wrbTop": [
+     [
+      "Vertisols",
+      21
+     ],
+     [
+      "Cambisols",
+      12
+     ],
+     [
+      "Kastanozems",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Judita, Jordan",
+   "lat": 32.40792,
+   "lng": 35.70802,
+   "soil": {
+    "texture": "clay",
+    "sand": 12.9,
+    "silt": 38.6,
+    "clay": 48.4,
+    "gravel": 18.9,
+    "organicCarbon": 25.8,
+    "ph": 7.8,
+    "nearKm": 2.2,
+    "wrb": "Vertisols",
+    "wrbTop": [
+     [
+      "Vertisols",
+      20
+     ],
+     [
+      "Regosols",
+      17
+     ],
+     [
+      "Cambisols",
+      15
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Leuben, Germany",
+   "lat": 51.01122,
+   "lng": 13.82029,
+   "soil": {
+    "texture": "loam",
+    "sand": 41.7,
+    "silt": 36.4,
+    "clay": 21.9,
+    "gravel": 8.5,
+    "organicCarbon": 48.8,
+    "ph": 6.4,
+    "nearKm": 2.2,
+    "wrb": "Chernozems",
+    "wrbTop": [
+     [
+      "Chernozems",
+      18
+     ],
+     [
+      "Luvisols",
+      16
+     ],
+     [
+      "Cambisols",
+      15
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Villamontes, Bolivia",
+   "lat": -21.26235,
+   "lng": -63.46903,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 25.4,
+    "silt": 40.6,
+    "clay": 34.0,
+    "gravel": 8.2,
+    "organicCarbon": 29.4,
+    "ph": 6.1,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      16
+     ],
+     [
+      "Ferralsols",
+      8
+     ],
+     [
+      "Acrisols",
+      7
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Ulaangom, Mongolia",
+   "lat": 49.98111,
+   "lng": 92.06667,
+   "soil": {
+    "texture": "loam",
+    "sand": 42.8,
+    "silt": 35.3,
+    "clay": 21.9,
+    "gravel": 15.6,
+    "organicCarbon": 66.6,
+    "ph": 7.8,
+    "nearKm": 0,
+    "wrb": "Kastanozems",
+    "wrbTop": [
+     [
+      "Kastanozems",
+      20
+     ],
+     [
+      "Chernozems",
+      14
+     ],
+     [
+      "Cambisols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Nordstadt, Germany",
+   "lat": 52.38561,
+   "lng": 9.71586,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 54.7,
+    "silt": 25.5,
+    "clay": 19.7,
+    "gravel": 5.7,
+    "organicCarbon": 65.0,
+    "ph": 5.9,
+    "nearKm": 0,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      16
+     ],
+     [
+      "Cambisols",
+      15
+     ],
+     [
+      "Gleysols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Karhula, Finland",
+   "lat": 60.52156,
+   "lng": 26.93125,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 28.4,
+    "silt": 39.6,
+    "clay": 31.9,
+    "gravel": 12.6,
+    "organicCarbon": 144.9,
+    "ph": 5.3,
+    "nearKm": 0,
+    "wrb": "Gleysols",
+    "wrbTop": [
+     [
+      "Gleysols",
+      30
+     ],
+     [
+      "Cambisols",
+      19
+     ],
+     [
+      "Podzols",
+      19
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Ozamiz City, Philippines",
+   "lat": 8.1481,
+   "lng": 123.8405,
+   "soil": {
+    "texture": "clay",
+    "sand": 28.2,
+    "silt": 31.1,
+    "clay": 40.7,
+    "gravel": 3.0,
+    "organicCarbon": 103.4,
+    "ph": 5.5,
+    "nearKm": 2.2,
+    "wrb": "Acrisols",
+    "wrbTop": [
+     [
+      "Acrisols",
+      14
+     ],
+     [
+      "Cambisols",
+      13
+     ],
+     [
+      "Ferralsols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Bushekeri, Rwanda",
+   "lat": -2.4195,
+   "lng": 29.0908,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 27.0,
+    "silt": 36.0,
+    "clay": 36.9,
+    "gravel": 3.9,
+    "organicCarbon": 59.7,
+    "ph": 5.0,
+    "nearKm": 0,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      23
+     ],
+     [
+      "Acrisols",
+      18
+     ],
+     [
+      "Andosols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Villa Allende, Argentina",
+   "lat": -31.29368,
+   "lng": -64.2977,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 31.0,
+    "silt": 41.5,
+    "clay": 27.5,
+    "gravel": 6.9,
+    "organicCarbon": 23.1,
+    "ph": 6.3,
+    "nearKm": 2.2,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      18
+     ],
+     [
+      "Cambisols",
+      14
+     ],
+     [
+      "Regosols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Silkeborg, Denmark",
+   "lat": 56.1697,
+   "lng": 9.54508,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 59.2,
+    "silt": 28.4,
+    "clay": 12.3,
+    "gravel": 10.2,
+    "organicCarbon": 83.8,
+    "ph": 5.6,
+    "nearKm": 2.2,
+    "wrb": "Podzols",
+    "wrbTop": [
+     [
+      "Podzols",
+      21
+     ],
+     [
+      "Cambisols",
+      15
+     ],
+     [
+      "Arenosols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Xam Nua, Laos",
+   "lat": 20.4164,
+   "lng": 104.045,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 36.1,
+    "silt": 32.8,
+    "clay": 31.1,
+    "gravel": 14.9,
+    "organicCarbon": 30.1,
+    "ph": 5.8,
+    "nearKm": 0,
+    "wrb": "Acrisols",
+    "wrbTop": [
+     [
+      "Acrisols",
+      18
+     ],
+     [
+      "Luvisols",
+      15
+     ],
+     [
+      "Cambisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Ocaña, Colombia",
+   "lat": 8.23773,
+   "lng": -73.35604,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 32.9,
+    "silt": 33.1,
+    "clay": 34.1,
+    "gravel": 11.5,
+    "organicCarbon": 43.7,
+    "ph": 5.6,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      17
+     ],
+     [
+      "Acrisols",
+      15
+     ],
+     [
+      "Ferralsols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Cosamaloapan, Mexico",
+   "lat": 18.36759,
+   "lng": -95.79857,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 23.6,
+    "silt": 42.0,
+    "clay": 34.4,
+    "gravel": 10.9,
+    "organicCarbon": 37.6,
+    "ph": 6.9,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      18
+     ],
+     [
+      "Vertisols",
+      17
+     ],
+     [
+      "Gleysols",
+      15
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Okahandja, Namibia",
+   "lat": -21.98141,
+   "lng": 16.9029,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 78.2,
+    "silt": 12.8,
+    "clay": 8.9,
+    "gravel": 14.5,
+    "organicCarbon": 5.5,
+    "ph": 7.6,
+    "nearKm": 2.2,
+    "wrb": "Regosols",
+    "wrbTop": [
+     [
+      "Regosols",
+      45
+     ],
+     [
+      "Calcisols",
+      28
+     ],
+     [
+      "Leptosols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Yujing, Taiwan",
+   "lat": 23.12493,
+   "lng": 120.46138,
+   "soil": {
+    "texture": "silty clay loam",
+    "sand": 18.2,
+    "silt": 50.1,
+    "clay": 31.7,
+    "gravel": 6.8,
+    "organicCarbon": 22.3,
+    "ph": 6.3,
+    "nearKm": 0,
+    "wrb": "Acrisols",
+    "wrbTop": [
+     [
+      "Acrisols",
+      23
+     ],
+     [
+      "Cambisols",
+      21
+     ],
+     [
+      "Vertisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Tonota, Botswana",
+   "lat": -21.44236,
+   "lng": 27.46153,
+   "soil": {
+    "texture": "sandy clay loam",
+    "sand": 63.2,
+    "silt": 14.3,
+    "clay": 22.4,
+    "gravel": 4.6,
+    "organicCarbon": 6.8,
+    "ph": 6.8,
+    "nearKm": 0,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      24
+     ],
+     [
+      "Lixisols",
+      18
+     ],
+     [
+      "Arenosols",
+      18
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Johannisthal, Germany",
+   "lat": 52.44653,
+   "lng": 13.5066,
+   "soil": {
+    "texture": null,
+    "sand": null,
+    "silt": null,
+    "clay": null,
+    "gravel": null,
+    "organicCarbon": null,
+    "ph": null,
+    "nearKm": 0,
+    "wrb": "Chernozems",
+    "wrbTop": [
+     [
+      "Chernozems",
+      20
+     ],
+     [
+      "Cambisols",
+      10
+     ],
+     [
+      "Arenosols",
+      9
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Fabijoniškės, Lithuania",
+   "lat": 54.73333,
+   "lng": 25.24167,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 60.2,
+    "silt": 25.7,
+    "clay": 14.1,
+    "gravel": 6.5,
+    "organicCarbon": 97.6,
+    "ph": 5.5,
+    "nearKm": 2.2,
+    "wrb": "Albeluvisols",
+    "wrbTop": [
+     [
+      "Albeluvisols",
+      22
+     ],
+     [
+      "Luvisols",
+      21
+     ],
+     [
+      "Cambisols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Concarneau, France",
+   "lat": 47.87536,
+   "lng": -3.91896,
+   "soil": {
+    "texture": "loam",
+    "sand": 36.7,
+    "silt": 45.2,
+    "clay": 18.2,
+    "gravel": 10.4,
+    "organicCarbon": 64.1,
+    "ph": 5.8,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      38
+     ],
+     [
+      "Luvisols",
+      12
+     ],
+     [
+      "Acrisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Nikšić, Montenegro",
+   "lat": 42.7731,
+   "lng": 18.94446,
+   "soil": {
+    "texture": "loam",
+    "sand": 37.5,
+    "silt": 38.3,
+    "clay": 24.2,
+    "gravel": 14.1,
+    "organicCarbon": 60.9,
+    "ph": 6.4,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      34
+     ],
+     [
+      "Leptosols",
+      16
+     ],
+     [
+      "Luvisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Bayugan, Philippines",
+   "lat": 8.75611,
+   "lng": 125.7675,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 37.6,
+    "silt": 25.3,
+    "clay": 37.1,
+    "gravel": 9.9,
+    "organicCarbon": 73.3,
+    "ph": 5.0,
+    "nearKm": 0,
+    "wrb": "Ferralsols",
+    "wrbTop": [
+     [
+      "Ferralsols",
+      25
+     ],
+     [
+      "Cambisols",
+      16
+     ],
+     [
+      "Acrisols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Valenciennes, France",
+   "lat": 50.35909,
+   "lng": 3.52506,
+   "soil": {
+    "texture": "silt loam",
+    "sand": 13.9,
+    "silt": 65.1,
+    "clay": 21.0,
+    "gravel": 6.6,
+    "organicCarbon": 25.4,
+    "ph": 6.8,
+    "nearKm": 3.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      23
+     ],
+     [
+      "Luvisols",
+      18
+     ],
+     [
+      "Fluvisols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Panchagarh, Bangladesh",
+   "lat": 26.33338,
+   "lng": 88.55777,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 36.2,
+    "silt": 36.6,
+    "clay": 27.3,
+    "gravel": 7.4,
+    "organicCarbon": 19.6,
+    "ph": 5.7,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      26
+     ],
+     [
+      "Fluvisols",
+      20
+     ],
+     [
+      "Vertisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Sesvete, Croatia",
+   "lat": 45.83111,
+   "lng": 16.11639,
+   "soil": {
+    "texture": "loam",
+    "sand": 37.4,
+    "silt": 36.3,
+    "clay": 26.3,
+    "gravel": 6.9,
+    "organicCarbon": 69.8,
+    "ph": 6.1,
+    "nearKm": 2.2,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      29
+     ],
+     [
+      "Fluvisols",
+      19
+     ],
+     [
+      "Gleysols",
+      17
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Padua, Italy",
+   "lat": 45.40797,
+   "lng": 11.88586,
+   "soil": {
+    "texture": "silt loam",
+    "sand": 22.0,
+    "silt": 51.2,
+    "clay": 26.8,
+    "gravel": 11.4,
+    "organicCarbon": 50.0,
+    "ph": 7.5,
+    "nearKm": 8.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      28
+     ],
+     [
+      "Fluvisols",
+      18
+     ],
+     [
+      "Luvisols",
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Naphegy, Hungary",
+   "lat": 47.48841,
+   "lng": 19.0254,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 53.1,
+    "silt": 27.5,
+    "clay": 19.4,
+    "gravel": 13.8,
+    "organicCarbon": 54.3,
+    "ph": 6.1,
+    "nearKm": 3.3,
+    "wrb": "Chernozems",
+    "wrbTop": [
+     [
+      "Chernozems",
+      18
+     ],
+     [
+      "Calcisols",
+      15
+     ],
+     [
+      "Cambisols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Valencia, Ecuador",
+   "lat": -0.95312,
+   "lng": -79.35513,
+   "soil": {
+    "texture": "loam",
+    "sand": 35.7,
+    "silt": 40.8,
+    "clay": 23.4,
+    "gravel": 6.1,
+    "organicCarbon": 54.8,
+    "ph": 5.7,
+    "nearKm": 2.2,
+    "wrb": "Ferralsols",
+    "wrbTop": [
+     [
+      "Ferralsols",
+      14
+     ],
+     [
+      "Fluvisols",
+      12
+     ],
+     [
+      "Cambisols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Yangju, South Korea",
+   "lat": 37.83311,
+   "lng": 127.06169,
+   "soil": {
+    "texture": "loam",
+    "sand": 38.4,
+    "silt": 37.5,
+    "clay": 24.1,
+    "gravel": 14.5,
+    "organicCarbon": 50.8,
+    "ph": 6.4,
+    "nearKm": 2.2,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      30
+     ],
+     [
+      "Cambisols",
+      12
+     ],
+     [
+      "Fluvisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Al Khawr, Qatar",
+   "lat": 25.68389,
+   "lng": 51.50583,
+   "soil": {
+    "texture": "sandy clay loam",
+    "sand": 58.1,
+    "silt": 20.1,
+    "clay": 21.8,
+    "gravel": 9.9,
+    "organicCarbon": 5.9,
+    "ph": 7.9,
+    "nearKm": 2.2,
+    "wrb": "Solonchaks",
+    "wrbTop": [
+     [
+      "Solonchaks",
+      57
+     ],
+     [
+      "Regosols",
+      23
+     ],
+     [
+      "Fluvisols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Swords, Ireland",
+   "lat": 53.45972,
+   "lng": -6.21806,
+   "soil": {
+    "texture": "loam",
+    "sand": 37.4,
+    "silt": 39.7,
+    "clay": 22.8,
+    "gravel": 11.7,
+    "organicCarbon": 93.8,
+    "ph": 6.4,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      29
+     ],
+     [
+      "Podzols",
+      15
+     ],
+     [
+      "Gleysols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Hualmay, Peru",
+   "lat": -11.09639,
+   "lng": -77.61389,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 66.0,
+    "silt": 18.7,
+    "clay": 15.3,
+    "gravel": 12.6,
+    "organicCarbon": 26.1,
+    "ph": 7.6,
+    "nearKm": 0,
+    "wrb": "Leptosols",
+    "wrbTop": [
+     [
+      "Leptosols",
+      13
+     ],
+     [
+      "Luvisols",
+      12
+     ],
+     [
+      "Regosols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Khovd, Mongolia",
+   "lat": 48.00556,
+   "lng": 91.64194,
+   "soil": {
+    "texture": "loam",
+    "sand": 37.7,
+    "silt": 39.3,
+    "clay": 23.0,
+    "gravel": 11.8,
+    "organicCarbon": 29.4,
+    "ph": 7.7,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      14
+     ],
+     [
+      "Calcisols",
+      13
+     ],
+     [
+      "Kastanozems",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Dubrovnik, Croatia",
+   "lat": 42.64125,
+   "lng": 18.10909,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 36.5,
+    "silt": 30.3,
+    "clay": 33.2,
+    "gravel": 11.7,
+    "organicCarbon": 67.7,
+    "ph": 7.2,
+    "nearKm": 2.2,
+    "wrb": "Leptosols",
+    "wrbTop": [
+     [
+      "Leptosols",
+      57
+     ],
+     [
+      "Cambisols",
+      16
+     ],
+     [
+      "Acrisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Ventspils, Latvia",
+   "lat": 57.39485,
+   "lng": 21.56121,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 55.1,
+    "silt": 29.3,
+    "clay": 15.7,
+    "gravel": 10.4,
+    "organicCarbon": 98.8,
+    "ph": 6.2,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      20
+     ],
+     [
+      "Podzols",
+      16
+     ],
+     [
+      "Gleysols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Kampung Alor Mengkudu, Malaysia",
+   "lat": 6.08838,
+   "lng": 100.39167,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 31.3,
+    "silt": 37.4,
+    "clay": 31.3,
+    "gravel": 7.1,
+    "organicCarbon": 51.2,
+    "ph": 5.4,
+    "nearKm": 2.2,
+    "wrb": "Acrisols",
+    "wrbTop": [
+     [
+      "Acrisols",
+      16
+     ],
+     [
+      "Fluvisols",
+      15
+     ],
+     [
+      "Cambisols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "El Estor, Guatemala",
+   "lat": 15.53221,
+   "lng": -89.33111,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 31.0,
+    "silt": 32.9,
+    "clay": 36.1,
+    "gravel": 5.1,
+    "organicCarbon": 37.2,
+    "ph": 5.8,
+    "nearKm": 0,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      13
+     ],
+     [
+      "Phaeozems",
+      13
+     ],
+     [
+      "Acrisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "San Miguel, Costa Rica",
+   "lat": 9.87121,
+   "lng": -84.06084,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 36.2,
+    "silt": 31.8,
+    "clay": 32.0,
+    "gravel": 7.3,
+    "organicCarbon": 47.0,
+    "ph": 5.2,
+    "nearKm": 3.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      18
+     ],
+     [
+      "Acrisols",
+      17
+     ],
+     [
+      "Ferralsols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Alta Floresta d'Oeste, Brazil",
+   "lat": -11.96806,
+   "lng": -61.95417,
+   "soil": {
+    "texture": "sandy clay loam",
+    "sand": 53.3,
+    "silt": 21.5,
+    "clay": 25.2,
+    "gravel": 3.8,
+    "organicCarbon": 19.1,
+    "ph": 5.0,
+    "nearKm": 0,
+    "wrb": "Lixisols",
+    "wrbTop": [
+     [
+      "Lixisols",
+      25
+     ],
+     [
+      "Acrisols",
+      18
+     ],
+     [
+      "Nitisols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Ljubljana, Slovenia",
+   "lat": 46.05108,
+   "lng": 14.50513,
+   "soil": {
+    "texture": "loam",
+    "sand": 27.1,
+    "silt": 46.8,
+    "clay": 26.1,
+    "gravel": 11.2,
+    "organicCarbon": 77.2,
+    "ph": 6.0,
+    "nearKm": 3.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      31
+     ],
+     [
+      "Luvisols",
+      22
+     ],
+     [
+      "Leptosols",
+      9
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Pyeongtaek, South Korea",
+   "lat": 36.99472,
+   "lng": 127.08889,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 38.6,
+    "silt": 32.4,
+    "clay": 29.0,
+    "gravel": 6.7,
+    "organicCarbon": 27.0,
+    "ph": 5.9,
+    "nearKm": 2.2,
+    "wrb": "Fluvisols",
+    "wrbTop": [
+     [
+      "Fluvisols",
+      27
+     ],
+     [
+      "Luvisols",
+      20
+     ],
+     [
+      "Cambisols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Leblon, Brazil",
+   "lat": -22.98444,
+   "lng": -43.22315,
+   "soil": {
+    "texture": "loam",
+    "sand": 45.8,
+    "silt": 31.3,
+    "clay": 22.9,
+    "gravel": 8.2,
+    "organicCarbon": 46.4,
+    "ph": 5.3,
+    "nearKm": 3.3,
+    "wrb": "Ferralsols",
+    "wrbTop": [
+     [
+      "Ferralsols",
+      17
+     ],
+     [
+      "Acrisols",
+      11
+     ],
+     [
+      "Cambisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Dorking, United Kingdom",
+   "lat": 51.23228,
+   "lng": -0.3338,
+   "soil": {
+    "texture": "loam",
+    "sand": 27.6,
+    "silt": 45.6,
+    "clay": 26.8,
+    "gravel": 12.8,
+    "organicCarbon": 78.1,
+    "ph": 5.8,
+    "nearKm": 2.2,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      24
+     ],
+     [
+      "Cambisols",
+      21
+     ],
+     [
+      "Planosols",
+      18
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Villach, Austria",
+   "lat": 46.61028,
+   "lng": 13.85583,
+   "soil": {
+    "texture": "loam",
+    "sand": 37.4,
+    "silt": 38.4,
+    "clay": 24.2,
+    "gravel": 13.1,
+    "organicCarbon": 62.3,
+    "ph": 5.8,
+    "nearKm": 3.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      24
+     ],
+     [
+      "Luvisols",
+      20
+     ],
+     [
+      "Gleysols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Ruhango, Rwanda",
+   "lat": -2.2246,
+   "lng": 29.79088,
+   "soil": {
+    "texture": "sandy clay loam",
+    "sand": 47.4,
+    "silt": 18.3,
+    "clay": 34.3,
+    "gravel": 5.1,
+    "organicCarbon": 34.1,
+    "ph": 5.4,
+    "nearKm": 0,
+    "wrb": "Acrisols",
+    "wrbTop": [
+     [
+      "Acrisols",
+      57
+     ],
+     [
+      "Ferralsols",
+      20
+     ],
+     [
+      "Cambisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Colcapirhua, Bolivia",
+   "lat": -17.3857,
+   "lng": -66.23814,
+   "soil": {
+    "texture": "loam",
+    "sand": 42.0,
+    "silt": 36.4,
+    "clay": 21.7,
+    "gravel": 15.1,
+    "organicCarbon": 25.5,
+    "ph": 6.9,
+    "nearKm": 8.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      29
+     ],
+     [
+      "Fluvisols",
+      14
+     ],
+     [
+      "Arenosols",
+      9
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Shardara, Kazakhstan",
+   "lat": 41.25832,
+   "lng": 67.96991,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 25.6,
+    "silt": 43.9,
+    "clay": 30.5,
+    "gravel": 7.6,
+    "organicCarbon": 14.8,
+    "ph": 7.4,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      25
+     ],
+     [
+      "Regosols",
+      22
+     ],
+     [
+      "Calcisols",
+      21
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Tepa, Ghana",
+   "lat": 7.00595,
+   "lng": -2.16586,
+   "soil": {
+    "texture": "loam",
+    "sand": 47.0,
+    "silt": 31.1,
+    "clay": 21.9,
+    "gravel": 12.8,
+    "organicCarbon": 52.6,
+    "ph": 5.6,
+    "nearKm": 2.2,
+    "wrb": "Acrisols",
+    "wrbTop": [
+     [
+      "Acrisols",
+      29
+     ],
+     [
+      "Lixisols",
+      23
+     ],
+     [
+      "Cambisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Santa Cruz, Philippines",
+   "lat": 14.9127,
+   "lng": 120.56659,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 28.3,
+    "silt": 41.3,
+    "clay": 30.4,
+    "gravel": 4.7,
+    "organicCarbon": 32.9,
+    "ph": 6.3,
+    "nearKm": 0,
+    "wrb": "Vertisols",
+    "wrbTop": [
+     [
+      "Vertisols",
+      21
+     ],
+     [
+      "Cambisols",
+      18
+     ],
+     [
+      "Gleysols",
+      17
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Cyangugu, Rwanda",
+   "lat": -2.4846,
+   "lng": 28.9075,
+   "soil": {
+    "texture": "clay",
+    "sand": 23.0,
+    "silt": 34.9,
+    "clay": 42.1,
+    "gravel": 7.7,
+    "organicCarbon": 56.1,
+    "ph": 5.3,
+    "nearKm": 0,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      25
+     ],
+     [
+      "Acrisols",
+      20
+     ],
+     [
+      "Nitisols",
+      15
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Muş, Turkey",
+   "lat": 38.73163,
+   "lng": 41.48482,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 31.5,
+    "silt": 37.9,
+    "clay": 30.6,
+    "gravel": 20.1,
+    "organicCarbon": 79.0,
+    "ph": 6.8,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      25
+     ],
+     [
+      "Regosols",
+      15
+     ],
+     [
+      "Kastanozems",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Rijeka, Croatia",
+   "lat": 45.32673,
+   "lng": 14.44241,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 29.4,
+    "silt": 34.1,
+    "clay": 36.5,
+    "gravel": 5.6,
+    "organicCarbon": 69.0,
+    "ph": 6.5,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      43
+     ],
+     [
+      "Leptosols",
+      26
+     ],
+     [
+      "Acrisols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Stilfontein, South Africa",
+   "lat": -26.84493,
+   "lng": 26.76829,
+   "soil": {
+    "texture": "sandy clay loam",
+    "sand": 66.3,
+    "silt": 9.7,
+    "clay": 24.1,
+    "gravel": 5.1,
+    "organicCarbon": 11.7,
+    "ph": 6.4,
+    "nearKm": 3.3,
+    "wrb": "Lixisols",
+    "wrbTop": [
+     [
+      "Lixisols",
+      25
+     ],
+     [
+      "Luvisols",
+      17
+     ],
+     [
+      "Vertisols",
+      17
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Nebaj, Guatemala",
+   "lat": 15.40614,
+   "lng": -91.14682,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 36.4,
+    "silt": 34.4,
+    "clay": 29.2,
+    "gravel": 8.3,
+    "organicCarbon": 64.3,
+    "ph": 5.6,
+    "nearKm": 2.2,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      20
+     ],
+     [
+      "Cambisols",
+      16
+     ],
+     [
+      "Leptosols",
+      9
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Kretinga, Lithuania",
+   "lat": 55.8888,
+   "lng": 21.24448,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 52.9,
+    "silt": 31.9,
+    "clay": 15.2,
+    "gravel": 7.6,
+    "organicCarbon": 50.6,
+    "ph": 6.2,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      19
+     ],
+     [
+      "Gleysols",
+      17
+     ],
+     [
+      "Fluvisols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Eggenberg, Austria",
+   "lat": 47.07,
+   "lng": 15.39871,
+   "soil": {
+    "texture": "loam",
+    "sand": 31.6,
+    "silt": 44.5,
+    "clay": 23.9,
+    "gravel": 10.8,
+    "organicCarbon": 53.7,
+    "ph": 5.4,
+    "nearKm": 3.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      21
+     ],
+     [
+      "Luvisols",
+      15
+     ],
+     [
+      "Alisols",
+      9
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Nazilli, Turkey",
+   "lat": 37.91631,
+   "lng": 28.32225,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 34.8,
+    "silt": 36.1,
+    "clay": 29.2,
+    "gravel": 16.8,
+    "organicCarbon": 36.1,
+    "ph": 7.0,
+    "nearKm": 2.2,
+    "wrb": "Regosols",
+    "wrbTop": [
+     [
+      "Regosols",
+      19
+     ],
+     [
+      "Fluvisols",
+      15
+     ],
+     [
+      "Luvisols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Curridabat, Costa Rica",
+   "lat": 9.9139,
+   "lng": -84.03595,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 33.7,
+    "silt": 31.4,
+    "clay": 34.9,
+    "gravel": 6.2,
+    "organicCarbon": 58.8,
+    "ph": 5.4,
+    "nearKm": 3.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      15
+     ],
+     [
+      "Andosols",
+      12
+     ],
+     [
+      "Gleysols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Msaken, Tunisia",
+   "lat": 35.72917,
+   "lng": 10.58082,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 39.9,
+    "silt": 28.3,
+    "clay": 31.9,
+    "gravel": 9.2,
+    "organicCarbon": 26.7,
+    "ph": 7.7,
+    "nearKm": 2.2,
+    "wrb": "Leptosols",
+    "wrbTop": [
+     [
+      "Leptosols",
+      19
+     ],
+     [
+      "Cambisols",
+      18
+     ],
+     [
+      "Calcisols",
+      17
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Handlová, Slovakia",
+   "lat": 48.7276,
+   "lng": 18.76012,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 20.7,
+    "silt": 52.0,
+    "clay": 27.3,
+    "gravel": 12.1,
+    "organicCarbon": 57.5,
+    "ph": 5.9,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      20
+     ],
+     [
+      "Luvisols",
+      17
+     ],
+     [
+      "Albeluvisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "San Borja, Bolivia",
+   "lat": -14.85195,
+   "lng": -66.74954,
+   "soil": {
+    "texture": "loam",
+    "sand": 44.8,
+    "silt": 33.6,
+    "clay": 21.7,
+    "gravel": 3.2,
+    "organicCarbon": 32.8,
+    "ph": 5.4,
+    "nearKm": 2.2,
+    "wrb": "Ferralsols",
+    "wrbTop": [
+     [
+      "Ferralsols",
+      22
+     ],
+     [
+      "Lixisols",
+      15
+     ],
+     [
+      "Acrisols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Potosí, Bolivia",
+   "lat": -19.58361,
+   "lng": -65.75306,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 38.4,
+    "silt": 33.4,
+    "clay": 28.2,
+    "gravel": 21.2,
+    "organicCarbon": 26.4,
+    "ph": 7.1,
+    "nearKm": 0,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      34
+     ],
+     [
+      "Regosols",
+      15
+     ],
+     [
+      "Leptosols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Bendale, Canada",
+   "lat": 43.76681,
+   "lng": -79.25326,
+   "soil": {
+    "texture": "loam",
+    "sand": 42.5,
+    "silt": 38.6,
+    "clay": 18.9,
+    "gravel": 5.2,
+    "organicCarbon": 55.4,
+    "ph": 6.1,
+    "nearKm": 8.3,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      57
+     ],
+     [
+      "Cambisols",
+      11
+     ],
+     [
+      "Gleysols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "San José de Ocoa, Dominican Republic",
+   "lat": 18.54685,
+   "lng": -70.50692,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 29.6,
+    "silt": 33.3,
+    "clay": 37.2,
+    "gravel": 10.9,
+    "organicCarbon": 34.1,
+    "ph": 6.7,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      19
+     ],
+     [
+      "Acrisols",
+      14
+     ],
+     [
+      "Luvisols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Hokuto, Japan",
+   "lat": 35.83458,
+   "lng": 138.39606,
+   "soil": {
+    "texture": "loam",
+    "sand": 32.3,
+    "silt": 44.1,
+    "clay": 23.7,
+    "gravel": 12.8,
+    "organicCarbon": 45.2,
+    "ph": 6.2,
+    "nearKm": 0,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      21
+     ],
+     [
+      "Luvisols",
+      20
+     ],
+     [
+      "Fluvisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Lancaster, United Kingdom",
+   "lat": 54.04649,
+   "lng": -2.79988,
+   "soil": {
+    "texture": "loam",
+    "sand": 44.1,
+    "silt": 35.3,
+    "clay": 20.6,
+    "gravel": 13.1,
+    "organicCarbon": 139.9,
+    "ph": 5.3,
+    "nearKm": 3.3,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      24
+     ],
+     [
+      "Podzols",
+      22
+     ],
+     [
+      "Gleysols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Manaoag, Philippines",
+   "lat": 16.0438,
+   "lng": 120.4861,
+   "soil": {
+    "texture": "silty clay loam",
+    "sand": 19.2,
+    "silt": 48.5,
+    "clay": 32.3,
+    "gravel": 4.1,
+    "organicCarbon": 20.6,
+    "ph": 6.6,
+    "nearKm": 2.2,
+    "wrb": "Gleysols",
+    "wrbTop": [
+     [
+      "Gleysols",
+      40
+     ],
+     [
+      "Vertisols",
+      14
+     ],
+     [
+      "Cambisols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Talcahuano, Chile",
+   "lat": -36.72494,
+   "lng": -73.11684,
+   "soil": {
+    "texture": "loam",
+    "sand": 44.5,
+    "silt": 35.3,
+    "clay": 20.2,
+    "gravel": 13.6,
+    "organicCarbon": 157.9,
+    "ph": 6.1,
+    "nearKm": 2.2,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      15
+     ],
+     [
+      "Cambisols",
+      12
+     ],
+     [
+      "Leptosols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Quesada, Costa Rica",
+   "lat": 10.3266,
+   "lng": -84.432,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 37.9,
+    "silt": 30.6,
+    "clay": 31.5,
+    "gravel": 6.1,
+    "organicCarbon": 55.4,
+    "ph": 5.5,
+    "nearKm": 3.3,
+    "wrb": "Andosols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      20
+     ],
+     [
+      "Andosols",
+      20
+     ],
+     [
+      "Acrisols",
+      15
+     ]
+    ]
+   }
+  },
+  {
+   "label": "São Tiago de Custoias, Portugal",
+   "lat": 41.2,
+   "lng": -8.63333,
+   "soil": {
+    "texture": null,
+    "sand": null,
+    "silt": null,
+    "clay": null,
+    "gravel": null,
+    "organicCarbon": null,
+    "ph": null,
+    "nearKm": 0,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      20
+     ],
+     [
+      "Luvisols",
+      14
+     ],
+     [
+      "Leptosols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Azare, Nigeria",
+   "lat": 11.67478,
+   "lng": 10.19069,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 74.0,
+    "silt": 14.3,
+    "clay": 11.6,
+    "gravel": 3.8,
+    "organicCarbon": 7.8,
+    "ph": 6.6,
+    "nearKm": 2.2,
+    "wrb": "Arenosols",
+    "wrbTop": [
+     [
+      "Arenosols",
+      14
+     ],
+     [
+      "Cambisols",
+      14
+     ],
+     [
+      "Acrisols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Reinach, Switzerland",
+   "lat": 47.49702,
+   "lng": 7.59172,
+   "soil": {
+    "texture": "silt loam",
+    "sand": 12.9,
+    "silt": 62.5,
+    "clay": 24.6,
+    "gravel": 3.3,
+    "organicCarbon": 39.2,
+    "ph": 6.4,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      29
+     ],
+     [
+      "Fluvisols",
+      16
+     ],
+     [
+      "Leptosols",
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Rotorua, New Zealand",
+   "lat": -38.13874,
+   "lng": 176.24516,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 39.9,
+    "silt": 30.0,
+    "clay": 30.2,
+    "gravel": 10.0,
+    "organicCarbon": 121.3,
+    "ph": 5.5,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      16
+     ],
+     [
+      "Nitisols",
+      14
+     ],
+     [
+      "Andosols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Rapperswil, Switzerland",
+   "lat": 47.22557,
+   "lng": 8.82228,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 34.5,
+    "silt": 35.6,
+    "clay": 29.9,
+    "gravel": 5.2,
+    "organicCarbon": 70.3,
+    "ph": 5.8,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      27
+     ],
+     [
+      "Fluvisols",
+      16
+     ],
+     [
+      "Podzols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Čakovec, Croatia",
+   "lat": 46.38444,
+   "lng": 16.43389,
+   "soil": {
+    "texture": "loam",
+    "sand": 48.1,
+    "silt": 33.5,
+    "clay": 18.4,
+    "gravel": 9.4,
+    "organicCarbon": 47.0,
+    "ph": 6.2,
+    "nearKm": 2.2,
+    "wrb": "Fluvisols",
+    "wrbTop": [
+     [
+      "Fluvisols",
+      33
+     ],
+     [
+      "Cambisols",
+      17
+     ],
+     [
+      "Gleysols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Zürich (Kreis 3) / Sihlfeld, Switzerland",
+   "lat": 47.37382,
+   "lng": 8.51164,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 37.2,
+    "silt": 35.4,
+    "clay": 27.4,
+    "gravel": 8.5,
+    "organicCarbon": 58.3,
+    "ph": 6.1,
+    "nearKm": 0,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      25
+     ],
+     [
+      "Fluvisols",
+      17
+     ],
+     [
+      "Luvisols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Plovdiv, Bulgaria",
+   "lat": 42.15387,
+   "lng": 24.75001,
+   "soil": {
+    "texture": "loam",
+    "sand": 43.0,
+    "silt": 34.0,
+    "clay": 23.0,
+    "gravel": 5.7,
+    "organicCarbon": 42.3,
+    "ph": 7.1,
+    "nearKm": 3.3,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      16
+     ],
+     [
+      "Fluvisols",
+      12
+     ],
+     [
+      "Cambisols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Burgas, Bulgaria",
+   "lat": 42.50651,
+   "lng": 27.46886,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 26.0,
+    "silt": 34.5,
+    "clay": 39.5,
+    "gravel": 4.9,
+    "organicCarbon": 31.0,
+    "ph": 6.9,
+    "nearKm": 8.3,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      20
+     ],
+     [
+      "Chernozems",
+      11
+     ],
+     [
+      "Fluvisols",
+      9
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Valletta, Malta",
+   "lat": 35.89968,
+   "lng": 14.5148,
+   "soil": {
+    "texture": null,
+    "sand": null,
+    "silt": null,
+    "clay": null,
+    "gravel": null,
+    "organicCarbon": null,
+    "ph": null,
+    "nearKm": 0,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      25
+     ],
+     [
+      "Vertisols",
+      12
+     ],
+     [
+      "Cambisols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Mārupe, Latvia",
+   "lat": 56.90544,
+   "lng": 24.05113,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 62.8,
+    "silt": 27.7,
+    "clay": 9.5,
+    "gravel": 10.6,
+    "organicCarbon": 148.2,
+    "ph": 5.7,
+    "nearKm": 3.3,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      20
+     ],
+     [
+      "Gleysols",
+      15
+     ],
+     [
+      "Cambisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Accrington, United Kingdom",
+   "lat": 53.75379,
+   "lng": -2.35863,
+   "soil": {
+    "texture": "loam",
+    "sand": 45.7,
+    "silt": 34.0,
+    "clay": 20.2,
+    "gravel": 11.2,
+    "organicCarbon": 188.1,
+    "ph": 5.4,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      26
+     ],
+     [
+      "Luvisols",
+      20
+     ],
+     [
+      "Podzols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Xico, Mexico",
+   "lat": 19.42178,
+   "lng": -97.00819,
+   "soil": {
+    "texture": "sandy clay loam",
+    "sand": 46.9,
+    "silt": 26.1,
+    "clay": 27.0,
+    "gravel": 9.4,
+    "organicCarbon": 45.4,
+    "ph": 5.5,
+    "nearKm": 2.2,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      17
+     ],
+     [
+      "Cambisols",
+      15
+     ],
+     [
+      "Acrisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Farīj al Amīr, Qatar",
+   "lat": 25.28733,
+   "lng": 51.47136,
+   "soil": {
+    "texture": null,
+    "sand": null,
+    "silt": null,
+    "clay": null,
+    "gravel": null,
+    "organicCarbon": null,
+    "ph": null,
+    "nearKm": 0,
+    "wrb": "Solonchaks",
+    "wrbTop": [
+     [
+      "Solonchaks",
+      39
+     ],
+     [
+      "Regosols",
+      37
+     ],
+     [
+      "Fluvisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Dzüünharaa, Mongolia",
+   "lat": 48.85229,
+   "lng": 106.45786,
+   "soil": {
+    "texture": "loam",
+    "sand": 32.8,
+    "silt": 46.7,
+    "clay": 20.6,
+    "gravel": 10.6,
+    "organicCarbon": 41.8,
+    "ph": 7.2,
+    "nearKm": 2.2,
+    "wrb": "Kastanozems",
+    "wrbTop": [
+     [
+      "Kastanozems",
+      33
+     ],
+     [
+      "Chernozems",
+      9
+     ],
+     [
+      "Cambisols",
+      9
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Telok Blangah, Singapore",
+   "lat": 1.27472,
+   "lng": 103.81167,
+   "soil": {
+    "texture": null,
+    "sand": null,
+    "silt": null,
+    "clay": null,
+    "gravel": null,
+    "organicCarbon": null,
+    "ph": null,
+    "nearKm": 0,
+    "wrb": "Ferralsols",
+    "wrbTop": [
+     [
+      "Ferralsols",
+      26
+     ],
+     [
+      "Acrisols",
+      18
+     ],
+     [
+      "Cambisols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Windhoek, Namibia",
+   "lat": -22.55941,
+   "lng": 17.08323,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 72.8,
+    "silt": 15.2,
+    "clay": 12.0,
+    "gravel": 19.2,
+    "organicCarbon": 6.3,
+    "ph": 7.5,
+    "nearKm": 3.3,
+    "wrb": "Regosols",
+    "wrbTop": [
+     [
+      "Regosols",
+      25
+     ],
+     [
+      "Leptosols",
+      23
+     ],
+     [
+      "Calcisols",
+      15
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Palanga, Lithuania",
+   "lat": 55.9175,
+   "lng": 21.06861,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 55.3,
+    "silt": 28.2,
+    "clay": 16.6,
+    "gravel": 9.1,
+    "organicCarbon": 98.0,
+    "ph": 5.7,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      28
+     ],
+     [
+      "Podzols",
+      14
+     ],
+     [
+      "Gleysols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Béjar, Spain",
+   "lat": 40.38641,
+   "lng": -5.76341,
+   "soil": {
+    "texture": "loam",
+    "sand": 43.4,
+    "silt": 38.6,
+    "clay": 18.0,
+    "gravel": 18.7,
+    "organicCarbon": 74.3,
+    "ph": 5.8,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      42
+     ],
+     [
+      "Leptosols",
+      11
+     ],
+     [
+      "Luvisols",
+      9
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Černý Most, Czechia",
+   "lat": 50.10475,
+   "lng": 14.57974,
+   "soil": {
+    "texture": "silt loam",
+    "sand": 22.4,
+    "silt": 54.2,
+    "clay": 23.5,
+    "gravel": 9.4,
+    "organicCarbon": 50.4,
+    "ph": 6.6,
+    "nearKm": 3.3,
+    "wrb": "Chernozems",
+    "wrbTop": [
+     [
+      "Chernozems",
+      24
+     ],
+     [
+      "Luvisols",
+      22
+     ],
+     [
+      "Fluvisols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Qīr Moāv, Jordan",
+   "lat": 31.18248,
+   "lng": 35.69999,
+   "soil": {
+    "texture": "silty clay",
+    "sand": 14.6,
+    "silt": 45.3,
+    "clay": 40.1,
+    "gravel": 26.0,
+    "organicCarbon": 21.2,
+    "ph": 7.9,
+    "nearKm": 0,
+    "wrb": "Regosols",
+    "wrbTop": [
+     [
+      "Regosols",
+      18
+     ],
+     [
+      "Vertisols",
+      16
+     ],
+     [
+      "Luvisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Mukdahan, Thailand",
+   "lat": 16.54531,
+   "lng": 104.72351,
+   "soil": {
+    "texture": "sandy loam",
+    "sand": 55.2,
+    "silt": 27.1,
+    "clay": 17.6,
+    "gravel": 9.1,
+    "organicCarbon": 22.9,
+    "ph": 5.5,
+    "nearKm": 2.2,
+    "wrb": "Acrisols",
+    "wrbTop": [
+     [
+      "Acrisols",
+      20
+     ],
+     [
+      "Fluvisols",
+      12
+     ],
+     [
+      "Gleysols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Subotica, Serbia",
+   "lat": 46.1,
+   "lng": 19.66667,
+   "soil": {
+    "texture": "loam",
+    "sand": 47.5,
+    "silt": 31.0,
+    "clay": 21.5,
+    "gravel": 6.1,
+    "organicCarbon": 33.7,
+    "ph": 7.5,
+    "nearKm": 3.3,
+    "wrb": "Arenosols",
+    "wrbTop": [
+     [
+      "Arenosols",
+      19
+     ],
+     [
+      "Chernozems",
+      12
+     ],
+     [
+      "Cambisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Winneba, Ghana",
+   "lat": 5.35113,
+   "lng": -0.62313,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 43.5,
+    "silt": 29.5,
+    "clay": 27.1,
+    "gravel": 11.2,
+    "organicCarbon": 76.1,
+    "ph": 6.4,
+    "nearKm": 2.2,
+    "wrb": "Vertisols",
+    "wrbTop": [
+     [
+      "Vertisols",
+      13
+     ],
+     [
+      "Luvisols",
+      12
+     ],
+     [
+      "Acrisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Biatorbágy, Hungary",
+   "lat": 47.4706,
+   "lng": 18.81892,
+   "soil": {
+    "texture": "loam",
+    "sand": 35.7,
+    "silt": 46.1,
+    "clay": 18.3,
+    "gravel": 9.2,
+    "organicCarbon": 37.1,
+    "ph": 7.2,
+    "nearKm": 2.2,
+    "wrb": "Chernozems",
+    "wrbTop": [
+     [
+      "Chernozems",
+      22
+     ],
+     [
+      "Calcisols",
+      19
+     ],
+     [
+      "Cambisols",
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Magong, Taiwan",
+   "lat": 23.5654,
+   "lng": 119.58627,
+   "soil": {
+    "texture": "loam",
+    "sand": 40.9,
+    "silt": 34.3,
+    "clay": 24.8,
+    "gravel": 6.4,
+    "organicCarbon": 23.1,
+    "ph": 6.4,
+    "nearKm": 3.3,
+    "wrb": "Acrisols",
+    "wrbTop": [
+     [
+      "Acrisols",
+      18
+     ],
+     [
+      "Cambisols",
+      15
+     ],
+     [
+      "Fluvisols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Arys, Kazakhstan",
+   "lat": 42.43015,
+   "lng": 68.8087,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 24.4,
+    "silt": 44.4,
+    "clay": 31.1,
+    "gravel": 7.5,
+    "organicCarbon": 22.2,
+    "ph": 7.5,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      30
+     ],
+     [
+      "Regosols",
+      18
+     ],
+     [
+      "Calcisols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Kuseifa, Israel",
+   "lat": 31.24535,
+   "lng": 35.0931,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 32.6,
+    "silt": 34.8,
+    "clay": 32.6,
+    "gravel": 14.5,
+    "organicCarbon": 13.8,
+    "ph": 7.9,
+    "nearKm": 0,
+    "wrb": "Solonchaks",
+    "wrbTop": [
+     [
+      "Solonchaks",
+      21
+     ],
+     [
+      "Cambisols",
+      15
+     ],
+     [
+      "Calcisols",
+      12
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Situbondo, Indonesia",
+   "lat": -7.70623,
+   "lng": 114.00976,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 44.5,
+    "silt": 25.2,
+    "clay": 30.3,
+    "gravel": 8.6,
+    "organicCarbon": 28.1,
+    "ph": 6.4,
+    "nearKm": 2.2,
+    "wrb": "Ferralsols",
+    "wrbTop": [
+     [
+      "Ferralsols",
+      23
+     ],
+     [
+      "Cambisols",
+      10
+     ],
+     [
+      "Arenosols",
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Purranque, Chile",
+   "lat": -40.91305,
+   "lng": -73.15913,
+   "soil": {
+    "texture": "loam",
+    "sand": 36.8,
+    "silt": 39.4,
+    "clay": 23.8,
+    "gravel": 9.2,
+    "organicCarbon": 147.7,
+    "ph": 5.7,
+    "nearKm": 2.2,
+    "wrb": "Andosols",
+    "wrbTop": [
+     [
+      "Andosols",
+      46
+     ],
+     [
+      "Nitisols",
+      9
+     ],
+     [
+      "Cambisols",
+      5
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Tel Aviv, Israel",
+   "lat": 32.08088,
+   "lng": 34.78057,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 29.8,
+    "silt": 37.6,
+    "clay": 32.7,
+    "gravel": 13.9,
+    "organicCarbon": 53.8,
+    "ph": 7.6,
+    "nearKm": 8.3,
+    "wrb": "Calcisols",
+    "wrbTop": [
+     [
+      "Calcisols",
+      14
+     ],
+     [
+      "Arenosols",
+      12
+     ],
+     [
+      "Cambisols",
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Königsbrunn, Germany",
+   "lat": 48.27506,
+   "lng": 10.89178,
+   "soil": {
+    "texture": "loam",
+    "sand": 33.9,
+    "silt": 43.1,
+    "clay": 23.0,
+    "gravel": 12.2,
+    "organicCarbon": 64.2,
+    "ph": 5.9,
+    "nearKm": 3.3,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      23
+     ],
+     [
+      "Cambisols",
+      16
+     ],
+     [
+      "Fluvisols",
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Westminster-Branson, Canada",
+   "lat": 43.77881,
+   "lng": -79.45242,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 29.0,
+    "silt": 38.4,
+    "clay": 32.6,
+    "gravel": 3.4,
+    "organicCarbon": 51.3,
+    "ph": 6.6,
+    "nearKm": 3.3,
+    "wrb": "Luvisols",
+    "wrbTop": [
+     [
+      "Luvisols",
+      56
+     ],
+     [
+      "Gleysols",
+      14
+     ],
+     [
+      "Cambisols",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Mórfou, Cyprus",
+   "lat": 35.19869,
+   "lng": 32.99338,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 30.9,
+    "silt": 36.8,
+    "clay": 32.3,
+    "gravel": 10.4,
+    "organicCarbon": 40.1,
+    "ph": 7.4,
+    "nearKm": 2.2,
+    "wrb": "Cambisols",
+    "wrbTop": [
+     [
+      "Cambisols",
+      20
+     ],
+     [
+      "Regosols",
+      15
+     ],
+     [
+      "Vertisols",
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "label": "San Vicente de Moravia, Costa Rica",
+   "lat": 9.96164,
+   "lng": -84.0488,
+   "soil": {
+    "texture": "clay loam",
+    "sand": 35.8,
+    "silt": 35.1,
+    "clay": 29.1,
+    "gravel": 8.5,
+    "organicCarbon": 70.8,
+    "ph": 5.3,
+    "nearKm": 8.3,
+    "wrb": "Andosols",
+    "wrbTop": [
+     [
+      "Andosols",
+      11
+     ],
+     [
+      "Luvisols",
+      11
+     ],
+     [
+      "Ferralsols",
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "label": "Point Pedro, Sri Lanka",
+   "lat": 9.81667,
+   "lng": 80.23333
+  },
+  {
+   "label": "Avdiyivka, Ukraine",
+   "lat": 48.14019,
+   "lng": 37.75008
+  },
+  {
+   "label": "Daliyat al Karmel, Israel",
+   "lat": 32.69383,
+   "lng": 35.04686
+  },
+  {
+   "label": "Ou Bei Choan, Cambodia",
+   "lat": 13.77363,
+   "lng": 102.73731
+  },
+  {
+   "label": "Lira, Uganda",
+   "lat": 2.2499,
+   "lng": 32.89985
+  },
+  {
+   "label": "Naas, Ireland",
+   "lat": 53.21583,
+   "lng": -6.66694
+  },
+  {
+   "label": "An Muileann gCearr, Ireland",
+   "lat": 53.52466,
+   "lng": -7.3385
+  },
+  {
+   "label": "Kyrenia, Cyprus",
+   "lat": 35.33634,
+   "lng": 33.31729
+  },
+  {
+   "label": "Matara, Sri Lanka",
+   "lat": 5.94851,
+   "lng": 80.53528
+  },
+  {
+   "label": "Novo Mesto, Slovenia",
+   "lat": 45.80397,
+   "lng": 15.16886
+  },
+  {
+   "label": "Jessore, Bangladesh",
+   "lat": 23.16971,
+   "lng": 89.21371
+  },
+  {
+   "label": "Makkasan, Thailand",
+   "lat": 13.7523,
+   "lng": 100.54335
+  },
+  {
+   "label": "Massarosa, Italy",
+   "lat": 43.86638,
+   "lng": 10.34458
+  },
+  {
+   "label": "Villa Yapacaní, Bolivia",
+   "lat": -17.4,
+   "lng": -63.83333
+  },
+  {
+   "label": "Yverdon-les-Bains, Switzerland",
+   "lat": 46.77852,
+   "lng": 6.64115
+  },
+  {
+   "label": "San José del Guaviare, Colombia",
+   "lat": 2.56799,
+   "lng": -72.63972
+  },
+  {
+   "label": "Al Majaz, United Arab Emirates",
+   "lat": 25.32354,
+   "lng": 55.38774
+  },
+  {
+   "label": "Šibenik, Croatia",
+   "lat": 43.73429,
+   "lng": 15.8942
+  },
+  {
+   "label": "Daisen, Japan",
+   "lat": 39.44116,
+   "lng": 140.48961
+  },
+  {
+   "label": "Aguachica, Colombia",
+   "lat": 8.30844,
+   "lng": -73.6166
+  },
+  {
+   "label": "Sivas, Turkey",
+   "lat": 39.74833,
+   "lng": 37.01611
+  },
+  {
+   "label": "As Salţ, Jordan",
+   "lat": 32.03917,
+   "lng": 35.72722
+  },
+  {
+   "label": "Gyomaendrőd, Hungary",
+   "lat": 46.93333,
+   "lng": 20.83333
+  },
+  {
+   "label": "Phumĭ Âmpĭl Leu, Cambodia",
+   "lat": 12.00923,
+   "lng": 105.43409
+  },
+  {
+   "label": "La Dorada, Colombia",
+   "lat": 5.44783,
+   "lng": -74.66311
+  },
+  {
+   "label": "Assendelft, The Netherlands",
+   "lat": 52.46833,
+   "lng": 4.74306
+  },
+  {
+   "label": "Ghanzi, Botswana",
+   "lat": -21.69785,
+   "lng": 21.64581
+  },
+  {
+   "label": "Nagua, Dominican Republic",
+   "lat": 19.3832,
+   "lng": -69.8474
+  },
+  {
+   "label": "La Cruz, Chile",
+   "lat": -32.82748,
+   "lng": -71.22634
+  },
+  {
+   "label": "Aryanah, Tunisia",
+   "lat": 36.86012,
+   "lng": 10.19337
+  },
+  {
+   "label": "Belém, Portugal",
+   "lat": 38.69875,
+   "lng": -9.19289
+  },
+  {
+   "label": "Ishøj, Denmark",
+   "lat": 55.61543,
+   "lng": 12.35182
+  },
+  {
+   "label": "Moniquirá, Colombia",
+   "lat": 5.87638,
+   "lng": -73.57284
+  },
+  {
+   "label": "Gumel, Nigeria",
+   "lat": 12.6269,
+   "lng": 9.38807
+  },
+  {
+   "label": "Jyväskylä, Finland",
+   "lat": 62.24147,
+   "lng": 25.72088
+  },
+  {
+   "label": "Civitanova Marche, Italy",
+   "lat": 43.30491,
+   "lng": 13.72068
+  },
+  {
+   "label": "Aserrí, Costa Rica",
+   "lat": 9.86142,
+   "lng": -84.09266
+  },
+  {
+   "label": "Zouila, Tunisia",
+   "lat": 35.50056,
+   "lng": 11.06056
+  },
+  {
+   "label": "Deva, Romania",
+   "lat": 45.88333,
+   "lng": 22.9
+  },
+  {
+   "label": "Trat, Thailand",
+   "lat": 12.24364,
+   "lng": 102.51514
+  },
+  {
+   "label": "Azua, Dominican Republic",
+   "lat": 18.45319,
+   "lng": -70.7349
+  },
+  {
+   "label": "San José de Mayo, Uruguay",
+   "lat": -34.33898,
+   "lng": -56.71339
+  },
+  {
+   "label": "Brøndbyvester, Denmark",
+   "lat": 55.6455,
+   "lng": 12.41008
+  },
+  {
+   "label": "Al Ḩamīdīyah, United Arab Emirates",
+   "lat": 25.40001,
+   "lng": 55.52925
+  },
+  {
+   "label": "Kara-Balta, Kyrgyzstan",
+   "lat": 42.81423,
+   "lng": 73.84813
+  },
+  {
+   "label": "Al Muteena, United Arab Emirates",
+   "lat": 25.27375,
+   "lng": 55.32265
+  },
+  {
+   "label": "Patía, Colombia",
+   "lat": 2.06895,
+   "lng": -77.05273
+  },
+  {
+   "label": "Podunajské Biskupice, Slovakia",
+   "lat": 48.13246,
+   "lng": 17.20963
+  },
+  {
+   "label": "Otahuhu, New Zealand",
+   "lat": -36.9382,
+   "lng": 174.84019
+  },
+  {
+   "label": "Zhongxing New Village, Taiwan",
+   "lat": 23.95908,
+   "lng": 120.68516
+  },
+  {
+   "label": "Shama Junction, Ghana",
+   "lat": 5.01806,
+   "lng": -1.66437
+  },
+  {
+   "label": "Ogwashi-Uku, Nigeria",
+   "lat": 6.17811,
+   "lng": 6.52461
+  },
+  {
+   "label": "Hafnarfjörður, Iceland",
+   "lat": 64.0671,
+   "lng": -21.93774
+  },
+  {
+   "label": "Rundu, Namibia",
+   "lat": -17.91796,
+   "lng": 19.77314
+  },
+  {
+   "label": "Rocha, Uruguay",
+   "lat": -34.47995,
+   "lng": -54.33064
+  },
+  {
+   "label": "Josefstadt, Austria",
+   "lat": 48.21243,
+   "lng": 16.34549
+  },
+  {
+   "label": "Dabas, Hungary",
+   "lat": 47.18594,
+   "lng": 19.31091
+  },
+  {
+   "label": "Yilan, Taiwan",
+   "lat": 24.757,
+   "lng": 121.753
+  },
+  {
+   "label": "Mevasseret Tsiyyon, Israel",
+   "lat": 31.80186,
+   "lng": 35.15072
+  },
+  {
+   "label": "Chalthan, India",
+   "lat": 21.15421,
+   "lng": 72.96141
+  },
+  {
+   "label": "Háje, Czechia",
+   "lat": 50.03611,
+   "lng": 14.52672
+  },
+  {
+   "label": "Sydney, Australia",
+   "lat": -33.86785,
+   "lng": 151.20732
+  },
+  {
+   "label": "Bow, United Kingdom",
+   "lat": 51.52609,
+   "lng": -0.01665
+  },
+  {
+   "label": "Trzebinia, Poland",
+   "lat": 50.15931,
+   "lng": 19.46966
+  },
+  {
+   "label": "Al Hilāl ash Sharqīyah, Qatar",
+   "lat": 25.26042,
+   "lng": 51.54632
+  },
+  {
+   "label": "Farum, Denmark",
+   "lat": 55.80858,
+   "lng": 12.36066
+  },
+  {
+   "label": "Sabanitas, Panama",
+   "lat": 9.34521,
+   "lng": -79.80543
+  },
+  {
+   "label": "Lar, India",
+   "lat": 26.20394,
+   "lng": 83.96906
+  },
+  {
+   "label": "Aţ Ţafīlah, Jordan",
+   "lat": 30.83752,
+   "lng": 35.60442
+  },
+  {
+   "label": "Camberwell, Australia",
+   "lat": -37.84205,
+   "lng": 145.0694
+  },
+  {
+   "label": "Khuraybat as Sūq, Jordan",
+   "lat": 31.87913,
+   "lng": 35.92098
+  },
+  {
+   "label": "Coligny, South Africa",
+   "lat": -26.33172,
+   "lng": 26.32065
+  },
+  {
+   "label": "Holzwickede, Germany",
+   "lat": 51.5,
+   "lng": 7.63333
+  },
+  {
+   "label": "Boeng Kak Pir, Cambodia",
+   "lat": 11.57269,
+   "lng": 104.89022
+  },
+  {
+   "label": "Dārzciems, Latvia",
+   "lat": 56.94563,
+   "lng": 24.17459
+  },
+  {
+   "label": "Darnytsya, Ukraine",
+   "lat": 50.41596,
+   "lng": 30.69534
+  },
+  {
+   "label": "Las Matas de Farfán, Dominican Republic",
+   "lat": 18.87309,
+   "lng": -71.51656
+  },
+  {
+   "label": "Chalkída, Greece",
+   "lat": 38.46354,
+   "lng": 23.60284
+  },
+  {
+   "label": "Sieradz, Poland",
+   "lat": 51.59584,
+   "lng": 18.73023
+  },
+  {
+   "label": "Taman Pelangi, Malaysia",
+   "lat": 2.428,
+   "lng": 102.6801
+  },
+  {
+   "label": "Kuçovë, Albania",
+   "lat": 40.80028,
+   "lng": 19.91667
+  },
+  {
+   "label": "Al Ghānim, Qatar",
+   "lat": 25.27987,
+   "lng": 51.54037
+  },
+  {
+   "label": "Planadas, Colombia",
+   "lat": 3.19698,
+   "lng": -75.64506
+  },
+  {
+   "label": "Partizánske, Slovakia",
+   "lat": 48.62861,
+   "lng": 18.38455
+  },
+  {
+   "label": "Staré Mesto, Slovakia",
+   "lat": 48.15039,
+   "lng": 17.09002
+  },
+  {
+   "label": "Mytilene, Greece",
+   "lat": 39.10772,
+   "lng": 26.55529
+  },
+  {
+   "label": "Montecchio Maggiore-Alte Ceccato, Italy",
+   "lat": 45.50369,
+   "lng": 11.412
+  },
+  {
+   "label": "Taibao, Taiwan",
+   "lat": 23.45944,
+   "lng": 120.33222
+  },
+  {
+   "label": "Mahembe, Rwanda",
+   "lat": -2.2386,
+   "lng": 29.2929
+  },
+  {
+   "label": "Wufeng, Taiwan",
+   "lat": 24.0637,
+   "lng": 120.698
+  },
+  {
+   "label": "Aleksotas, Lithuania",
+   "lat": 54.88037,
+   "lng": 23.90842
+  },
+  {
+   "label": "Undurkhaan, Mongolia",
+   "lat": 47.31944,
+   "lng": 110.65556
+  },
+  {
+   "label": "Sankt Pölten, Austria",
+   "lat": 48.20762,
+   "lng": 15.63725
+  },
+  {
+   "label": "Puerto Varas, Chile",
+   "lat": -41.31946,
+   "lng": -72.98538
+  },
+  {
+   "label": "Wilmington, United States",
+   "lat": 39.74595,
+   "lng": -75.54659
+  },
+  {
+   "label": "Cetinje, Montenegro",
+   "lat": 42.39063,
+   "lng": 18.91417
+  },
+  {
+   "label": "Weligama, Sri Lanka",
+   "lat": 5.97501,
+   "lng": 80.42968
+  },
+  {
+   "label": "Berriozábal, Mexico",
+   "lat": 16.79944,
+   "lng": -93.27219
+  },
+  {
+   "label": "Taoyuan, Taiwan",
+   "lat": 24.99368,
+   "lng": 121.29696
+  },
+  {
+   "label": "Renca, Chile",
+   "lat": -33.4019,
+   "lng": -70.70619
+  },
+  {
+   "label": "Mahalapye, Botswana",
+   "lat": -23.10407,
+   "lng": 26.81421
+  },
+  {
+   "label": "Lenger, Kazakhstan",
+   "lat": 42.18152,
+   "lng": 69.88582
+  },
+  {
+   "label": "Akureyri, Iceland",
+   "lat": 65.68353,
+   "lng": -18.0878
+  },
+  {
+   "label": "Zinapécuaro de Figueroa, Mexico",
+   "lat": 19.86005,
+   "lng": -100.82731
+  },
+  {
+   "label": "Feriana, Tunisia",
+   "lat": 34.94529,
+   "lng": 8.56789
+  },
+  {
+   "label": "Vanves, France",
+   "lat": 48.82345,
+   "lng": 2.29025
+  },
+  {
+   "label": "Mohale's Hoek, Lesotho",
+   "lat": -30.15137,
+   "lng": 27.47691
+  },
+  {
+   "label": "Bagong Silangan, Philippines",
+   "lat": 14.706,
+   "lng": 121.108
+  },
+  {
+   "label": "Chrang Chamreh Muoy, Cambodia",
+   "lat": 11.63049,
+   "lng": 104.88542
+  },
+  {
+   "label": "Patigi, Nigeria",
+   "lat": 8.72851,
+   "lng": 5.75561
+  },
+  {
+   "label": "Nova Pazova, Serbia",
+   "lat": 44.94366,
+   "lng": 20.21931
+  },
+  {
+   "label": "Targówek, Poland",
+   "lat": 52.29185,
+   "lng": 21.04845
+  },
+  {
+   "label": "Grogol, Indonesia",
+   "lat": -7.60111,
+   "lng": 110.81861
+  },
+  {
+   "label": "Buikwe, Uganda",
+   "lat": 0.3375,
+   "lng": 33.01056
+  },
+  {
+   "label": "Talas, Kyrgyzstan",
+   "lat": 42.52256,
+   "lng": 72.2417
+  },
+  {
+   "label": "Mpondwe, Uganda",
+   "lat": 0.04008,
+   "lng": 29.7248
+  },
+  {
+   "label": "Auhammadpur Mājri, India",
+   "lat": 28.72922,
+   "lng": 77.03827
+  },
+  {
+   "label": "Keflavík, Iceland",
+   "lat": 64.00492,
+   "lng": -22.56242
+  },
+  {
+   "label": "San Ignacio de Velasco, Bolivia",
+   "lat": -16.37767,
+   "lng": -60.96472
+  },
+  {
+   "label": "Limuru, Kenya",
+   "lat": -1.1136,
+   "lng": 36.64205
+  },
+  {
+   "label": "Prey Veng, Cambodia",
+   "lat": 11.48682,
+   "lng": 105.32533
+  },
+  {
+   "label": "Napier, New Zealand",
+   "lat": -39.4926,
+   "lng": 176.91233
+  },
+  {
+   "label": "Curacaví, Chile",
+   "lat": -33.39762,
+   "lng": -71.12708
+  },
+  {
+   "label": "Janeng, Botswana",
+   "lat": -25.41667,
+   "lng": 25.55
+  },
+  {
+   "label": "Heredia, Costa Rica",
+   "lat": 9.99872,
+   "lng": -84.11587
+  },
+  {
+   "label": "Aydın, Turkey",
+   "lat": 37.84501,
+   "lng": 27.83963
+  },
+  {
+   "label": "Nalerigu, Ghana",
+   "lat": 10.52726,
+   "lng": -0.36982
+  },
+  {
+   "label": "Gobabis, Namibia",
+   "lat": -22.45338,
+   "lng": 18.97159
+  },
+  {
+   "label": "Mbarara, Uganda",
+   "lat": -0.60467,
+   "lng": 30.64851
+  },
+  {
+   "label": "La Plata, Argentina",
+   "lat": -34.92126,
+   "lng": -57.95442
+  },
+  {
+   "label": "Trinidad, Bolivia",
+   "lat": -14.83223,
+   "lng": -64.90335
+  },
+  {
+   "label": "Nafada, Nigeria",
+   "lat": 11.09596,
+   "lng": 11.33261
+  },
+  {
+   "label": "Arouca, Portugal",
+   "lat": 40.93057,
+   "lng": -8.24488
+  },
+  {
+   "label": "Akwatia, Ghana",
+   "lat": 6.04024,
+   "lng": -0.80876
+  },
+  {
+   "label": "Plymstock, United Kingdom",
+   "lat": 50.35999,
+   "lng": -4.09049
+  },
+  {
+   "label": "San José, Costa Rica",
+   "lat": 9.93388,
+   "lng": -84.08489
+  },
+  {
+   "label": "San Rafael, Costa Rica",
+   "lat": 9.92826,
+   "lng": -84.13537
+  },
+  {
+   "label": "Balboa, Colombia",
+   "lat": 2.04183,
+   "lng": -77.21646
+  },
+  {
+   "label": "Landstraße, Austria",
+   "lat": 48.2019,
+   "lng": 16.38792
+  },
+  {
+   "label": "Mafeteng, Lesotho",
+   "lat": -29.82299,
+   "lng": 27.23744
+  },
+  {
+   "label": "Harmanli, Bulgaria",
+   "lat": 41.93233,
+   "lng": 25.90172
+  },
+  {
+   "label": "Teyateyaneng, Lesotho",
+   "lat": -29.14719,
+   "lng": 27.74895
+  },
+  {
+   "label": "Kitengela, Kenya",
+   "lat": -1.47612,
+   "lng": 36.96144
+  },
+  {
+   "label": "Lingen, Germany",
+   "lat": 52.52269,
+   "lng": 7.32555
+  },
+  {
+   "label": "Mabare, Uganda",
+   "lat": -0.96667,
+   "lng": 30.45
+  },
+  {
+   "label": "Wageningen, The Netherlands",
+   "lat": 51.97,
+   "lng": 5.66667
+  },
+  {
+   "label": "San Carlos, Uruguay",
+   "lat": -34.79123,
+   "lng": -54.91824
+  },
+  {
+   "label": "Sidi Bouzid, Tunisia",
+   "lat": 35.03823,
+   "lng": 9.48494
+  },
+  {
+   "label": "Colón, Panama",
+   "lat": 9.36025,
+   "lng": -79.90019
+  },
+  {
+   "label": "Sanary-sur-Mer, France",
+   "lat": 43.11985,
+   "lng": 5.80155
+  },
+  {
+   "label": "Örebro, Sweden",
+   "lat": 59.27412,
+   "lng": 15.2066
+  },
+  {
+   "label": "Chopera, Spain",
+   "lat": 40.39476,
+   "lng": -3.69907
+  },
+  {
+   "label": "Nueva Loja, Ecuador",
+   "lat": 0.086,
+   "lng": -76.89528
+  },
+  {
+   "label": "Gürpınar, Turkey",
+   "lat": 40.992,
+   "lng": 28.603
+  },
+  {
+   "label": "Cachan, France",
+   "lat": 48.79632,
+   "lng": 2.33661
+  },
+  {
+   "label": "Massa, Italy",
+   "lat": 44.03541,
+   "lng": 10.13927
+  },
+  {
+   "label": "Uherské Hradiště, Czechia",
+   "lat": 49.06975,
+   "lng": 17.45969
+  },
+  {
+   "label": "Pedregal, Panama",
+   "lat": 9.0661,
+   "lng": -79.42577
+  },
+  {
+   "label": "Tullamore, Ireland",
+   "lat": 53.27389,
+   "lng": -7.48889
+  },
+  {
+   "label": "Hannan, Japan",
+   "lat": 34.33333,
+   "lng": 135.25
+  },
+  {
+   "label": "Herstal, Belgium",
+   "lat": 50.66415,
+   "lng": 5.62346
+  },
+  {
+   "label": "Ormoc, Philippines",
+   "lat": 11.00639,
+   "lng": 124.6075
+  },
+  {
+   "label": "Seoul, South Korea",
+   "lat": 37.566,
+   "lng": 126.9784
+  },
+  {
+   "label": "Sosnowiec, Poland",
+   "lat": 50.28682,
+   "lng": 19.10385
+  },
+  {
+   "label": "Woodlands, Singapore",
+   "lat": 1.43801,
+   "lng": 103.78877
+  },
+  {
+   "label": "Burunday, Kazakhstan",
+   "lat": 43.35567,
+   "lng": 76.85477
+  },
+  {
+   "label": "Košice, Slovakia",
+   "lat": 48.71441,
+   "lng": 21.25802
+  },
+  {
+   "label": "Békés, Hungary",
+   "lat": 46.76667,
+   "lng": 21.13333
+  },
+  {
+   "label": "Nzega, Rwanda",
+   "lat": -2.479,
+   "lng": 29.5564
+  },
+  {
+   "label": "Döbling, Austria",
+   "lat": 48.25,
+   "lng": 16.33333
+  },
+  {
+   "label": "Gries, Austria",
+   "lat": 47.06236,
+   "lng": 15.42421
+  },
+  {
+   "label": "Gierłoż, Poland",
+   "lat": 54.08134,
+   "lng": 21.49551
+  },
+  {
+   "label": "Phra Phutthabat, Thailand",
+   "lat": 14.72609,
+   "lng": 100.79584
+  },
+  {
+   "label": "Bergen, Norway",
+   "lat": 60.39299,
+   "lng": 5.32415
+  },
+  {
+   "label": "Linares, Chile",
+   "lat": -35.84667,
+   "lng": -71.59308
+  },
+  {
+   "label": "Savannakhet, Laos",
+   "lat": 16.5703,
+   "lng": 104.7622
+  },
+  {
+   "label": "Kashihara, Japan",
+   "lat": 34.58333,
+   "lng": 135.61667
+  },
+  {
+   "label": "Suzak, Kyrgyzstan",
+   "lat": 40.8982,
+   "lng": 72.90481
+  },
+  {
+   "label": "Foso, Ghana",
+   "lat": 5.70119,
+   "lng": -1.28657
+  },
+  {
+   "label": "Lumezzane, Italy",
+   "lat": 45.64789,
+   "lng": 10.26487
+  },
+  {
+   "label": "La Romana, Dominican Republic",
+   "lat": 18.42332,
+   "lng": -68.96635
+  },
+  {
+   "label": "Reykjavík, Iceland",
+   "lat": 64.13548,
+   "lng": -21.89541
+  },
+  {
+   "label": "Zug, Switzerland",
+   "lat": 47.17242,
+   "lng": 8.51745
+  },
+  {
+   "label": "Mochudi, Botswana",
+   "lat": -24.41667,
+   "lng": 26.15
+  },
+  {
+   "label": "Trångsund, Sweden",
+   "lat": 59.23333,
+   "lng": 18.13333
+  },
+  {
+   "label": "Manokwari, Indonesia",
+   "lat": -0.86291,
+   "lng": 134.06402
+  },
+  {
+   "label": "Neuchâtel, Switzerland",
+   "lat": 46.99179,
+   "lng": 6.931
+  },
+  {
+   "label": "Stockholm, Sweden",
+   "lat": 59.32938,
+   "lng": 18.06871
+  },
+  {
+   "label": "Piešťany, Slovakia",
+   "lat": 48.59479,
+   "lng": 17.82591
+  },
+  {
+   "label": "Narva, Estonia",
+   "lat": 59.37722,
+   "lng": 28.19028
+  },
+  {
+   "label": "Roermond, The Netherlands",
+   "lat": 51.19417,
+   "lng": 5.9875
+  },
+  {
+   "label": "Valdebernardo, Spain",
+   "lat": 40.40072,
+   "lng": -3.62133
+  },
+  {
+   "label": "Umm Suqaym, United Arab Emirates",
+   "lat": 25.15491,
+   "lng": 55.21015
+  },
+  {
+   "label": "Ratnapura, Sri Lanka",
+   "lat": 6.6858,
+   "lng": 80.4036
+  },
+  {
+   "label": "Ondo, Nigeria",
+   "lat": 7.09316,
+   "lng": 4.83528
+  },
+  {
+   "label": "La Banda, Peru",
+   "lat": -6.49265,
+   "lng": -76.34224
+  },
+  {
+   "label": "Gualaceo, Ecuador",
+   "lat": -2.89418,
+   "lng": -78.77907
+  },
+  {
+   "label": "San Ignacio de Sabaneta, Dominican Republic",
+   "lat": 19.47837,
+   "lng": -71.33932
+  },
+  {
+   "label": "Arcos de Valdevez, Portugal",
+   "lat": 41.84668,
+   "lng": -8.41905
+  },
+  {
+   "label": "Ṣuwayliḥ, Jordan",
+   "lat": 32.0221,
+   "lng": 35.84394
+  },
+  {
+   "label": "Skalica, Slovakia",
+   "lat": 48.8449,
+   "lng": 17.22635
+  },
+  {
+   "label": "San Juan Ixtayopan, Mexico",
+   "lat": 19.23187,
+   "lng": -98.99867
+  },
+  {
+   "label": "Morada Nova, Brazil",
+   "lat": -5.10667,
+   "lng": -38.3725
+  },
+  {
+   "label": "Bargny, Senegal",
+   "lat": 14.69707,
+   "lng": -17.23015
+  },
+  {
+   "label": "Berchem, Belgium",
+   "lat": 51.19021,
+   "lng": 4.43264
+  },
+  {
+   "label": "Šeškinė, Lithuania",
+   "lat": 54.70972,
+   "lng": 25.25053
+  },
+  {
+   "label": "Wondelgem, Belgium",
+   "lat": 51.08705,
+   "lng": 3.70909
+  },
+  {
+   "label": "Seongnam-si, South Korea",
+   "lat": 37.43861,
+   "lng": 127.13778
+  },
+  {
+   "label": "Saynshand, Mongolia",
+   "lat": 44.88239,
+   "lng": 110.11631
+  },
+  {
+   "label": "San José de los Olvera, Mexico",
+   "lat": 20.55257,
+   "lng": -100.41511
+  },
+  {
+   "label": "Sliema, Malta",
+   "lat": 35.91247,
+   "lng": 14.50175
+  },
+  {
+   "label": "Phuntsholing, Bhutan",
+   "lat": 26.85164,
+   "lng": 89.38837
+  },
+  {
+   "label": "Jawor, Poland",
+   "lat": 51.05132,
+   "lng": 16.19347
+  },
+  {
+   "label": "Esch-sur-Alzette, Luxembourg",
+   "lat": 49.49583,
+   "lng": 5.98056
+  },
+  {
+   "label": "Nijmegen, The Netherlands",
+   "lat": 51.8425,
+   "lng": 5.85278
+  },
+  {
+   "label": "Jakobsberg, Sweden",
+   "lat": 59.42268,
+   "lng": 17.83508
+  },
+  {
+   "label": "Haney, Canada",
+   "lat": 49.21667,
+   "lng": -122.6
+  },
+  {
+   "label": "Boon Lay, Singapore",
+   "lat": 1.311,
+   "lng": 103.694
+  },
+  {
+   "label": "Viby, Denmark",
+   "lat": 56.12259,
+   "lng": 10.15145
+  },
+  {
+   "label": "Psie Pole Zawidawie, Poland",
+   "lat": 51.14756,
+   "lng": 17.11438
+  },
+  {
+   "label": "Nässjö, Sweden",
+   "lat": 57.65307,
+   "lng": 14.69676
+  },
+  {
+   "label": "Etterbeek, Belgium",
+   "lat": 50.83272,
+   "lng": 4.38835
+  },
+  {
+   "label": "Fort St. John, Canada",
+   "lat": 56.24988,
+   "lng": -120.85292
+  },
+  {
+   "label": "Heusden, Belgium",
+   "lat": 51.03664,
+   "lng": 5.28013
+  },
+  {
+   "label": "Ishikari, Japan",
+   "lat": 43.23972,
+   "lng": 141.35389
+  },
+  {
+   "label": "Buerarema, Brazil",
+   "lat": -14.95944,
+   "lng": -39.29972
+  },
+  {
+   "label": "Ciudad Victoria, Mexico",
+   "lat": 23.74061,
+   "lng": -99.14364
+  },
+  {
+   "label": "Olivais, Portugal",
+   "lat": 38.76994,
+   "lng": -9.10674
+  },
+  {
+   "label": "Tempe Junction, United States",
+   "lat": 33.41421,
+   "lng": -111.94348
+  },
+  {
+   "label": "Sebeş, Romania",
+   "lat": 45.95646,
+   "lng": 23.571
+  },
+  {
+   "label": "Zaprešić, Croatia",
+   "lat": 45.85639,
+   "lng": 15.80778
+  },
+  {
+   "label": "Jos, Nigeria",
+   "lat": 9.92849,
+   "lng": 8.89212
+  },
+  {
+   "label": "Ongwediva, Namibia",
+   "lat": -17.77198,
+   "lng": 15.76564
+  },
+  {
+   "label": "Novena, Singapore",
+   "lat": 1.31697,
+   "lng": 103.8438
+  },
+  {
+   "label": "Cogan, Philippines",
+   "lat": 10.59306,
+   "lng": 124.01778
+  },
+  {
+   "label": "Karāla, India",
+   "lat": 28.73548,
+   "lng": 77.03522
+  },
+  {
+   "label": "Yew Tee, Singapore",
+   "lat": 1.39665,
+   "lng": 103.74738
+  },
+  {
+   "label": "Gabane, Botswana",
+   "lat": -24.66667,
+   "lng": 25.78222
+  },
+  {
+   "label": "Ath Thumāmah Khamsūn, Qatar",
+   "lat": 25.21958,
+   "lng": 51.55323
+  },
+  {
+   "label": "Donghae City, South Korea",
+   "lat": 37.54389,
+   "lng": 129.10694
+  },
+  {
+   "label": "Tampines Estate, Singapore",
+   "lat": 1.35806,
+   "lng": 103.94028
+  },
+  {
+   "label": "Bjelovar, Croatia",
+   "lat": 45.89789,
+   "lng": 16.85071
+  },
+  {
+   "label": "Chimbote, Peru",
+   "lat": -9.07508,
+   "lng": -78.59373
+  },
+  {
+   "label": "Śródmieście, Poland",
+   "lat": 52.22904,
+   "lng": 21.01644
+  },
+  {
+   "label": "Mo i Rana, Norway",
+   "lat": 66.31278,
+   "lng": 14.14278
+  },
+  {
+   "label": "Soweto, South Africa",
+   "lat": -26.26781,
+   "lng": 27.85849
+  },
+  {
+   "label": "Gossau, Switzerland",
+   "lat": 47.41551,
+   "lng": 9.25482
+  },
+  {
+   "label": "Toretsk, Ukraine",
+   "lat": 48.39477,
+   "lng": 37.8478
+  },
+  {
+   "label": "Warīsān, United Arab Emirates",
+   "lat": 25.16744,
+   "lng": 55.40708
+  },
+  {
+   "label": "Nahariyya, Israel",
+   "lat": 33.00892,
+   "lng": 35.09814
+  },
+  {
+   "label": "Naryn, Kyrgyzstan",
+   "lat": 41.4283,
+   "lng": 75.9957
+  },
+  {
+   "label": "Lumut, Malaysia",
+   "lat": 4.2323,
+   "lng": 100.6298
+  },
+  {
+   "label": "Newtonbrook West, Canada",
+   "lat": 43.78583,
+   "lng": -79.43142
+  },
+  {
+   "label": "Barceloneta, Puerto Rico",
+   "lat": 18.4505,
+   "lng": -66.53851
+  },
+  {
+   "label": "Bulgan, Mongolia",
+   "lat": 48.8125,
+   "lng": 103.53472
+  },
+  {
+   "label": "Cork, Ireland",
+   "lat": 51.89797,
+   "lng": -8.47061
+  },
+  {
+   "label": "Donggang, Taiwan",
+   "lat": 22.46515,
+   "lng": 120.44927
+  },
+  {
+   "label": "Aradíppou, Cyprus",
+   "lat": 34.94779,
+   "lng": 33.58813
+  },
+  {
+   "label": "Moreno, Argentina",
+   "lat": -34.63401,
+   "lng": -58.79138
+  },
+  {
+   "label": "Jogonalan, Indonesia",
+   "lat": -7.70361,
+   "lng": 110.53611
+  },
+  {
+   "label": "Zgorzelec, Poland",
+   "lat": 51.14942,
+   "lng": 15.00835
+  },
+  {
+   "label": "Or Akiva, Israel",
+   "lat": 32.5064,
+   "lng": 34.92087
+  },
+  {
+   "label": "Jelcz, Poland",
+   "lat": 51.02102,
+   "lng": 17.32095
+  },
+  {
+   "label": "Zarqa, Jordan",
+   "lat": 32.07275,
+   "lng": 36.08796
+  },
+  {
+   "label": "Ancud, Chile",
+   "lat": -41.8707,
+   "lng": -73.81622
+  },
+  {
+   "label": "Belo Oriente, Brazil",
+   "lat": -19.22,
+   "lng": -42.48361
+  },
+  {
+   "label": "Veszprém, Hungary",
+   "lat": 47.09327,
+   "lng": 17.91149
+  },
+  {
+   "label": "Nõmme, Estonia",
+   "lat": 59.37757,
+   "lng": 24.68587
+  },
+  {
+   "label": "Shu, Kazakhstan",
+   "lat": 43.60507,
+   "lng": 73.76221
+  },
+  {
+   "label": "Valvedditturai, Sri Lanka",
+   "lat": 9.81667,
+   "lng": 80.16667
+  },
+  {
+   "label": "Katoke, Uganda",
+   "lat": 0.75833,
+   "lng": 30.6825
+  },
+  {
+   "label": "Kōttakkal, India",
+   "lat": 11.00089,
+   "lng": 76.00618
+  },
+  {
+   "label": "Tudiyalūr, India",
+   "lat": 11.08159,
+   "lng": 76.94464
+  },
+  {
+   "label": "Guimarães, Portugal",
+   "lat": 41.44443,
+   "lng": -8.29619
+  },
+  {
+   "label": "Sochaczew, Poland",
+   "lat": 52.22944,
+   "lng": 20.23838
+  },
+  {
+   "label": "Rosa Zarate, Ecuador",
+   "lat": 0.32779,
+   "lng": -79.47407
+  },
+  {
+   "label": "Ilinden, North Macedonia",
+   "lat": 41.99297,
+   "lng": 21.58084
+  },
+  {
+   "label": "Santa Fé do Sul, Brazil",
+   "lat": -20.21111,
+   "lng": -50.92583
+  },
+  {
+   "label": "Solin, Croatia",
+   "lat": 43.5432,
+   "lng": 16.49314
+  },
+  {
+   "label": "Saltpond, Ghana",
+   "lat": 5.20913,
+   "lng": -1.06058
+  },
+  {
+   "label": "Drogheda, Ireland",
+   "lat": 53.71889,
+   "lng": -6.34778
+  },
+  {
+   "label": "Nu‘ayjah, Qatar",
+   "lat": 25.24617,
+   "lng": 51.53227
+  },
+  {
+   "label": "Tacna, Peru",
+   "lat": -18.01465,
+   "lng": -70.25362
+  },
+  {
+   "label": "Budapest XVII. kerület, Hungary",
+   "lat": 47.47997,
+   "lng": 19.25388
+  },
+  {
+   "label": "Futog, Serbia",
+   "lat": 45.23874,
+   "lng": 19.71416
+  },
+  {
+   "label": "Portlaoise, Ireland",
+   "lat": 53.03441,
+   "lng": -7.29979
+  },
+  {
+   "label": "Santiago de Cao, Peru",
+   "lat": -7.95889,
+   "lng": -79.23917
+  },
+  {
+   "label": "Durazno, Uruguay",
+   "lat": -33.38063,
+   "lng": -56.52312
+  },
+  {
+   "label": "Kobyłka, Poland",
+   "lat": 52.33953,
+   "lng": 21.19589
+  },
+  {
+   "label": "Acámbaro, Mexico",
+   "lat": 20.03248,
+   "lng": -100.72434
+  },
+  {
+   "label": "Poções, Brazil",
+   "lat": -14.52972,
+   "lng": -40.36528
+  },
+  {
+   "label": "Warragul, Australia",
+   "lat": -38.15912,
+   "lng": 145.93118
+  },
+  {
+   "label": "Cotuí, Dominican Republic",
+   "lat": 19.05385,
+   "lng": -70.15116
+  },
+  {
+   "label": "Dehiwala-Mount Lavinia, Sri Lanka",
+   "lat": 6.84019,
+   "lng": 79.87116
+  },
+  {
+   "label": "Springvale, Australia",
+   "lat": -37.94853,
+   "lng": 145.15274
+  },
+  {
+   "label": "Vyškov, Czechia",
+   "lat": 49.27747,
+   "lng": 16.99897
+  },
+  {
+   "label": "Menderes, Turkey",
+   "lat": 38.24963,
+   "lng": 27.13429
+  },
+  {
+   "label": "Patos Fshat, Albania",
+   "lat": 40.64278,
+   "lng": 19.65083
+  },
+  {
+   "label": "Hartbeestfontein-A, South Africa",
+   "lat": -25.44141,
+   "lng": 27.51114
+  },
+  {
+   "label": "Bourg-en-Bresse, France",
+   "lat": 46.20574,
+   "lng": 5.2258
+  },
+  {
+   "label": "Gampola, Sri Lanka",
+   "lat": 7.1643,
+   "lng": 80.5696
+  },
+  {
+   "label": "Genteng, Indonesia",
+   "lat": -8.36667,
+   "lng": 114.15
+  },
+  {
+   "label": "Tristán Suárez, Argentina",
+   "lat": -34.88982,
+   "lng": -58.56761
+  },
+  {
+   "label": "Jeffreys Bay, South Africa",
+   "lat": -34.04526,
+   "lng": 24.92146
+  },
+  {
+   "label": "Smederevo, Serbia",
+   "lat": 44.66436,
+   "lng": 20.92763
+  },
+  {
+   "label": "Jonava, Lithuania",
+   "lat": 55.08014,
+   "lng": 24.27544
+  },
+  {
+   "label": "San Juan, Puerto Rico",
+   "lat": 18.46633,
+   "lng": -66.10572
+  },
+  {
+   "label": "Zrenjanin, Serbia",
+   "lat": 45.38361,
+   "lng": 20.38194
+  },
+  {
+   "label": "Lausanne, Switzerland",
+   "lat": 46.516,
+   "lng": 6.63282
+  },
+  {
+   "label": "Fredrikstad, Norway",
+   "lat": 59.2181,
+   "lng": 10.9298
+  },
+  {
+   "label": "Tulcán, Ecuador",
+   "lat": 0.8124,
+   "lng": -77.71709
+  },
+  {
+   "label": "Nyamata, Rwanda",
+   "lat": -2.20419,
+   "lng": 30.14494
+  },
+  {
+   "label": "el Clot, Spain",
+   "lat": 41.40986,
+   "lng": 2.19053
+  },
+  {
+   "label": "Nunspeet, The Netherlands",
+   "lat": 52.37917,
+   "lng": 5.78611
+  },
+  {
+   "label": "Frederiksberg, Denmark",
+   "lat": 55.67938,
+   "lng": 12.53463
+  },
+  {
+   "label": "Gansbaai, South Africa",
+   "lat": -34.58301,
+   "lng": 19.35048
+  },
+  {
+   "label": "Vinto, Bolivia",
+   "lat": -17.39141,
+   "lng": -66.31681
+  },
+  {
+   "label": "Herent, Belgium",
+   "lat": 50.90861,
+   "lng": 4.67056
+  },
+  {
+   "label": "Wil, Switzerland",
+   "lat": 47.46152,
+   "lng": 9.04552
+  },
+  {
+   "label": "Whakatane, New Zealand",
+   "lat": -37.95855,
+   "lng": 176.98545
+  },
+  {
+   "label": "Guyancourt, France",
+   "lat": 48.77334,
+   "lng": 2.07393
+  },
+  {
+   "label": "Taman Senawang Indah, Malaysia",
+   "lat": 2.691,
+   "lng": 101.989
+  },
+  {
+   "label": "Levittown, Puerto Rico",
+   "lat": 18.44995,
+   "lng": -66.18156
+  },
+  {
+   "label": "Panzos, Guatemala",
+   "lat": 15.39862,
+   "lng": -89.64147
+  },
+  {
+   "label": "Andritz, Austria",
+   "lat": 47.11387,
+   "lng": 15.42348
+  },
+  {
+   "label": "Brno střed, Czechia",
+   "lat": 49.19343,
+   "lng": 16.60712
+  },
+  {
+   "label": "Montero, Bolivia",
+   "lat": -17.33874,
+   "lng": -63.25093
+  },
+  {
+   "label": "Komárno, Slovakia",
+   "lat": 47.76356,
+   "lng": 18.12263
+  },
+  {
+   "label": "Beni Khiar, Tunisia",
+   "lat": 36.46917,
+   "lng": 10.78222
+  },
+  {
+   "label": "Rēzekne, Latvia",
+   "lat": 56.51028,
+   "lng": 27.34
+  },
+  {
+   "label": "Bilthoven, The Netherlands",
+   "lat": 52.13,
+   "lng": 5.20139
+  },
+  {
+   "label": "Kayonza, Rwanda",
+   "lat": -1.9509,
+   "lng": 30.5205
+  },
+  {
+   "label": "Roskilde, Denmark",
+   "lat": 55.64152,
+   "lng": 12.08035
+  },
+  {
+   "label": "Matuga, Kenya",
+   "lat": -4.168,
+   "lng": 39.57068
+  },
+  {
+   "label": "San Fernando de Monte Cristi, Dominican Republic",
+   "lat": 19.84799,
+   "lng": -71.64604
+  },
+  {
+   "label": "Považská Bystrica, Slovakia",
+   "lat": 49.12153,
+   "lng": 18.42169
+  },
+  {
+   "label": "Siaya, Kenya",
+   "lat": 0.0607,
+   "lng": 34.28806
+  },
+  {
+   "label": "Patuakhali, Bangladesh",
+   "lat": 22.36833,
+   "lng": 90.3458
+  },
+  {
+   "label": "Tocumen, Panama",
+   "lat": 9.08939,
+   "lng": -79.3831
+  },
+  {
+   "label": "Salvaleón de Higüey, Dominican Republic",
+   "lat": 18.61501,
+   "lng": -68.70798
+  },
+  {
+   "label": "Parbatipur, Bangladesh",
+   "lat": 25.66369,
+   "lng": 88.93093
+  },
+  {
+   "label": "Raalte, The Netherlands",
+   "lat": 52.38583,
+   "lng": 6.275
+  },
+  {
+   "label": "Jumunjin, South Korea",
+   "lat": 37.89139,
+   "lng": 128.82583
+  },
+  {
+   "label": "Chenini Nahal, Tunisia",
+   "lat": 33.87223,
+   "lng": 10.05521
+  },
+  {
+   "label": "Kandyagash, Kazakhstan",
+   "lat": 49.46917,
+   "lng": 57.41865
+  },
+  {
+   "label": "Koh Kong, Cambodia",
+   "lat": 11.61531,
+   "lng": 102.9838
+  },
+  {
+   "label": "Újpest, Hungary",
+   "lat": 47.56863,
+   "lng": 19.08456
+  },
+  {
+   "label": "Sabanalarga, Colombia",
+   "lat": 10.63072,
+   "lng": -74.92214
+  },
+  {
+   "label": "Nonsan, South Korea",
+   "lat": 36.20389,
+   "lng": 127.08472
+  },
+  {
+   "label": "Struga, North Macedonia",
+   "lat": 41.17787,
+   "lng": 20.67894
+  },
+  {
+   "label": "Berezniaky, Ukraine",
+   "lat": 50.42627,
+   "lng": 30.60218
+  },
+  {
+   "label": "Kolonnawa, Sri Lanka",
+   "lat": 6.9329,
+   "lng": 79.8848
+  },
+  {
+   "label": "Shtip, North Macedonia",
+   "lat": 41.74583,
+   "lng": 22.19583
+  },
+  {
+   "label": "Gargždai, Lithuania",
+   "lat": 55.70951,
+   "lng": 21.39441
+  },
+  {
+   "label": "Bignona, Senegal",
+   "lat": 12.81028,
+   "lng": -16.22639
+  },
+  {
+   "label": "Candelaria, Puerto Rico",
+   "lat": 18.40411,
+   "lng": -66.20878
+  },
+  {
+   "label": "Zürich (Kreis 4) / Aussersihl, Switzerland",
+   "lat": 47.37752,
+   "lng": 8.52127
+  },
+  {
+   "label": "Ḩattā, United Arab Emirates",
+   "lat": 24.80073,
+   "lng": 56.12726
+  },
+  {
+   "label": "Maitland, Australia",
+   "lat": -32.73308,
+   "lng": 151.5574
+  },
+  {
+   "label": "Tambolaka, Indonesia",
+   "lat": -9.4283,
+   "lng": 119.238
+  },
+  {
+   "label": "El Tejar, Guatemala",
+   "lat": 14.64683,
+   "lng": -90.79122
+  },
+  {
+   "label": "Næstved, Denmark",
+   "lat": 55.22992,
+   "lng": 11.76092
+  },
+  {
+   "label": "Abakaliki, Nigeria",
+   "lat": 6.32485,
+   "lng": 8.11368
+  },
+  {
+   "label": "Nørresundby, Denmark",
+   "lat": 57.05877,
+   "lng": 9.92284
+  },
+  {
+   "label": "Chongoyape, Peru",
+   "lat": -6.64056,
+   "lng": -79.38917
+  },
+  {
+   "label": "Koprivnica, Croatia",
+   "lat": 46.16364,
+   "lng": 16.8297
+  },
+  {
+   "label": "Tortuguitas, Argentina",
+   "lat": -34.47513,
+   "lng": -58.75367
+  },
+  {
+   "label": "Joinville-le-Pont, France",
+   "lat": 48.82538,
+   "lng": 2.47458
+  },
+  {
+   "label": "Corabia, Romania",
+   "lat": 43.77513,
+   "lng": 24.50146
+  },
+  {
+   "label": "Ongata Rongai, Kenya",
+   "lat": -1.3953,
+   "lng": 36.764
+  },
+  {
+   "label": "Chimaltenango, Guatemala",
+   "lat": 14.65881,
+   "lng": -90.8216
+  },
+  {
+   "label": "Rudnyy, Kazakhstan",
+   "lat": 52.97244,
+   "lng": 63.11055
+  }
+ ]
+}

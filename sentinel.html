@@ -13,6 +13,11 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.
 #shot img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto;display:block}
 .modes{display:inline-flex;gap:4px}.modes button{padding:5px 10px;font-size:12px;background:var(--panel);color:var(--fg);border:1px solid var(--line)}.modes button.on{background:var(--accent);color:#04202c;border-color:var(--accent)}
 #photo{position:absolute;inset:0;background:#0b1118}
+/* Satellite / Topo, on the picture (bottom left, above the credits) */
+.view-switch{position:absolute;left:12px;bottom:64px;z-index:1000;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(11,17,24,.85);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.view-switch button{padding:6px 12px;border:0;border-radius:999px;background:none;color:#cfd6e4;font:700 12px system-ui,sans-serif;cursor:pointer}
+.view-switch button.on{background:#ffd166;color:#11151f}
+.topo-relief{mix-blend-mode:multiply;opacity:.75}
 #clue{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:max(12px,env(safe-area-inset-top,0px));z-index:500;max-width:min(380px,calc(100% - 24px));background:rgba(11,17,24,.88);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
 #clue h3{margin:0 0 2px;font-size:16px}#clue .meta{color:var(--muted);font-size:12px;margin-bottom:6px}#clue p{margin:4px 0}#clue .ask{margin-top:8px;color:var(--accent);font-weight:600}
 .ship{width:34px;height:34px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}.ship-tag{background:rgba(11,17,24,.85);color:#fff;border:0;border-radius:4px;padding:1px 6px;font:600 11px system-ui,sans-serif;box-shadow:none}.ship-tag:before{display:none}
@@ -109,13 +114,18 @@ var MODES = {
 };
 var mode = "ships"; // ship tracking only (the shipping-lanes photos mode is switched off)
 var photo = null, photoLayers = [];
-var map = L.map("map", { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([20, 10], 2);
+// pinpointable: the terrain map for the world view, then satellite imagery from zoom 10 down to street level (18), so
+// the pin can go on the exact harbour, pier or channel the Sentinel photo shows
+var map = L.map("map", { worldCopyJump: true, minZoom: 1, maxZoom: 18, zoomControl: true }).setView([20, 10], 2);
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles &copy; Esri", maxZoom: 9 }).addTo(map);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "Imagery &copy; Esri", minZoom: 10, maxZoom: 18 }).addTo(map);
 var $ = function (id) { return document.getElementById(id); };
 var pin = null, layers = [], party = null, shownKey = null, clockOffset = 0, api = null, submitted = false;
 var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 var fmt = function (n) { return Math.round(n || 0).toLocaleString(); };
-var ME = (function () { var u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser(); return u ? { id: u.id, username: u.username } : { id: "guest", username: "You" }; })();
+// a pin's distance: metres under 1 km, one decimal under 10 km, whole kilometres beyond
+var dist = function (km) { return km < 1 ? Math.round(km * 1000) + " m" : km < 10 ? km.toFixed(1) + " km" : fmt(km) + " km"; };
+var ME = (function () { var u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser(), g = !u && window.SoilGuest && SoilGuest.me(); return u ? { id: u.id, username: u.username, avatar: u.avatarUrl || u.avatar || null } : g ? { id: g.id, username: g.username } : { id: "guest", username: "You" }; })();
 var KIND = "soil-sentinel", TIMES_FALLBACK = [0, 30, 60, 90, 120, 180, 300];
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function button(text, cls, fn) { var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", function () { fn(b); }); return b; }
@@ -196,7 +206,7 @@ function renderLobby() {
   if (host) a.appendChild(button("Start", "", function (b) { b.disabled = true; send("party:start").then(function () { b.disabled = false; }); }));
 }
 $("lobTime").addEventListener("change", function () { send("party:settings", { timeLimit: Number(this.value) }); });
-function goHome() { (api ? api.emit("party:leave") : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
+function goHome() { (api ? api.leave() : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
 
 function enterRound() {
   submitted = false; clearMap(); showShip(party.location);
@@ -212,6 +222,38 @@ function updateRound() {
     $("msg").textContent = "Guess locked in. Waiting for the others (" + n + "/" + party.members.length + ")…";
   }
 }
+// The picture under the ship: the Sentinel-2 photo, or Topo: the land's relief (Esri's hill shading) with the water
+// in blue under it (Esri's ocean map, the relief blended over it), so coastlines, channels and harbours read
+// clearly. Neither has place names. The ship, its heading and its track are drawn on top either way.
+var photoMode = "sat", photoBase = [], photoYear = 2024, photoSwitch = null;
+try { if (localStorage.getItem("soilguessr-sentinel-view") === "topo") photoMode = "topo"; } catch (e) {}
+function setPhotoBase(mode) {
+  photoMode = mode;
+  try { localStorage.setItem("soilguessr-sentinel-view", mode); } catch (e) {}
+  photoBase.forEach(function (l) { photo.removeLayer(l); }); photoBase = [];
+  if (mode === "topo") {
+    // Esri's ocean map (blue water with its depth, land plain, no labels), then the relief blended over it
+    photoBase.push(L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 15, maxNativeZoom: 13 }).addTo(photo));
+    photoBase.push(L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}", { maxZoom: 15, maxNativeZoom: 15, className: "topo-relief" }).addTo(photo));
+  } else {
+    photoBase.push(L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-" + photoYear + "_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg", { maxZoom: 15, maxNativeZoom: 15 }).addTo(photo));
+  }
+  photoBase.forEach(function (l) { l.bringToBack(); });
+  if (photoSwitch) photoSwitch.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === mode); b.setAttribute("aria-pressed", String(b.dataset.v === mode)); });
+  var sc = $("scale"); if (sc && sc.textContent) sc.textContent = (mode === "topo" ? "Topo: relief with the water in blue" : "Sentinel-2 cloudless") + " · the ship is drawn where its track puts it";
+}
+function addPhotoSwitch() {
+  var box = document.createElement("div"); box.className = "view-switch"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Picture");
+  [["sat", "Satellite"], ["topo", "Topo"]].forEach(function (o) {
+    var b = document.createElement("button"); b.type = "button"; b.dataset.v = o[0]; b.textContent = o[1];
+    b.addEventListener("click", function (e) { e.stopPropagation(); setPhotoBase(o[0]); });
+    box.appendChild(b);
+  });
+  L.DomEvent.disableClickPropagation(box);
+  document.getElementById("photo").appendChild(box);
+  box.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === photoMode); b.setAttribute("aria-pressed", String(b.dataset.v === photoMode)); });
+  return box;
+}
 // the picture around the ship at T: the cloud-free Sentinel-2 mosaic of its year (2020-2024 exist), the ship on its
 // heading and the path it had come along (the two hours before T); you can zoom out a little but not wander off
 function showShip(s) {
@@ -219,7 +261,8 @@ function showShip(s) {
   if (!photo) { photo = L.map("photo", { zoomControl: false, attributionControl: false, minZoom: 11, maxZoom: 15, maxBoundsViscosity: 1 }); L.control.zoom({ position: "topright" }).addTo(photo);
     if (window.ResizeObserver) new ResizeObserver(function () { photo.invalidateSize(); }).observe(document.getElementById("photo")); }
   photoLayers.forEach(function (l) { photo.removeLayer(l); }); photoLayers = [];
-  photoLayers.push(L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-" + year + "_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg", { maxZoom: 15, maxNativeZoom: 15 }).addTo(photo));
+  photoYear = year; setPhotoBase(photoMode);            // the picture underneath: Satellite or Topo (the ship and track stay on top)
+  if (!photoSwitch) photoSwitch = addPhotoSwitch();
   var past = (s.track || []).map(function (p) { return [p[0], p[1]]; });
   past.push(at);
   if (past.length > 1) photoLayers.push(L.polyline(past, { color: "#ffd166", weight: 3, opacity: 0.85, dashArray: "2 7", lineCap: "round" }).addTo(photo));
@@ -230,7 +273,7 @@ function showShip(s) {
   photo.setMaxBounds([[at[0] - d, at[1] - dl], [at[0] + d, at[1] + dl]]);
   photo.invalidateSize(); photo.setView(at, 13);
   setTimeout(function () { photo.invalidateSize(); photo.setView(at, 13); }, 60);
-  $("scale").textContent = "Sentinel-2 cloudless · the ship is drawn where its track puts it";
+  $("scale").textContent = (photoMode === "topo" ? "Topo: relief with the water in blue" : "Sentinel-2 cloudless") + " · the ship is drawn where its track puts it";
   // only who the ship is: the picture already shows its heading and the path it came along
   $("clue").innerHTML = "<h3>" + esc(s.name) + '</h3><div class="meta">' + esc([s.type ? s.type.charAt(0).toUpperCase() + s.type.slice(1) : "Ship", s.flag ? "Flag: " + s.flag : ""].filter(Boolean).join(" · ")) + "</div>";
 }
@@ -264,11 +307,11 @@ function enterResults() {
     layers.push(L.polyline([ll, t], { color: c, weight: 2, dashArray: "6 6" }).addTo(map));
     layers.push(L.circleMarker(ll, { radius: 8, color: "#fff", weight: 2, fillColor: c, fillOpacity: 1 }).bindTooltip(g.username, { permanent: lr.guesses.length > 1, direction: "top" }).addTo(map));
   });
-  map.fitBounds(L.latLngBounds(fit).pad(0.4), { maxZoom: 11 });
+  map.fitBounds(L.latLngBounds(fit).pad(0.4), { maxZoom: 16 }); // close pins: zoom in far enough to see the gap
   var rows = lr.guesses.length > 1 ? "<table>" + lr.guesses.map(function (g, i) {
-    return '<tr class="' + (g.userId === ME.id ? "me" : "") + '"><td>' + (i + 1) + ". " + esc(g.username) + '</td><td class="n">' + (g.distanceKm == null ? "no pin" : fmt(g.distanceKm) + " km") + '</td><td class="n">' + fmt(g.points) + "</td></tr>";
+    return '<tr class="' + (g.userId === ME.id ? "me" : "") + '"><td>' + (i + 1) + ". " + esc(g.username) + '</td><td class="n">' + (g.distanceKm == null ? "no pin" : dist(g.distanceKm)) + '</td><td class="n">' + fmt(g.points) + "</td></tr>";
   }).join("") + "</table>" : "";
-  $("result").innerHTML = '<div class="pts">+' + fmt(mine ? mine.points : 0) + "</div><div><b>" + esc(p.name) + "</b> &middot; " + (mine && mine.distanceKm != null ? fmt(mine.distanceKm) + " km away" : "no pin") + "</div>"
+  $("result").innerHTML = '<div class="pts">+' + fmt(mine ? mine.points : 0) + "</div><div><b>" + esc(p.name) + "</b> &middot; " + (mine && mine.distanceKm != null ? dist(mine.distanceKm) + " away" : "no pin") + "</div>"
     + '<div class="sub">' + esc(p.area || "") + (p.time ? " &middot; " + esc(p.time) : "") + " &middot; " + p.answer.knots + " kn, heading " + p.answer.heading + "°. Its track: solid before, dashed after." + (p.placeholderName ? " (Placeholder name.)" : "") + "</div>" + rows;
   $("result").style.display = "block"; $("guess").style.display = "none";
   $("next").style.display = isHost() ? "" : "none"; $("next").textContent = party.isLastRound ? "Results" : "Next";
@@ -280,7 +323,7 @@ function enterFinal() {
   $("total").textContent = fmt(m ? m.points : 0); $("outof").textContent = "out of " + fmt(party.totalRounds * 5000);
   $("rows").innerHTML = ms.length > 1
     ? ms.map(function (x, i) { return "<tr><td>" + (i + 1) + ". " + esc(x.username) + "</td><td>" + fmt(x.points) + "</td></tr>"; }).join("")
-    : (party.history || []).map(function (h) { var g = h.guesses.find(function (x) { return x.userId === ME.id; }) || {}; return "<tr><td>" + esc(h.name) + "</td><td>" + (g.distanceKm == null ? "no pin" : fmt(g.distanceKm) + " km") + "</td><td>" + fmt(g.points) + "</td></tr>"; }).join("");
+    : (party.history || []).map(function (h) { var g = h.guesses.find(function (x) { return x.userId === ME.id; }) || {}; return "<tr><td>" + esc(h.name) + "</td><td>" + (g.distanceKm == null ? "no pin" : dist(g.distanceKm)) + "</td><td>" + fmt(g.points) + "</td></tr>"; }).join("");
   var a = $("endActs"); a.textContent = "";
   a.appendChild(button("Home", "ghost", goHome));
   if (isHost()) a.appendChild(button("Play again", "", function (b) { b.disabled = true; send("party:toLobby").then(function () { b.disabled = false; }); }));

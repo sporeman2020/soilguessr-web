@@ -98,9 +98,9 @@
     if (!cards.length) sec.appendChild(el("p", "muted", key === "custom" ? "Nobody has made a map yet." : "None yet."));
     return sec;
   }
-  // the map lists share one box: a tab for each, folded to just the titles until a tab is clicked (click it again to fold)
-  // (closed on every visit; stays as it is while the grid redraws for a filter)
-  var browse = { open: false, tab: "world" }, pickHead = null;
+  // the map lists share one box: a tab for each, World selected and open on every visit. Clicking the open tab folds
+  // its list away but keeps it selected; there's always one selected (it stays as it is while the grid redraws)
+  var browse = { open: true, tab: "world" }, pickHead = null;
   function browseBox(tabs) {
     var sec = el("section", "grid-group gg-browse");
     var head = el("header", "gg-head gg-tabs"), bar = el("div", "gg-tabbar"), panels = [];
@@ -108,13 +108,13 @@
     function sync() {
       sec.dataset.gtab = browse.tab; sec.dataset.open = browse.open ? "1" : "0";
       panels.forEach(function (p) { p.hidden = p.dataset.gtab !== browse.tab; });
-      bar.querySelectorAll(".gg-tab").forEach(function (b) { var on = b.dataset.gtab === browse.tab; b.setAttribute("aria-selected", String(on && browse.open)); b.classList.toggle("on", on); });
+      bar.querySelectorAll(".gg-tab").forEach(function (b) { var on = b.dataset.gtab === browse.tab; b.setAttribute("aria-selected", String(on)); b.setAttribute("aria-expanded", String(on && browse.open)); b.classList.toggle("on", on); });
     }
     tabs.forEach(function (t) {
       var b = el("button", "gg-tab gg-tab-" + t[0]); b.type = "button"; b.dataset.gtab = t[0]; b.setAttribute("role", "tab");
       b.appendChild(el("span", "gg-tab-name", t[1])); b.appendChild(el("span", "gg-count", String(t[3].length)));
       b.addEventListener("click", function () {
-        if (browse.open && browse.tab === t[0]) browse.open = false; else { browse.tab = t[0]; browse.open = true; }
+        if (browse.tab === t[0]) browse.open = !browse.open; else { browse.tab = t[0]; browse.open = true; }
         sync();
       });
       bar.appendChild(b);

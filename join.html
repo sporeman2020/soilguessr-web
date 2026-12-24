@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en" data-soil-page="join">
+<head>
+<script src="js/route.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Soilguessr: Join a game</title>
+<script>var _t = null; try { _t = localStorage.getItem("soilguessr-theme"); } catch (e) {} document.documentElement.setAttribute("data-theme", _t || "dark");</script>
+<style>
+  :root { --fg: #1f2a1c; --muted: #4f5a46; --accent: #3f6b2a; --accent-fg: #ffffff; --line: rgba(60,50,30,0.25); --error: #a33a2a; --panel: rgba(255,255,255,0.9); --bg: #c9a66b; color-scheme: light; }
+  :root[data-theme="dark"] { --fg: #e8ecdf; --muted: #c9cfbf; --accent: #7fb35a; --accent-fg: #10170b; --line: rgba(255,255,255,0.18); --error: #f0a090; --panel: rgba(22,28,18,0.9); --bg: #2b2318; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; margin: 0; }
+  body { min-height: 100vh; min-height: 100dvh; color: var(--fg); background: var(--bg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; display: grid; place-items: center;
+    padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .card { width: 100%; max-width: 340px; background: var(--panel); border: 1px solid var(--line); border-radius: 28px; padding: 26px; box-shadow: 0 10px 30px rgba(0,0,0,0.18); }
+  .logo { display: block; width: 100%; max-width: 260px; margin: 0 auto 6px; }
+  h1 { margin: 6px 0 0; font-size: 1.1rem; text-align: center; }
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin: 16px 0 6px; }
+  input { width: 100%; font: inherit; color: var(--fg); background: rgba(255,255,255,0.7); border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px; min-width: 0; }
+  :root[data-theme="dark"] input { background: rgba(0,0,0,0.25); }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #sub { font-weight: 700; letter-spacing: 0.06em; }
+  button { width: 100%; margin: 20px 0 0; font: inherit; font-weight: 700; color: var(--accent-fg); background: var(--accent); border: 0; border-radius: 14px; padding: 11px; cursor: pointer; }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .msg { margin: 12px 0 0; font-size: 0.9rem; text-align: center; color: var(--muted); }
+  .msg.err { color: var(--error); }
+  .msg:empty { display: none; }
+  .help { color: var(--muted); text-align: center; font-size: 0.85rem; margin: 16px 0 0; }
+  .help a { color: var(--accent); font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<main class="card">
+  <img class="logo" src="images/soilguessr-logo.svg" alt="Soilguessr">
+  <h1>Join a friend's game</h1>
+  <p class="msg" id="sub"></p>
+  <form id="f" autocomplete="off">
+    <input type="hidden" id="code">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="24" placeholder="What should the others call you?">
+    <button type="submit" id="go">Join</button>
+  </form>
+  <p class="msg" id="msg" role="status"></p>
+  <p class="help">No BroBro account needed. <a href="/" id="login">Log in with BroBro instead</a></p>
+</main>
+<script src="js/config.js"></script>
+<script src="js/brobro.js"></script>
+<script src="js/soil-host.js"></script>
+<script>
+// Joining with a party code: 3 letters (any case) and a name. You're a guest in the host's game: it runs in their
+// browser, yours connects to it directly (PeerJS). Then you're taken to the game's page and follow the host from there.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  // the code comes in the host's link (/#join/abc): nothing to type but a name
+  var m = location.hash.match(/^#join\/([A-Za-z]{3})$/);
+  if (m) { $("code").value = m[1].toLowerCase(); $("sub").textContent = "Game " + m[1].toUpperCase(); }
+  else { $("f").hidden = true; $("sub").textContent = "Ask the host for their party link, then open it here."; }
+  var g = window.SoilGuest && SoilGuest.me(), u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser();
+  // logged in with BroBro: you join as yourself, no name needed
+  // a guest's name starts as a gemstone (keep it, or type your own)
+  var GEMS = ["Amethyst", "Sapphire", "Emerald", "Ruby", "Topaz", "Opal", "Garnet", "Jade", "Onyx", "Peridot", "Citrine", "Aquamarine", "Tourmaline", "Tanzanite", "Moonstone", "Lapis", "Turquoise", "Agate", "Jasper", "Obsidian", "Spinel", "Zircon", "Malachite", "Amber", "Quartz", "Beryl", "Alexandrite", "Carnelian", "Sunstone", "Iolite"];
+  var gem = function () { return GEMS[Math.floor(Math.random() * GEMS.length)]; };
+  // logged in with BroBro: join your friend from the Friends list instead (you'll see their guests there too)
+  if (u) {
+    $("f").hidden = true; $("login").parentNode.hidden = true;
+    $("sub").textContent = "You're logged in with BroBro: join your friend from the Friends list.";
+    var home = document.createElement("button"); home.type = "button"; home.textContent = "Go to the Friends list";
+    home.addEventListener("click", function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; });
+    $("sub").after(home);
+    return;
+  }
+  $("name").value = g && g.username ? g.username : gem();
+  if (m) $("name").focus();
+  function say(t, err) { $("msg").textContent = t || ""; $("msg").className = "msg" + (err ? " err" : ""); }
+  $("f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var code = $("code").value.trim().toLowerCase(), name = $("name").value.replace(/\s+/g, " ").trim().slice(0, 24);
+    if (!/^[a-z]{3}$/.test(code)) { say("Open the host's party link to join.", true); return; }
+    if (!name) { name = gem(); $("name").value = name; }
+    var me;
+    if (u) me = { id: u.id, username: u.username, avatar: u.avatar || null };
+    else {
+      var id = g && g.id ? g.id : "guest-" + Math.random().toString(36).slice(2, 12);
+      SoilGuest.set({ id: id, username: name, code: code });
+      me = { id: id, username: name, avatar: null };
+    }
+    $("go").disabled = true; say("Looking for the game " + code.toUpperCase() + "…");
+    // the host's tab may be away or reconnecting: say so, and keep trying
+    var waitMsg = setTimeout(function () { say("Waiting for the host's connection… (still trying; keep this page open)"); }, 6000);
+    SoilHost.joinCode(code, me).then(function (st) {
+      clearTimeout(waitMsg);
+      say("You're in. Taking you to the game…");
+      // the game's page (SoilHost follows the host from here on)
+      var page = { "soil-classic": "game", "soil-satellite": "satsoil", "soil-voicememo": "voicememo", "soil-sentinel": "sentinel", "soil-wikirace": "wikirace" }[st.kind];
+      if (page && window.SoilRoute && SoilRoute.current() !== page) SoilRoute.go(page);
+    }, function (err) {
+      clearTimeout(waitMsg);
+      if (!u) { var keep = SoilGuest.me(); if (keep) SoilGuest.set({ id: keep.id, username: keep.username }); } // no code: not in a game
+      $("go").disabled = false; say(err.message || "Couldn't join.", true);
+    });
+  });
+  $("login").addEventListener("click", function (e) { e.preventDefault(); if (window.BroBro && BroBro.logIn) BroBro.logIn(); });
+})();
+</script>
+</body>
+</html>

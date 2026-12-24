@@ -12,6 +12,11 @@
   var BROBRO = "https://brobro.druvce.pro";
   var me_script = document.currentScript;
   var GUEST = me_script && me_script.hasAttribute("data-guest");
+  // someone in a game they joined with its party code, without a BroBro login: the pill, and a sidebar with just the
+  // party (the host and the others in the game) and a Join button that signs them up with BroBro
+  var GPARTY = false;
+  try { GPARTY = !GUEST && !localStorage.getItem("soilguessr-token") && !!(window.SoilGuest && SoilGuest.me()); } catch (e) {}
+  if (GPARTY) GUEST = true;
   var DARK_TOKENS = me_script && me_script.hasAttribute("data-dark-tokens");
   var SIDE_KEY = "soilguessr-sidebar";
   var INGAME = document.documentElement.hasAttribute("data-soil-ingame"); // a game, or the profile: the floating pill, no top bar
@@ -65,6 +70,7 @@
     '.tb-side .chat-b .n,.tb-tab[data-unread]:not([data-unread=""])::after{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font:700 10px/16px system-ui,sans-serif;text-align:center}' +
     '.tb-tab[data-unread]:not([data-unread=""])::after{content:attr(data-unread)}' +
     '.tb-chat{margin:0 0 12px;border:1px solid var(--tb-line);border-radius:12px;background:var(--tb-field);display:flex;flex-direction:column;overflow:hidden}' +
+    '.tb-chat[hidden]{display:none!important}' + // BroBro's friend chat only while a conversation is open (some pages have no [hidden] rule)
     '.tb-chat .ch-h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--tb-line)}' +
     '.tb-chat .ch-t{display:flex;align-items:center;gap:8px;flex:1;min-width:0}.tb-chat .ch-t img,.tb-chat .ch-t .ph{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;background:#2a3170}' +
     '.tb-chat .ch-s{font-size:11px;color:var(--tb-muted)}.tb-chat .ch-s.on{color:#46c46e}' +
@@ -80,6 +86,21 @@
     '.tb-tile{display:flex;align-items:center;gap:8px;padding:8px 12px;border:0;border-radius:12px;background:var(--tb-bg);color:var(--tb-fg);box-shadow:0 6px 18px rgba(0,0,0,.3);text-align:left;cursor:pointer;font:13px system-ui,sans-serif}' +
     '.tb-tile img,.tb-tile .ph{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:#2a3170}.tb-tile span{display:flex;flex-direction:column;min-width:0}.tb-tile span span{color:var(--tb-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.tb-side .join{flex:none;padding:4px 10px;border:0;border-radius:8px;background:#f4ad34;color:#1a1d33;font:700 12px system-ui,sans-serif;cursor:pointer}' +
+    '.tb-side .invite{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--tb-line)}' +
+    '.tb-side .invite .code{display:flex;gap:8px;align-items:baseline;margin-right:auto}.tb-side .invite .code span{color:var(--tb-muted);font-size:12px}' +
+    '.tb-side .invite .code b{font:800 18px ui-monospace,Consolas,monospace;letter-spacing:.14em}' +
+    '.tb-side .invite .msg{flex-basis:100%;margin:0;font-size:12px}.tb-side .invite .msg:empty{display:none}' +
+    // the party chat
+    '.tb-side .pchat{flex-basis:100%;width:100%;margin-top:10px;padding-top:10px;border-top:1px solid var(--tb-line)}' +
+    // a set height (it never grows), and the text fades out at the top as it scrolls
+    '.tb-side .pc-list{height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:8px;padding-top:14px;font-size:13px;line-height:1.35;overflow-wrap:anywhere;' +
+      '-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 26px);mask-image:linear-gradient(to bottom,transparent 0,#000 26px)}' +
+    '.tb-side .pc-list>:first-child{margin-top:auto}' +
+    '.tb-side .pc-list .msg{margin:0;font-size:12px}.tb-side .pc-m b{color:var(--tb-muted);font-weight:700}.tb-side .pc-m.me b{color:#f4ad34}' +
+    '.tb-side .pc-m{display:flex;align-items:flex-start;gap:7px}.tb-side .pc-t{flex:1;min-width:0}' +
+    '.tb-side .pc-m img,.tb-side .pc-m .ph{width:22px;height:22px;flex:none;border-radius:50%;object-fit:cover;background:#2a3170;display:grid;place-items:center;font-size:10px;color:#fff}' +
+    '.tb-side .pc-at{flex:none;margin-left:4px;color:var(--tb-muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}' +
+    '.tb-side .pc-form{display:flex;gap:6px}.tb-side .pc-form input{flex:1;min-width:0;padding:7px 11px;border:1px solid var(--tb-line);border-radius:999px;background:var(--tb-field);color:var(--tb-fg);font:inherit;font-size:13px}' +
     '.tb-side .leave{width:100%;margin-top:8px;padding:8px;border:1px solid var(--tb-line);border-radius:10px;background:var(--tb-bg);color:var(--tb-fg);font:700 14px system-ui,sans-serif;cursor:pointer}' +
     '.tb-side .find{position:relative;margin-bottom:14px}' +
     '.tb-side .find input{width:100%;padding:9px 12px 9px 32px;border:1px solid var(--tb-line);border-radius:999px;background:var(--tb-field);color:var(--tb-fg);font:inherit}' +
@@ -89,6 +110,8 @@
     'header.bar{padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 250px)!important}' +
     '.mark{display:none!important}' +
     (INGAME ? 'header.bar{display:none!important}' : '') +
+    // in a game the pill and the sidebar sit above the game's own bars (Wikipedia Duels' top bar leaves room: --tb-w)
+    'html[data-soil-ingame] .tb,html[data-soil-ingame] .tb-menu{z-index:130}html[data-soil-ingame] .tb-side{z-index:125}html[data-soil-ingame] .tb-tab{z-index:126}' +
     '.theme-toggle{display:none!important}' +
     '@media (max-width:600px){.tb .who .nm{display:none}header.bar{padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 150px)!important}}' +
     // phones, as BroBro does it at 820px: no edge tab, a Players button opens the sidebar over the page; the name hides
@@ -113,6 +136,7 @@
     '.tb-top{position:fixed;top:0;left:0;right:0;z-index:40;height:48px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:env(safe-area-inset-top,0px) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));background:var(--tb-bg);color:var(--tb-fg);box-shadow:0 1px 0 var(--tb-line)}' +
     '.tb-top .brand{display:flex;align-items:center;gap:8px;justify-self:start;color:inherit;text-decoration:none;font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em}' +
     '.tb-top .brand img{height:30px;width:auto;display:block}' +
+    '.tb-top .brand .round{display:none}' +
     '.tb-top .mid{min-width:0;display:flex;justify-content:center}' +
     '.tb-top .mid .search{flex:none!important;width:min(340px,38vw);margin:0!important}' +
     '.tb-top .mid .search input{background:var(--tb-field)!important;border-color:var(--tb-line)!important;color:var(--tb-fg)!important;padding:6px 12px 6px 32px!important;font-size:.85rem!important}' +
@@ -133,11 +157,24 @@
     'body.has-tb-top{padding-top:calc(48px + env(safe-area-inset-top,0px))}' +
     'html.tb-docked,html.tb-docked body{overflow:hidden}html.tb-docked body{position:fixed;top:0;left:0;bottom:0;right:280px;overflow-y:auto;overflow-x:hidden}html.tb-docked .tb-side{width:280px;box-shadow:none;border-left:1px solid var(--tb-line)}html.tb-docked .tb-tab{display:none}' +
     'body.has-tb-top>.bar,body.has-tb-top header.bar{display:none!important}' +
+    // a BroBro game framed in Soilguessr (bb.html, e.g. the daily map): no Soilguessr bar round it, just the icon pill
+    // at the top right and the game's chips (mode, round, score) floating over the game, like the soil game pages
+    'html.bb-ingame .tb-top{background:none;box-shadow:none;pointer-events:none}' +
+    'html.bb-ingame .tb-top .brand{visibility:hidden}' +
+    'html.bb-ingame .tb-top .mid,html.bb-ingame .tb-top .tb{pointer-events:auto}' +
+    'html.bb-ingame .tb-top .tb{background:var(--tb-bg);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.28);padding:5px 8px}' +
+    'html.bb-ingame .tb-top .chip{box-shadow:0 2px 8px rgba(0,0,0,.25)}' +
+    'html.bb-ingame body.has-tb-top{padding-top:0}' +
     // phones: the logo crops to its pin (BroBro shows just its round mark), the search takes the room that's left,
     // and the sidebar opens under the bar like BroBro's
     '@media (max-width:820px){' +
       '.tb-top{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}' +
-      '.tb-top .brand{width:26px;height:34px;overflow:hidden}.tb-top .brand img{height:34px;max-width:none;margin-left:-18px}' +
+      // phones: the site icon in a circle with a white border, instead of the full logo
+      '.tb-top .brand img.full{display:none}' +
+      // the ring: thin and light, a shade off the search bar's outline
+      // zoomed in on the icon's pin, the pin's middle (63.5, 58.5 of the 128px icon) at the circle's centre
+      '.tb-top .brand .round{display:block;width:34px;height:34px;border-radius:50%;background:url(favicon.png) calc(16px - 42.24px * 63.5 / 128) calc(16px - 42.24px * 58.5 / 128)/132% no-repeat;border:1px solid #e8d6cb;box-sizing:border-box}' +
+      ':root[data-theme="dark"] .tb-top .brand .round{border-color:rgba(255,255,255,.2)}' +
       '.tb-top .mid{justify-content:stretch}.tb-top .mid .search{width:100%}' +
       '.tb-top .tb{gap:2px}' +
       '.tb-top~.tb-side{top:calc(48px + env(safe-area-inset-top,0px));padding-top:14px;z-index:45}' +
@@ -263,6 +300,17 @@
     who.addEventListener("click", function (e) { e.stopPropagation(); setMenu(menu.hidden); });
     document.addEventListener("click", function (e) { if (!menu.hidden && !menu.contains(e.target) && !who.contains(e.target)) setMenu(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { setMenu(false); who.focus(); } });
+  }
+  // a guest: their name in the corner; pressing it joins BroBro (BroBro's sign-up, then back to Soilguessr)
+  function joinBroBro() { if (window.BroBro && BroBro.logIn) BroBro.logIn(); }
+  if (GPARTY) {
+    var gme = SoilGuest.me();
+    who = el("button", "who"); who.type = "button"; who.title = "Join BroBro to keep your games"; who.setAttribute("aria-label", who.title);
+    faceSlot = el("span"); faceSlot.appendChild(face({ username: gme.username }));
+    nameEl = el("span", "nm", gme.username);
+    who.appendChild(faceSlot); who.appendChild(nameEl);
+    who.addEventListener("click", joinBroBro);
+    bar.appendChild(who);
   }
 
   // ---------- account changes, saved in BroBro's database (docs/brobro-requests.md, item C) ----------
@@ -495,7 +543,7 @@
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden && chat.open && chat.with && state.socket) state.socket.emit("chat:read", { userId: chat.with });
   });
-  if (!GUEST) {
+  if (!GUEST || GPARTY) {
     side = el("aside", "tb-side"); side.setAttribute("aria-label", "Party and friends");
     partyBox = el("div", "box");
     var find = el("div", "find"); find.appendChild(icon(I.search));
@@ -504,8 +552,11 @@
     var onHead = el("h4"); onList = el("div");
     offBtn = el("button", "off-t"); offBtn.type = "button"; offList = el("div"); offList.hidden = true;
     msg = el("p", "msg");
-    chatDock = buildChat();
-    side.appendChild(partyBox); side.appendChild(chatDock); side.appendChild(find); side.appendChild(onHead); side.appendChild(onList); side.appendChild(offBtn); side.appendChild(offList); side.appendChild(msg);
+    if (GPARTY) side.appendChild(partyBox); // a guest: the party only (no friends or chat without a BroBro account)
+    else {
+      chatDock = buildChat();
+      side.appendChild(partyBox); side.appendChild(chatDock); side.appendChild(find); side.appendChild(onHead); side.appendChild(onList); side.appendChild(offBtn); side.appendChild(offList); side.appendChild(msg);
+    }
     findIn.addEventListener("input", function () { state.query = findIn.value.trim().toLowerCase(); renderPeople(); });
     offBtn.addEventListener("click", function () { state.showOff = !state.showOff; renderPeople(); });
 
@@ -531,11 +582,11 @@
       setSide(false);
     });
     if (DOCK) { side.hidden = false; tab.hidden = true; document.documentElement.classList.add("tb-docked"); }
-    else { document.documentElement.classList.remove("tb-docked"); setSide(!NARROW.matches && store.get(SIDE_KEY) === "open"); }
+    else { document.documentElement.classList.remove("tb-docked"); setSide(!NARROW.matches && (GPARTY || store.get(SIDE_KEY) === "open")); }
 
     function row(u, sub, off, extra) {
       var r = el("div", "row" + (off ? " off" : ""));
-      if (u.id && window.SoilRoute) { r.tabIndex = 0; r.setAttribute("role", "link"); r.title = "Open " + (u.username || "") + "'s profile"; r.style.cursor = "pointer";
+      if (u.id && window.SoilRoute && !u.guest && !GPARTY) { r.tabIndex = 0; r.setAttribute("role", "link"); r.title = "Open " + (u.username || "") + "'s profile"; r.style.cursor = "pointer";
         var open = function () { SoilRoute.player(u.id); };
         r.addEventListener("click", open); r.addEventListener("keydown", function (e) { if (e.key === "Enter") open(); }); }
       r.appendChild(face(u));
@@ -555,18 +606,136 @@
       if (g.round) parts.push("Round " + g.round + (g.rounds ? "/" + g.rounds : ""));
       return parts.filter(function (x) { return typeof x === "string"; }).join(" · ");
     }
+    // ----- party chat: the game's players talk through its room (js/soil-host.js); a chime for others' messages -----
+    var pchat = null;
+    function myChatId() { var g = soilGame(); return state.me ? state.me.id : GPARTY && SoilGuest.me() ? SoilGuest.me().id : g ? g.c.hostId : null; }
+    function chatList() {
+      if (!pchat || !window.SoilHost || !SoilHost.chatLog) return;
+      var list = pchat.firstChild, log = SoilHost.chatLog(), mine = myChatId();
+      list.textContent = "";
+      // each message: the sender's name and words, and the time it was sent on the right
+      log.forEach(function (m) {
+        var r = el("div", "pc-m" + (m.id === mine ? " me" : ""));
+        var body = el("div", "pc-t"); body.appendChild(el("b", "", m.name + " ")); body.appendChild(el("span", "", m.text)); r.appendChild(body);
+        var d = new Date(m.at || Date.now());
+        r.appendChild(el("time", "pc-at", d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })));
+        list.appendChild(r);
+      });
+      list.scrollTop = list.scrollHeight;
+    }
+    function partyChat() {
+      if (!pchat) {
+        pchat = el("div", "pchat");
+        var list = el("div", "pc-list"), form = el("form", "pc-form"), inp = el("input"), sendB = el("button", "join", "Send");
+        inp.type = "text"; inp.maxLength = 300; inp.placeholder = "Message the party"; inp.setAttribute("aria-label", "Message the party"); sendB.type = "submit";
+        form.appendChild(inp); form.appendChild(sendB); pchat.appendChild(list); pchat.appendChild(form);
+        form.addEventListener("submit", function (e) { e.preventDefault(); if (window.SoilHost && SoilHost.chat && SoilHost.chat(inp.value)) inp.value = ""; });
+      }
+      // hear new messages (once per page: the last page's listener is dropped)
+      if (window.SoilHost && SoilHost.onChat && !pchat.hooked) {
+        pchat.hooked = true;
+        if (window.__tbChatOff) try { window.__tbChatOff(); } catch (e) {}
+        window.__tbChatOff = SoilHost.onChat(function (m) { chatList(); if (m && m.id !== myChatId()) chime(); });
+      }
+      chatList();
+      return pchat;
+    }
+    function chime() {
+      try {
+        var A = window.__tbAudio || (window.__tbAudio = new (window.AudioContext || window.webkitAudioContext)());
+        if (A.state === "suspended") A.resume();
+        var o = A.createOscillator(), gn = A.createGain(), t0 = A.currentTime;
+        o.type = "sine"; o.frequency.setValueAtTime(880, t0); o.frequency.setValueAtTime(1320, t0 + 0.09);
+        gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+        o.connect(gn); gn.connect(A.destination); o.start(t0); o.stop(t0 + 0.4);
+      } catch (e) {}
+    }
+    // browsers only play sound after a tap: get the audio ready on the first one
+    document.addEventListener("pointerdown", function () { try { var A = window.__tbAudio || (window.__tbAudio = new (window.AudioContext || window.webkitAudioContext)()); if (A.state === "suspended") A.resume(); } catch (e) {} }, { once: true });
+    // the Soilguessr game running in this tab (hosted here, or joined), for the players who came with its party code
+    function soilGame() { var s = window.SoilHost && SoilHost.session(); var c = s && s.current && s.current(); return c ? { s: s, c: c, hosting: !!(s.invite && !s.direct) } : null; }
+    function chipBtn(text, fn) { var b = el("button", "join", text); b.type = "button"; b.addEventListener("click", function (e) { e.stopPropagation(); fn(b); }); return b; }
     window.__tbRenderParty = function () {
       partyBox.textContent = "";
-      var p = state.party;
-      if (!p) { partyBox.hidden = true; return; }
+      var p = state.party, g = soilGame(), you = state.me || (GPARTY ? SoilGuest.me() : null);
+      // a guest: the game's players, the host first; their own row's Join signs them up with BroBro and comes back here
+      if (GPARTY) {
+        partyBox.hidden = false;
+        partyBox.appendChild(el("h4", "", "Party"));
+        var gm = g ? g.c.members || [] : [];
+        if (!gm.length) partyBox.appendChild(el("p", "msg", "Connecting to the host…"));
+        gm.slice().sort(function (a, b) { return (b.id === g.c.hostId) - (a.id === g.c.hostId); }).forEach(function (m) {
+          var chips = [], mine = you && m.id === you.id;
+          if (m.id === g.c.hostId) chips.push(el("span", "chip", "host"));
+          else if (m.guest && !mine) chips.push(el("span", "chip", "guest"));
+          if (mine) chips.push(chipBtn("Join", joinBroBro)); // BroBro's sign up, then back to Soilguessr
+          var r = row(m, mine ? "Guest: join BroBro to keep your games" : "", false, chips);
+          if (mine) {
+            r.querySelector(".n").appendChild(el("small", "", " (you)"));
+            // your own name joins BroBro too
+            r.tabIndex = 0; r.setAttribute("role", "button"); r.style.cursor = "pointer"; r.title = "Join BroBro";
+            r.addEventListener("click", joinBroBro); r.addEventListener("keydown", function (e) { if (e.key === "Enter") joinBroBro(); });
+          }
+          partyBox.appendChild(r);
+        });
+        if (g && g.c.code) partyBox.appendChild(partyChat());   // the party chat, once the game has a party code
+        var out = el("button", "leave", "Leave game"); out.type = "button";
+        out.addEventListener("click", function () { if (g) g.s.emit("party:leave"); if (window.SoilHost && g && g.s.stop) g.s.stop(); SoilGuest.clear(); location.href = "/"; });
+        partyBox.appendChild(out);
+        return;
+      }
       partyBox.hidden = false;
       partyBox.appendChild(el("h4", "", "Your party"));
-      (p.members || []).forEach(function (m) {
+      (p ? p.members || [] : you ? [you] : []).forEach(function (m) {
         var chips = [];
-        if (m.id === p.hostId) chips.push(el("span", "chip", "host"));
-        if (p.phase === "round") chips.push(el("span", "chip g", m.guessed ? "guessed" : "guessing…"));
+        if (p && m.id === p.hostId) chips.push(el("span", "chip", "host"));
+        if (p && p.phase === "round") chips.push(el("span", "chip g", m.guessed ? "guessed" : "guessing…"));
         partyBox.appendChild(row(m, "", false, chips));
       });
+      // players in this tab's Soilguessr game who came with its party code
+      if (g) (g.c.members || []).forEach(function (m) {
+        if (!(m.guest || m.viaCode) || (p && (p.members || []).some(function (x) { return x.id === m.id; }))) return;
+        if (state.me && m.id === state.me.id) return;
+        partyBox.appendChild(row(m, "", false, m.id === g.c.hostId ? [el("span", "chip", "host")] : m.guest ? [el("span", "chip", "guest")] : []));
+      });
+      // Invite friends: the party code for the Soilguessr game this tab hosts (anyone can join with it, no BroBro needed)
+      var mayInvite = !p || !state.me || p.hostId === state.me.id;
+      if (mayInvite) {
+        var inv = el("div", "invite");
+        if (g && g.hosting && g.c.code) {
+          var code = el("div", "code"); code.appendChild(el("span", "", "Party code")); code.appendChild(el("b", "", g.c.code.toUpperCase()));
+          inv.appendChild(code);
+          inv.appendChild(chipBtn("Copy link", function (b) {
+            // the game's preview page (p/<game>.html): texted into a chat, the link shows the game's picture and name,
+            // and opening it goes on to the join page with the code
+            var game = g.c.kind === "soil-classic" && g.c.settings && g.c.settings.vs ? "soil-duel" : g.c.kind;
+            var link = /^soil-[a-z]+$/.test(game || "") ? location.origin + "/p/" + game + ".html#" + g.c.code : location.origin + "/#join/" + g.c.code;
+            var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy link"; }, 1500); };
+            try { navigator.clipboard.writeText(link).then(done, function () { window.prompt("Party link", link); }); } catch (x) { window.prompt("Party link", link); }
+          }));
+        } else {
+          inv.appendChild(chipBtn("Invite friends", function (b) {
+            if (!(g && g.hosting)) { inviteMsg.textContent = "Open a Soilguessr game (Wikipedia Duels, Soil Classic…) first: its lobby makes the code."; return; }
+            b.disabled = true; b.textContent = "Making a code…";
+            SoilHost.invite().then(function () { window.__tbRenderParty(); }, function (e) { b.disabled = false; b.textContent = "Invite friends"; inviteMsg.textContent = e.message || "Couldn't make a code."; });
+          }));
+        }
+        if (g && g.c.code) inv.appendChild(partyChat()); // the party chat, once a code is made, above Close party
+        // Close party: ends this tab's game for everyone in it (leaving the page keeps it going for the others)
+        if (g && g.hosting && ((g.c.members || []).length > 1 || g.c.code)) {
+          var closeB = el("button", "leave", "Close party"); closeB.type = "button";
+          closeB.addEventListener("click", function () {
+            if (!SoilHost.closeParty()) return;
+            var here = (window.SoilRoute && SoilRoute.current()) || document.documentElement.getAttribute("data-soil-page");
+            if (here !== "landing") { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; } else window.__tbRenderParty();
+          });
+          inv.appendChild(closeB);
+        }
+        var inviteMsg = el("p", "msg"); inv.appendChild(inviteMsg);
+        partyBox.appendChild(inv);
+      }
+      if (g && g.c.code && !mayInvite) partyBox.appendChild(partyChat());   // a player in someone else's code game: the chat too
+      if (!p) return;
       var leave = el("button", "leave", "Leave party"); leave.type = "button";
       // like BroBro: leaving the party takes you back to the home screen (and out of a fallback game run by Soilguessr)
       leave.addEventListener("click", function () {
@@ -617,8 +786,8 @@
       offBtn.textContent = (state.showOff ? "▾ " : "▸ ") + off.length + " offline";
       offList.hidden = !state.showOff;
     }
-    window.__tbRenderPeople = renderPeople;
-    partyBox.hidden = true;
+    window.__tbRenderPeople = GPARTY ? function () {} : renderPeople;
+    window.__tbRenderParty();
     onHead.textContent = "Friends";
   }
 
@@ -684,11 +853,13 @@
     document.head.appendChild(s);
   }
 
-  // The top bar's middle: brobro's game chips (map, mode, round) while the party plays, else the search bar.
+  // The top bar's middle: the game's chips (mode, round, your score) while the party plays, else the search bar.
+  // On the BroBro frame (bb.html) a game also drops the bar itself: the chips and the icon pill float over the game.
   function renderMid(p) {
     var m = window.__tbMid;
     if (!m) return;
     var playing = !!(p && p.phase && p.phase !== "lobby");
+    document.documentElement.classList.toggle("bb-ingame", playing && document.documentElement.getAttribute("data-soil-page") === "bb");
     m.search.hidden = playing; m.chips.hidden = !playing;
     if (!playing) return;
     m.chips.textContent = "";
@@ -696,7 +867,9 @@
     var MODES = { move: "Moving", nomove: "No move", nmpz: "NMPZ" };
     var total = p.rounds || p.totalRounds || (p.settings && p.settings.rounds);
     var soil = soilName(p.kind, p.settings);
-    [soil ? "Soilguessr: " + soil : p.map && p.map.name, soil ? null : mode ? (MODES[mode] || String(mode)) : null, p.round ? "Round " + p.round + (total ? " / " + total : "") : null]
+    var mine = state.me && (p.members || []).find(function (x) { return x.id === state.me.id; });
+    var pts = mine && typeof mine.points === "number" ? mine.points.toLocaleString("en-US") + " points" : null;
+    [soil || (mode ? (MODES[mode] || String(mode)) : null), p.round ? "Round " + p.round + (total ? " / " + total : "") : null, pts]
       .forEach(function (t) { if (t && typeof t === "string") m.chips.appendChild(el("span", "chip", t)); });
   }
   // If BroBro didn't start a soil game, the party's host runs it in their browser (js/soil-host.js): while you're in
@@ -773,8 +946,9 @@
     if (!INGAME && !GUEST) {
       var top = el("header", "tb-top");
       var brand = el("a", "brand"); brand.href = "https://soilguessr.com"; brand.setAttribute("aria-label", "Soilguessr home page");
-      var logo = document.createElement("img"); logo.src = "images/soilguessr-logo.svg"; logo.alt = "";
-      brand.appendChild(logo);
+      var logo = document.createElement("img"); logo.src = "images/soilguessr-logo.svg"; logo.alt = ""; logo.className = "full";
+      var round = el("span", "round"); round.setAttribute("aria-hidden", "true"); // phones: the icon's pin in a circle
+      brand.appendChild(logo); brand.appendChild(round);
       var mid = el("div", "mid");
       // the middle: a search bar, or the game's chips while the party is in a game
       var search = document.querySelector(".bar .search");
@@ -801,6 +975,13 @@
       if (BroBro.hasToken()) BroBro.currentUser().then(function (u) { if (u) { setUser(u); state.me = u; } }).catch(function () {});
     }
     connect();
+    // the pill's width, for a game's top bar to leave room for it (Wikipedia Duels)
+    if (INGAME) {
+      var tbw = function () { if (bar.isConnected) document.documentElement.style.setProperty("--tb-w", Math.ceil(bar.getBoundingClientRect().width) + "px"); };
+      tbw(); setTimeout(tbw, 500); setTimeout(tbw, 2000);
+      window.addEventListener("resize", tbw);
+      if (window.ResizeObserver) new ResizeObserver(tbw).observe(bar);
+    }
   }
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
 

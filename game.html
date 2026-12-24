@@ -378,7 +378,8 @@
   var DESC = SAT ? "A colourless map where the only colour is the soil. Zoom in and out, read the soil's patterns, and pin where it is."
     : "Street View, then place its soil on the texture triangle and pin where it is.";
   var user = window.BroBro && BroBro.cachedUser();
-  var ME = user ? { id: user.id, username: user.username, avatar: user.avatar || null, real: true } : { id: "guest", username: "You", real: false };
+  var guest = !user && window.SoilGuest && SoilGuest.me(); // joined with a party code
+  var ME = user ? { id: user.id, username: user.username, avatar: user.avatarUrl || user.avatar || null, real: true } : guest ? { id: guest.id, username: guest.username, real: true } : { id: "guest", username: "You", real: false };
   var party = null, clockOffset = 0, shownKey = null, submitted = false, guessSoil = null, guessPin = null, api = null;
   var fmt = function (n) { return Math.round(n || 0).toLocaleString(); };
   var fmtKm = function (d) { return d == null ? "no pin" : d < 1 ? Math.round(d * 1000) + " m" : fmt(d) + " km"; };
@@ -1014,7 +1015,7 @@
     a.appendChild(button("Home", "alt", goHome));
     if (isHost()) { a.appendChild(button("Change settings", "alt", function () { send("party:toLobby"); })); var pa = button("Play again", "", function (b) { b.disabled = true; send("party:start").then(function () { b.disabled = false; }); }); a.appendChild(pa); pa.focus({ preventScroll: true }); }
   }
-  function goHome() { api.emit("party:leave").then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
+  function goHome() { api.leave().then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
 
   // ---------- connect: back into your game if one is on, else a new party in its lobby ----------
   // Soil games are BroBro parties, on BroBro's server. If BroBro doesn't start one (or isn't reachable),
@@ -1052,8 +1053,12 @@
       var c = api.current();
       if (c && c.kind === KIND && c.phase !== "final") return;
       if (api.isLocal()) return;
-      if (!pick || !pick.mapId) { cant("Pick a map for " + KIND_NAME + " on the home page first.", true); return; }
-      api.emit("party:create", { mapId: pick.mapId, kind: KIND }).then(function (r) {
+      // in someone else's party (BroBro, or a party code): wait for their game instead of starting another
+      var bb = window.SoilToolbar && SoilToolbar.party();
+      var guest = !(window.BroBro && BroBro.hasToken && BroBro.hasToken()) && window.SoilGuest && SoilGuest.me();
+      if ((bb && bb.members && bb.members.length > 1 && bb.hostId !== ME.id) || guest) { cant("Waiting for the host's game…"); return; }
+      // the host: Soilguessr runs the game here, on the map picked on the home page or the default map
+      api.emit("party:create", { mapId: pick && pick.mapId ? pick.mapId : "soilguessr:world", kind: KIND }).then(function (r) {
         if (!r.ok) cant(r.error || "Couldn't start the game.");
       });
     }, 2000);

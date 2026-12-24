@@ -24,18 +24,66 @@
   .chip { padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.92); color: #0b1147; font: 700 13px system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,0.25); white-space: nowrap; }
   .chip.timer { background: #fff3d6; font-variant-numeric: tabular-nums; }
   .chip.timer.low { background: var(--red); color: #fff; }
+  /* the last 30 seconds: flashing red, faster as it nears 0 (the page sets the speed) */
+  .chip.timer.flash { animation: chip-flash 1.7s ease-in-out infinite; }
+  @keyframes chip-flash { 0%, 100% { background: #fff3d6; color: #0b1147; } 50% { background: var(--red); color: #fff; } }
+  @media (prefers-reduced-motion: reduce) { .chip.timer.flash { animation: none; background: var(--red); color: #fff; } }
   .toast { position: fixed; top: calc(max(10px, env(safe-area-inset-top, 0px)) + 44px); left: 50%; transform: translateX(-50%); z-index: 60; padding: 8px 16px; border-radius: 10px; background: var(--navy); color: #fff; font: 700 14px system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,0.4); max-width: calc(100vw - 24px); text-align: center; }
   /* the speaker's tools, top left over Street View */
   .speak-tools { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); top: 56px; z-index: 20; display: grid; gap: 8px; width: min(340px, calc(100vw - 24px)); }
   .speak-tools .box { background: var(--card); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); padding: 12px 14px; }
   .speak-tools h3 { margin: 0 0 4px; font-size: 15px; }
   .speak-tools p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+  .st-head { display: flex; align-items: center; gap: 8px; } .st-head h3 { flex: 1; min-width: 0; }
+  .st-min { flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 700 18px/1 system-ui, sans-serif; cursor: pointer; }
+  /* the microphone level while recording: green when it hears you, red after 4 s of nothing */
+  .meter { height: 8px; margin: 8px 0 2px; border-radius: 999px; background: var(--field); overflow: hidden; }
+  .meter canvas { display: block; width: 100%; height: 100%; }
+  .mic-warn { color: var(--red) !important; font-weight: 700; }
+  /* picture-in-picture boxes (recording, and the memo player): a bar to drag them by, enlarge / shrink, and hide to a
+     round tab that opens them again */
+  .pip { border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .pip-bar { display: flex; align-items: center; gap: 2px; height: 26px; margin: -2px -4px 4px; touch-action: none; user-select: none; cursor: grab; }
+  .pip-bar:active { cursor: grabbing; }
+  .pip-grip { flex: 1; display: flex; justify-content: center; }
+  .pip-grip::before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: currentColor; opacity: .3; }
+  .pip-b { display: grid; place-items: center; flex: none; width: 28px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: inherit; opacity: .75; cursor: pointer; }
+  .pip-b:hover { opacity: 1; background: rgba(127,127,127,.2); }
+  .pip-open { display: none; }
+  .pip.min { width: auto !important; right: auto !important; padding: 0 !important; background: none !important; box-shadow: none !important; border: 0 !important; }
+  .pip.min > :not(.pip-bar) { display: none !important; }
+  .pip.min .pip-bar { margin: 0; height: auto; }
+  .pip.min .pip-grip, .pip.min .pip-size, .pip.min .pip-hide { display: none; }
+  .pip.min .pip-open { display: grid; width: 52px; height: 52px; border-radius: 50%; background: var(--red); color: #fff; opacity: 1; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .pip.min .pip-open svg { width: 24px; height: 24px; }
+  .speak-tools.pip { padding: 6px 10px 10px; background: rgba(16,22,40,.88); color: #fff; border: 1px solid rgba(255,255,255,.12); }
+  .speak-tools.big { width: min(620px, calc(100vw - 24px)) !important; }
+  .speak-tools.big.recording .meter { width: min(580px, calc(100vw - 48px)); height: 170px; }
+  /* Recording: no box and no text over Street View, just the button and the time left along the bottom (and the
+     microphone level while recording, or a warning when there's a problem) */
+  .speak-tools { top: auto !important; left: 50% !important; right: auto !important; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important; width: min(420px, calc(100vw - 24px)) !important; }
+  .speak-tools .box { background: none !important; box-shadow: none !important; padding: 0 !important; display: grid; justify-items: center; gap: 6px; }
+  .speak-tools .st-head, .speak-tools #stNote { display: none !important; }
+  .speak-tools .acts { justify-content: center !important; margin: 0 !important; gap: 8px; flex-wrap: wrap; }
+  .speak-tools #rec, .speak-tools #recstop { box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  .rec-left { padding: 9px 14px; border-radius: 999px; background: rgba(11,17,24,.85); color: #fff; font: 800 15px ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  .rec-left:empty { display: none; }
+  .speak-tools #swap { background: rgba(11,17,24,.75); color: #fff; border: 0; }
+  .speak-tools .meter { width: 100%; max-width: 260px; margin: 0; background: rgba(11,17,24,.7); }
+  /* recording: the meter takes the button's place, the same size, until the time runs out */
+  .speak-tools.recording .meter { order: -1; width: 300px; max-width: calc(100vw - 48px); height: 84px; border-radius: 12px; border: 2px solid rgba(255,255,255,.18); box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  .speak-tools.recording .meter.quiet { border-color: #d93a3a; }
+  .speak-tools.recording .acts { display: none !important; }
+  .speak-tools #stErr, .speak-tools .mic-warn { margin: 0; padding: 6px 12px; border-radius: 10px; background: rgba(11,17,24,.85); text-align: center; }
+  .speak-tools #live { display: none !important; }
   .live { max-height: 30vh; overflow: auto; font-size: 14px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--field); }
   .live .interim { color: var(--muted); }
   /* the listener: the memo card, and the guess panel bottom right like brobro's map */
-  .memo-card { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); top: 56px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; width: min(380px, calc(100vw - 24px)); background: var(--card); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); padding: 14px; overflow: auto; }
+  .memo-card { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); top: 56px; z-index: 25; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 124px); background: var(--card); color: var(--ink); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); padding: 6px 12px 12px; overflow: auto; }
+  .memo-card.big { width: min(640px, calc(100vw - 24px)); }
+  .memo-card.big .memo .wave { height: 190px; }
   .panel { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; width: min(560px, calc(100vw - 24px)); display: grid; gap: 8px; }
-  .panel .box { background: var(--card); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); overflow: hidden; }
+  .panel .box { position: relative; z-index: 0; background: var(--card); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); overflow: hidden; }
   .pane { height: min(440px, 52vh); position: relative; }
   #map { position: absolute; inset: 0; }
   .guess { padding: 12px; border: 0; border-radius: 12px; background: var(--red); color: #fff; font: 800 16px system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.3); }
@@ -48,7 +96,18 @@
   .card h2 { margin: 0 0 4px; }
   .card .sub { margin: 0 0 14px; color: var(--muted); }
   .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 760px) { .res-grid { grid-template-columns: 1fr; } .memo-card { bottom: auto; max-height: 34vh; } .pane { height: 40vh; } }
+  @media (max-width: 760px) { .res-grid { grid-template-columns: 1fr; } .pane { height: 40vh; } }
+  /* phones: the map fills the screen under the chips, the memo player sits at the bottom above the pin button */
+  @media (max-width: 760px) {
+    .panel { top: 72px; left: max(12px, env(safe-area-inset-left, 0px)); width: auto; display: flex; flex-direction: column; }
+    .panel .box { flex: 1; min-height: 0; }
+    .panel .pane { height: 100%; }
+    /* the memo player floats over the bottom of the map, above the pin button */
+    .panel .memo-card { top: auto; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 58px); width: auto; max-height: 62vh; padding: 6px 10px 10px; }
+    .panel .memo-card .memo .wave { height: 96px; }
+    .panel .memo-card.big .memo .wave { height: 180px; }
+    .memo-card .memo .tr { max-height: 4.4em; overflow: auto; }
+  }
   #resMap { height: 320px; border-radius: 10px; }
   .score-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; }
   .score { flex: 1; min-width: 140px; padding: 10px 12px; border-radius: 10px; background: var(--field); }
@@ -114,11 +173,21 @@
   @media (max-width: 860px) { .vml-wrap { grid-template-columns: 1fr; gap: 24px; } }
   .note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   /* memo player */
-  .memo .ctl { display: flex; align-items: center; gap: 8px; }
-  .memo .ctl .pp { width: 42px; height: 42px; border-radius: 50%; padding: 0; font-size: 15px; flex: none; border: 0; background: var(--red); color: #fff; cursor: pointer; }
-  .memo .time { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 84px; text-align: right; }
+  /* the player's toolbar: one horizontal strip, never wrapping */
+  .memo .ctl { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; padding: 4px; border-radius: 10px; background: var(--field); }
+  .memo .ctl button { display: grid; place-items: center; flex: none; padding: 0; border: 0; cursor: pointer; }
+  .memo .ctl .mb { width: 34px; height: 34px; border-radius: 8px; background: transparent; color: var(--ink); }
+  .memo .ctl .mb:hover { background: rgba(127,127,127,.18); }
+  .memo .ctl .mb.on { background: var(--red); color: #fff; }
+  .memo .ctl .pp { width: 40px; height: 40px; border-radius: 50%; background: var(--red); color: #fff; }
+  .memo .ctl .pp svg { width: 18px; height: 18px; }
+  .memo .time { margin-left: auto; min-width: 0; padding-right: 4px; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; white-space: nowrap; text-align: right; }
+  .memo .time b { color: var(--ink); font-size: 15px; font-weight: 800; }
+  @media (max-width: 380px) { .memo .ctl .mb { width: 30px; } }
   /* the waveform, like a DAW: peaks and quiet parts, a time ruler, transcript marks; click or drag to move */
-  .memo .wave { position: relative; margin-top: 8px; height: 96px; border-radius: 8px; background: var(--field); cursor: pointer; touch-action: none; user-select: none; }
+  .memo .wave { --wave: #3d55c9; position: relative; margin-top: 8px; height: 120px; border-radius: 8px; background: var(--field); cursor: pointer; touch-action: none; user-select: none; }
+  :root[data-theme="dark"] .memo .wave { --wave: #8194ff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .memo .wave { --wave: #8194ff; } }
   .memo .wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .memo .wave .hover { position: absolute; top: 2px; transform: translateX(-50%); padding: 1px 5px; border-radius: 4px; background: var(--ink); color: var(--card); font: 600 11px system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
   .memo .wave .note { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 12px; pointer-events: none; }
@@ -127,6 +196,8 @@
   .memo .tr p:hover { background: var(--field); }
   .memo .tr p.now { background: var(--field); color: var(--ink); box-shadow: inset 3px 0 0 var(--red); }
   .memo .tr p b { color: var(--red); font-size: 11px; margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .memo.captions .tr p:not(.now), .memo.captions .tr .asr-note { display: none; }
+  .memo.captions .tr p b { display: none; }
   .memo .none { color: var(--muted); font-style: italic; margin: 0; }
   .memo .asr { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
   .memo .asr-note { color: var(--muted); font-size: 12px; }
@@ -143,8 +214,11 @@
 <!-- the speaker: record one take about the place in Street View -->
 <div class="speak-tools" id="speakTools" hidden>
   <div class="box">
-    <h3 id="stTitle">Describe this place</h3>
+    <div class="st-head"><h3 id="stTitle">Describe this place</h3><button type="button" class="st-min" id="stMin" aria-label="Minimise" title="Minimise">&minus;</button></div>
     <p id="stNote"></p>
+    <!-- while recording: how loud the microphone hears you, and a warning when it hears nothing -->
+    <div class="meter" id="micMeter" hidden aria-label="Microphone level"><canvas></canvas></div>
+    <p class="mic-warn" id="micWarn" role="status" hidden>Not hearing anything: check your microphone.</p>
     <div class="acts" style="justify-content:flex-start;margin-top:8px">
       <button type="button" id="rec">Start recording</button>
       <button type="button" id="recstop" class="alt" hidden>Stop</button>
@@ -156,12 +230,13 @@
 </div>
 
 <!-- the listener: the memo, and a world map to pin on -->
-<div class="memo-card" id="memoCard" hidden></div>
 <!-- the feed-in: a countdown every player sees before each turn; at zero the speaker's Street View opens and
      the recording starts, or the listener's memo plays -->
 <div class="ready" id="ready" hidden><div class="ready-box"><small id="readyKicker"></small><div class="ready-n" id="readyN">5</div><p id="readyNote"></p></div></div>
 <div class="panel" id="panel" hidden>
   <div class="box"><div class="pane"><div id="map"></div></div></div>
+  <!-- the memo player (top left on a computer, above the pin button on a phone) -->
+  <div class="memo-card" id="memoCard" hidden><div id="memoBody"></div></div>
   <button type="button" class="guess" id="guess" disabled>Place your pin</button>
   <div class="locked" id="locked" role="status" hidden></div>
 </div>
@@ -174,10 +249,10 @@
       <h1>Streetview Voice Memos</h1>
       <p class="vml-lede" id="lobDesc">Streetview Telephone with your voice: a real place goes round the group as voice memos and comes back somewhere else.</p>
       <ol class="vml-steps">
-        <li><b>Everyone gets a different place.</b> Record one take for the player after you, and be as descriptive as you can.</li>
-        <li><b>Listen</b> to the memo from the player before you. You have the set time to find where they were, and pin it.</li>
-        <li><b>Describe your pin.</b> Street View opens where you guessed, and you record the next take from there for the player after you.</li>
-        <li><b>Round the circle.</b> When everyone has gone once, each chain is back with the player who started it. See whether the guesses got closer or drifted, and every pin scores for how close it is to where its chain began.</li>
+        <li>Record one take for the player after you: find telltale signs and descriptive elements, and pass them along.</li>
+        <li>Listen to the memo from the player before you and pin your location.</li>
+        <li>Street View opens where the person before you guessed. Record one take for the player after you.</li>
+        <li>The location is passed on for at most 4 rotations. Each pin is scored on how close it is to the last; at the end it's shown as the journey, with each player's journey clickable and the voice memos linked in between.</li>
       </ol>
     </div>
     <div class="vml-card">
@@ -209,7 +284,7 @@
       <div><div id="resMap"></div><div class="legend"><span><i style="background:var(--true)"></i>Where it began</span><span><i style="background:var(--you)"></i>Each pin, in order</span></div></div>
       <div>
         <div class="score-row" style="margin-top:0">
-          <div class="score"><b id="resKm">0</b><span>last pin from where it began</span></div>
+          <div class="score"><b id="resKm">0</b><span>last pin from the place before it</span></div>
           <div class="score"><b id="resPts">0</b><span id="resPtsNote">points from this chain's pins</span><div class="bar"><i id="barPts"></i></div></div>
         </div>
         <div class="chain-pick" id="resPick" role="group" aria-label="Chains"></div>
@@ -245,7 +320,8 @@
   var BROBRO = "https://brobro.druvce.pro";
   var $ = function (id) { return document.getElementById(id); };
   var user = window.BroBro && BroBro.cachedUser();
-  var ME = user ? { id: user.id, username: user.username, real: true } : { id: "p1", username: "Player 1", real: false };
+  var guest = !user && window.SoilGuest && SoilGuest.me(); // joined with a party code
+  var ME = user ? { id: user.id, username: user.username, avatar: user.avatarUrl || user.avatar || null, real: true } : guest ? { id: guest.id, username: guest.username, real: true } : { id: "p1", username: "Player 1", real: false };
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   var mode = null;            // "party" once BroBro hosts it
@@ -277,17 +353,19 @@
   // list), and the map is the one picked on the home page (Voice Memos, then any of BroBro's maps), which
   // creates the party. Opened with no Voice Memos party, this page sends you to pick a map.
   function startParty() {
-    if (!window.SoilParty || !window.SoilToolbar) { cant("Voice Memos is a party game, so it needs the BroBro connection."); return; }
+    if (!window.SoilParty) { cant("Couldn't load the game."); return; }
     api = SoilParty.connect(onPartyState, KIND);
     api.ready.then(function () {
-      if (!api.connected()) { cant("Voice Memos is a party game, so it needs the BroBro connection."); return; }
+      // Soilguessr runs Voice Memos itself (js/soil-host.js), so no BroBro connection is needed
       var pick = takePick();
       var c = api.current();
       if (c && c.kind === KIND && c.phase !== "final") { mode = "party"; return; }
-      // no Voice Memos party yet: open one on the map the host just picked on the home page. There's no default
-      // map: with no pick, this page sends you to pick one (the lobby's Map dropdown changes it later)
-      if (!pick) { cant("Pick a map for Voice Memos on the home page first.", true); return; }
-      api.emit("party:create", { mapId: pick.mapId, kind: KIND }).then(function (r) {
+      // in someone else's party (BroBro, or a party code): wait for their game instead of starting another
+      var bb = window.SoilToolbar && SoilToolbar.party();
+      var guest = !(window.BroBro && BroBro.hasToken && BroBro.hasToken()) && window.SoilGuest && SoilGuest.me();
+      if ((bb && bb.members && bb.members.length > 1 && bb.hostId !== ME.id) || guest) { cant("Waiting for the host's game…"); return; }
+      // a new game on the map picked on the home page, or the default map (Around the World) when there's no pick
+      api.emit("party:create", { mapId: pick ? pick.mapId : "soilguessr:world", kind: KIND }).then(function (r) {
         if (r.ok) { mode = "party"; return; }
         cant(r.error === "not_connected" ? "Lost the connection to BroBro." : r.error || "BroBro didn't start Voice Memos.");
       });
@@ -305,7 +383,7 @@
     return pick;
   }
   // BroBro's maps, for the Map dropdown (Street View maps only: quizzes are not places to describe)
-  var MIN_PLAYERS = 2, MAX_PLAYERS = 12; // 2 players: each chain is one memo and one search
+  var MIN_PLAYERS = 3, MAX_PLAYERS = 12; // at least 3 players, so a memo passes between more than two people
   var MAP_KEY = "soilguessr-vm-map", maps = null;
   function loadMaps() {
     if (maps) return Promise.resolve(maps);
@@ -352,7 +430,8 @@
   }
   function update() {
     var m = me(), ph = party.phase;
-    $("chipRound").hidden = $("chipScore").hidden = ph === "lobby";
+    $("chipScore").hidden = ph === "lobby";
+    $("chipRound").hidden = true;                         // no round counter
     $("chipRound").textContent = ph === "final" ? "Game over" : ph === "results" ? "Round the circle" : "Step " + party.hop + " / " + party.hops + (ph === "speak" ? " \u00b7 recording" : ph === "listen" ? " \u00b7 finding" : "");
     $("chipScore").textContent = fmt(m ? m.points : 0) + " points";
     if (ph === "lobby") renderLobby(); else if (ph === "speak") updateSpeak(); else if (ph === "listen") updateListen();
@@ -363,13 +442,10 @@
     var host = isHost(), st = party.settings;
     $("lobby").hidden = false;
     $("lobMap").textContent = party.map.name + " · " + fmt(party.map.locationCount) + " spots";
-    // the map: a dropdown for the host (BroBro's maps), the name for everyone else
-    var ms = $("lobMapSel"); ms.hidden = !host; $("lobMap").hidden = host;
-    if (host) loadMaps().then(function (list) {
-      if (ms.options.length !== list.length) { ms.textContent = ""; list.forEach(function (m) { var o = el("option", null, m.name); o.value = m.id; ms.appendChild(o); }); }
-      ms.value = party.map.id || "";
-      mapPic(list.filter(function (m) { return m.id === party.map.id; })[0] || party.map);
-    }); else mapPic(party.map);
+    // the map: the one picked on the home page (or Around the World, when BroBro doesn't send that map's places),
+    // shown by name to everyone; it isn't chosen here
+    $("lobMapSel").hidden = true; $("lobMap").hidden = false;
+    mapPic(party.map);                                    // (BroBro's map list isn't asked for any more)
     function fill(sel, vals, cur, f) { if (sel.options.length !== vals.length) { sel.textContent = ""; vals.forEach(function (t) { var o = el("option", null, f(t)); o.value = String(t); sel.appendChild(o); }); } sel.value = String(cur); sel.hidden = !host; }
     fill($("lobSpeak"), party.options.speakTime, st.speakTime, fmtTime);
     fill($("lobSearch"), party.options.searchTime || party.options.speakTime, st.searchTime, fmtTime);
@@ -394,7 +470,7 @@
       pl.appendChild(r);
     });
     // like BroBro's Streetview Telephone: the game starts once the party has filled up to the minimum
-    $("lobNote").textContent = n < MIN_PLAYERS ? "Waiting for " + (MIN_PLAYERS - n) + " more " + (MIN_PLAYERS - n === 1 ? "player" : "players") + (inv.length ? " (" + inv.length + " still connecting: they need Soilguessr open)." : ". Friends join from their Friends list.") : n > MAX_PLAYERS ? "At most " + MAX_PLAYERS + " players." : "Friends can still join from their Friends list until you start. Each chain goes through everyone.";
+    $("lobNote").textContent = n < MIN_PLAYERS ? "Waiting for " + (MIN_PLAYERS - n) + " more " + (MIN_PLAYERS - n === 1 ? "player" : "players") + (inv.length ? " (" + inv.length + " still connecting: they need Soilguessr open)." : ". Friends join from their Friends list.") : n > MAX_PLAYERS ? "At most " + MAX_PLAYERS + " players." : "Friends can still join from their Friends list until you start. Each place goes to everyone but its starter, up to 4 passes.";
     var a = $("lobActs"); a.textContent = "";
     if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
     var few = n < MIN_PLAYERS || n > MAX_PLAYERS;
@@ -414,7 +490,7 @@
     if (maps) mapPic(maps.filter(function (m) { return m.id === id; })[0]);
   });
   $("lobChains").addEventListener("change", function () { send("party:settings", { chains: Number(this.value) }); });
-  function goHome() { (api ? api.emit("party:leave") : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
+  function goHome() { (api ? api.leave() : Promise.resolve()).then(function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }); }
 
   // ----- the speaker: Street View at the place, one take -----
   function showView(loc) {
@@ -456,17 +532,19 @@
     submitted = false; rec = null;
     var y = you();
     if (!y || !y.location) { waitOthers(party.you && party.you.done ? "Your take is in" : "Watching this step"); return; }
-    party.location = y.location;
+    // this step's place, kept here: a state that arrives during the count replaces party (and its .location)
+    var loc = party.location = y.location;
     // Street View stays hidden until the count ends; then it opens and the take starts by itself
     // ask for the microphone at the start of the count, so its permission prompt doesn't eat into the take
     var mic = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }) : null;
     if (mic) mic.catch(function () {});
     readyThen(party.hop === 1 ? "Your place" : "Step " + party.hop + " of " + party.hops, "Street View opens and your recording starts when this reaches 0. One take, up to " + fmtTime(party.settings.speakTime) + (y.to ? ", for " + nameOf(y.to) + "." : "."), function () {
-      showView(party.location);
+      party.location = party.location || loc;
+      showView(loc);
       if (rec || party.recording) return;
       if (!mic) { $("rec").click(); return; }
       $("rec").disabled = true;
-      mic.then(startRecording, function (e) { $("stErr").textContent = "Could not use the microphone: " + (e && e.message || e); $("stErr").hidden = false; $("rec").disabled = false; });
+      mic.then(startRecording, micError);
     });
     var lost = party.location.kind === "lost";
     $("stTitle").textContent = party.hop === 1 ? "Describe this place" : "Describe where your pin landed";
@@ -483,8 +561,15 @@
   $("rec").addEventListener("click", function () {
     $("rec").disabled = true; $("stErr").hidden = true;
     var gum = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }) : Promise.reject(new Error("no microphone support"));
-    gum.then(startRecording).catch(function (e) { $("stErr").textContent = "Could not use the microphone: " + (e && e.message || e); $("stErr").hidden = false; $("rec").disabled = false; });
+    gum.then(startRecording).catch(micError);
   });
+  // no microphone: say why, and how to fix it (the box opens up again so the message shows)
+  function micError(e) {
+    var n = e && e.name, blocked = n === "NotAllowedError" || n === "SecurityError" || /denied|permission/i.test(String(e && e.message || e));
+    $("stErr").textContent = blocked ? "Microphone blocked. Allow it for soilguessr.com in your browser's site settings, then press Start recording."
+      : n === "NotFoundError" ? "No microphone found on this device." : "Couldn't use the microphone: " + (e && e.message || e);
+    $("stErr").hidden = false; $("rec").disabled = false; speakPip.set("normal");
+  }
   function startRecording(stream) {
     SR = window.SpeechRecognition || window.webkitSpeechRecognition;   // looked up now, so a browser that adds it later still works
     var chunks = [], mr;
@@ -495,7 +580,10 @@
     send("party:record").then(function (r) {
       if (!r.ok) { stream.getTracks().forEach(function (t) { t.stop(); }); rec = null; $("rec").disabled = false; return; }
       mr.start(250); rec.t0 = performance.now();
-      $("swap").hidden = true; $("rec").hidden = true; $("recstop").hidden = false; $("live").hidden = false; $("live").innerHTML = SR ? '<span class="interim">Listening...</span>' : '<span class="interim">Recording...</span>';
+      startMeter(stream);
+      // the button becomes the volume meter, in its place, until the time runs out (the take ends by itself)
+      $("speakTools").classList.add("recording");
+      $("swap").hidden = true; $("rec").hidden = true; $("recstop").hidden = true; $("live").hidden = false; $("live").innerHTML = SR ? '<span class="interim">Listening...</span>' : '<span class="interim">Recording...</span>';
       if (SR) startRecognition();
       rec.timer = setInterval(function () { if ((performance.now() - rec.t0) / 1000 >= party.settings.speakTime) stopRecording(); }, 200);
     });
@@ -516,8 +604,121 @@
     r.onerror = function () {};
     try { r.start(); } catch (e) {}
   }
+  // the level meter: the microphone's loudness, live; 4 s with nothing heard turns it red with a warning
+  function startMeter(stream) {
+    try {
+      var A = new (window.AudioContext || window.webkitAudioContext)(), an = A.createAnalyser();
+      A.createMediaStreamSource(stream).connect(an); an.fftSize = 512;
+      var buf = new Uint8Array(an.fftSize), heard = performance.now(), box = $("micMeter"), cv = box.querySelector("canvas"), hist = [], peak = 0, last = 0;
+      rec.meter = A; box.hidden = false; $("micWarn").hidden = true;
+      // a scrolling strip of bars, newest on the right: each bar's height is how loud that moment was (green, then amber, then red when it's very loud),
+      // with a peak line that falls back slowly; it goes flat and red when it hears nothing
+      (function tick(now) {
+        if (!rec || rec.stopped || !document.getElementById("micMeter")) return;
+        an.getByteTimeDomainData(buf);
+        var s = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; s += v * v; }
+        var rms = Math.sqrt(s / buf.length);
+        if (rms > 0.015) heard = performance.now();
+        var quiet = performance.now() - heard > 4000;
+        box.classList.toggle("quiet", quiet); $("micWarn").hidden = !quiet;
+        var lvl = rms > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(rms) + 50) / 44)) : 0;   // -50 dB .. -6 dB
+        if (!now || now - last > 33) { last = now || 0; hist.push(lvl); }
+        peak = Math.max(lvl, peak - 0.008);
+        var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+        if (W && H) {
+          if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+          var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+          // a decibel scale on the left (-50 dB at the bottom up to -6 dB), gridlines across, bars standing on the floor
+          var L = 26, R = 4, T = 14, B = 4, PW = W - L - R, PH = H - T - B, yOf = function (db) { return T + PH * (1 - (db + 50) / 44); };
+          g.font = "9px system-ui, sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
+          [-10, -20, -30, -40].forEach(function (db) {
+            var gy = Math.round(yOf(db)) + 0.5;
+            g.fillStyle = "rgba(255,255,255,.14)"; g.fillRect(L, gy, PW, 1);
+            g.fillStyle = "rgba(255,255,255,.6)"; g.fillText(String(db), L - 4, gy);
+          });
+          var BW = 3, GAP = 1, n = Math.floor(PW / (BW + GAP));
+          if (hist.length > n) hist.splice(0, hist.length - n);
+          for (var b = 0; b < hist.length; b++) {
+            var h = hist[b], bh = Math.max(2, h * PH);
+            g.fillStyle = quiet ? "#d93a3a" : h > 0.85 ? "#e03131" : h > 0.6 ? "#f0b429" : "#2f9e44";
+            g.globalAlpha = 0.45 + 0.55 * (b / Math.max(1, hist.length - 1));   // older bars fade
+            g.fillRect(L + (n - hist.length + b) * (BW + GAP), T + PH - bh, BW, bh);
+          }
+          g.globalAlpha = 1;
+          if (!quiet && peak > 0) { g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(L, Math.round(T + PH * (1 - peak)), PW, 1); }
+          // readouts along the top: now and the peak, in dB
+          var dbNow = rms > 0 ? Math.max(-60, Math.round(20 * Math.log10(rms))) : -60, dbPk = Math.round(peak * 44 - 50);
+          g.textBaseline = "top"; g.font = "600 10px system-ui, sans-serif";
+          g.textAlign = "left"; g.fillStyle = "#fff"; g.fillText((dbNow <= -60 ? "-∞" : dbNow) + " dB", L, 1);
+          g.textAlign = "right"; g.fillStyle = "rgba(255,255,255,.7)"; g.fillText("peak " + (peak > 0 ? dbPk : "-∞") + " dB", W - R, 1);
+          g.textAlign = "left"; g.fillStyle = "rgba(255,255,255,.45)"; g.font = "9px system-ui, sans-serif"; g.fillText("dB", 3, 1);
+        }
+        box.dataset.level = Math.round(lvl * 100);
+        requestAnimationFrame(tick);
+      })();
+    } catch (e) {}
+  }
+  function stopMeter() {
+    if (rec && rec.meter) { try { rec.meter.close(); } catch (e) {} rec.meter = null; }
+    $("micMeter").hidden = true; $("micWarn").hidden = true;
+    $("speakTools").classList.remove("recording");
+  }
+  // ----- picture-in-picture boxes: drag by the bar, enlarge / shrink, hide to a round tab (tap it to open again) -----
+  var PIP_ICON = {
+    grow: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M9 1h6v6h-2V4.4L9.7 7.7 8.3 6.3 11.6 3H9zM1 9h2v2.6l3.3-3.3 1.4 1.4L4.4 13H7v2H1z"/></svg>',
+    shrink: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M14.7 2.7 11.4 6H14v2H8V2h2v2.6l3.3-3.3zM2 8h6v6H6v-2.6l-3.3 3.3-1.4-1.4L4.6 10H2z"/></svg>',
+    hide: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 7h12v2H2z"/></svg>',
+    mic: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 1a2.5 2.5 0 0 0-2.5 2.5v4a2.5 2.5 0 0 0 5 0v-4A2.5 2.5 0 0 0 8 1zM3.5 7h1.3a3.2 3.2 0 0 0 6.4 0h1.3a4.5 4.5 0 0 1-3.85 4.45V14H10v1.3H6V14h1.35v-2.55A4.5 4.5 0 0 1 3.5 7z"/></svg>',
+    wave: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M1 7h1.5v2H1zM3.5 5H5v6H3.5zM6 2h1.5v12H6zM8.5 4H10v8H8.5zM11 6h1.5v4H11zM13.5 7H15v2h-1.5z"/></svg>'
+  };
+  function makePip(box, icon, name) {
+    var bar = document.createElement("div"); bar.className = "pip-bar";
+    bar.innerHTML = '<button type="button" class="pip-b pip-open" aria-label="Open the ' + name + '" title="Open the ' + name + '">' + PIP_ICON[icon] + '</button>'
+      + '<span class="pip-grip" aria-hidden="true"></span>'
+      + '<button type="button" class="pip-b pip-size"></button>'
+      + '<button type="button" class="pip-b pip-hide" aria-label="Hide the ' + name + '" title="Hide">' + PIP_ICON.hide + '</button>';
+    box.insertBefore(bar, box.firstChild); box.classList.add("pip");
+    var size = bar.querySelector(".pip-size"), state = "normal";
+    function keepIn() {   // a moved box stays on the screen
+      if (!box.dataset.moved) return;
+      var r = box.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+      box.style.left = Math.max(4, Math.min(W - r.width - 4, r.left)) + "px"; box.style.top = Math.max(4, Math.min(H - r.height - 4, r.top)) + "px";
+    }
+    function set(s) {
+      state = s; box.classList.toggle("min", s === "min"); box.classList.toggle("big", s === "big");
+      size.innerHTML = s === "big" ? PIP_ICON.shrink : PIP_ICON.grow;
+      size.setAttribute("aria-label", s === "big" ? "Make the " + name + " smaller" : "Enlarge the " + name); size.title = s === "big" ? "Smaller" : "Enlarge";
+      if (box.dataset.moved) box.style.width = "";
+      requestAnimationFrame(keepIn);
+    }
+    bar.querySelector(".pip-open").addEventListener("click", function () { set("normal"); });
+    bar.querySelector(".pip-hide").addEventListener("click", function () { set("min"); });
+    size.addEventListener("click", function () { set(state === "big" ? "normal" : "big"); });
+    // drag by the bar (not its buttons)
+    var drag = null;
+    bar.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("button") || state === "min") return;
+      var r = box.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      box.dataset.moved = "1"; box.style.width = r.width + "px"; box.style.transform = "none";
+      box.style.right = box.style.bottom = "auto"; box.style.left = r.left + "px"; box.style.top = r.top + "px";
+      bar.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    bar.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var r = box.getBoundingClientRect();
+      box.style.left = Math.max(4, Math.min(window.innerWidth - r.width - 4, e.clientX - drag.dx)) + "px";
+      box.style.top = Math.max(4, Math.min(window.innerHeight - r.height - 4, e.clientY - drag.dy)) + "px";
+    });
+    ["pointerup", "pointercancel"].forEach(function (ev) { bar.addEventListener(ev, function () { drag = null; }); });
+    window.addEventListener("resize", keepIn);
+    set("normal");
+    return { set: set, state: function () { return state; } };
+  }
+  var speakPip = makePip($("speakTools"), "mic", "recording box");
+  var memoPip = makePip($("memoCard"), "wave", "memo player");
   function stopRecording() {
     if (!rec || rec.stopped) return;
+    stopMeter();
     rec.stopped = true; clearInterval(rec.timer); rec.dur = (performance.now() - rec.t0) / 1000;
     if (rec.recog) { try { rec.recog.stop(); } catch (e) {} }
     try { rec.mr.stop(); } catch (e) {}
@@ -565,7 +766,17 @@
   function member(id) { return (party && party.members || []).filter(function (m) { return m.id === id; })[0] || { id: id, username: nameOf(id) }; }
   function mountMemo(host, memo, autoplay, by) {
     unmountMemo(host);
-    host.innerHTML = '<div class="ctl"><button type="button" class="pp" aria-label="Play">&#9654;</button><button type="button" class="small bk" aria-label="Back 5 seconds">-5</button><button type="button" class="small fw" aria-label="Forward 5 seconds">+5</button><span class="time"></span></div>'
+    // one toolbar: to the start, rewind, play/pause, fast forward, to the end, loop, clip; then the time
+    var ic = function (d) { return '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="' + d + '"/></svg>'; };
+    host.innerHTML = '<div class="ctl" role="toolbar" aria-label="Memo player">'
+      + '<button type="button" class="mb st" aria-label="To the start" title="To the start (of the clip, if there is one)">' + ic("M3 2h2v12H3zM14 2v12L6 8z") + '</button>'
+      + '<button type="button" class="mb bk" aria-label="Rewind" title="Rewind 5 s (hold to keep going)">' + ic("M8 2v12L1 8zM15 2v12L8 8z") + '</button>'
+      + '<button type="button" class="pp" aria-label="Play"></button>'
+      + '<button type="button" class="mb fw" aria-label="Fast forward" title="Forward 5 s (hold to keep going)">' + ic("M1 2v12l7-6zM8 2v12l7-6z") + '</button>'
+      + '<button type="button" class="mb en" aria-label="To the end" title="To the end (of the clip, if there is one)">' + ic("M2 2v12l8-6zM11 2h2v12h-2z") + '</button>'
+      + '<button type="button" class="mb lp" aria-label="Loop" aria-pressed="false" title="Loop (the clip, if there is one)">' + ic("M4 5h7V3l3 3-3 3V7H5v2H3V6a1 1 0 0 1 1-1zm8 6H5v2l-3-3 3-3v2h6V7h2v3a1 1 0 0 1-1 1z") + '</button>'
+      + '<button type="button" class="mb cl" aria-label="Clip" aria-pressed="false" title="Clip: a start and end point to drag on the waveform">' + ic("M2 2h4v2H4v8h2v2H2zM14 2h-4v2h2v8h-2v2h4z") + '</button>'
+      + '<span class="time"></span></div>'
       + '<div class="wave" role="slider" tabindex="0" aria-label="Memo timeline: click or drag to move, arrow keys to step"><canvas></canvas><span class="hover" hidden></span><span class="note">Reading the sound…</span></div>'
       + '<div class="tr"></div><audio preload="auto"></audio>';
     if (by) { // who recorded this one
@@ -575,6 +786,7 @@
     var au = host.querySelector("audio"), pp = host.querySelector(".pp"), time = host.querySelector(".time"), tr = host.querySelector(".tr");
     var wave = host.querySelector(".wave"), cv = wave.querySelector("canvas"), hov = wave.querySelector(".hover"), note = wave.querySelector(".note");
     var dur = (memo.durMs || 1000) / 1000, dragging = false, segs = memo.transcript || [], peaks = null, hoverX = null;
+    var clip = null, loop = false;   // clip: { a, b } seconds, a start and end point on the waveform
     au.src = memo.url;
     function realDur() { return isFinite(au.duration) && au.duration > 0 ? au.duration : dur; }
     // a recording straight from the browser often has no length in it, which breaks moving around: asking for the far end makes it work it out
@@ -605,48 +817,94 @@
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
       var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
       var cs = getComputedStyle(host), red = cs.getPropertyValue("--red").trim() || "#d93a3a", muted = cs.getPropertyValue("--muted").trim() || "#888", ink = cs.getPropertyValue("--ink").trim() || "#111";
-      var d = realDur(), c = au.currentTime || 0, px = Math.min(1, c / d) * W, RULER = 16, mid = (H - RULER) / 2, amp = mid - 4;
+      // a plot like a sound editor's: amplitude axis on the left, seconds along the bottom, the wave drawn to its real loudness
+      var blue = getComputedStyle(wave).getPropertyValue("--wave").trim() || "#3d55c9";
+      var d = realDur(), c = au.currentTime || 0, PL = PLOT_L, PR = 6, PT = 6, PB = 16, PW = W - PL - PR, PH = H - PT - PB;
+      var px = PL + Math.min(1, c / d) * PW, mid = PT + PH / 2;
+      var top = 0.5; if (peaks) { [0.05, 0.1, 0.2, 0.25, 0.5, 1].some(function (v) { if (peaks.top <= v) { top = v; return true; } return false; }); }
+      var tick = top / 2;
+      g.font = "9px system-ui, sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
+      for (var k2 = -2; k2 <= 2; k2++) {   // gridlines and labels at -top, -top/2, 0, top/2, top
+        var gy = mid - (k2 / 2) * (PH / 2);
+        g.fillStyle = muted; g.globalAlpha = k2 === 0 ? 0.5 : 0.18; g.fillRect(PL, Math.round(gy), PW, 1); g.globalAlpha = 0.9;
+        g.fillText(String(+(k2 * tick).toFixed(2)), PL - 3, gy);
+      }
+      g.globalAlpha = 1;
       if (peaks) {
         var n = peaks.mx.length;
-        for (var x = 0; x < W; x++) {
-          var a0 = Math.floor(x / W * n), a1 = Math.max(a0 + 1, Math.floor((x + 1) / W * n)), hi = 0, lo = 0;
+        for (var x = 0; x < PW; x++) {
+          var a0 = Math.floor(x / PW * n), a1 = Math.max(a0 + 1, Math.floor((x + 1) / PW * n)), hi = 0, lo = 0;
           for (var j = a0; j < a1 && j < n; j++) { if (peaks.mx[j] > hi) hi = peaks.mx[j]; if (peaks.mn[j] < lo) lo = peaks.mn[j]; }
-          var yh = mid - (hi / peaks.top) * amp, yl = mid - (lo / peaks.top) * amp;
-          g.fillStyle = x <= px ? red : muted; g.globalAlpha = x <= px ? 1 : 0.55;
-          g.fillRect(x, yh, 1, Math.max(1, yl - yh));
+          var yh = mid - Math.min(1, hi / top) * (PH / 2), yl = mid - Math.max(-1, lo / top) * (PH / 2);
+          g.fillStyle = blue; g.globalAlpha = PL + x <= px ? 1 : 0.5;
+          g.fillRect(PL + x, yh, 1, Math.max(1, yl - yh));
         }
         g.globalAlpha = 1;
-      } else { // no peaks yet (or none to be had): a plain bar
-        g.fillStyle = muted; g.globalAlpha = 0.35; g.fillRect(0, mid - 3, W, 6); g.globalAlpha = 1;
-        g.fillStyle = red; g.fillRect(0, mid - 3, px, 6);
+      } else { // no peaks yet (or none to be had): a flat line
+        g.fillStyle = blue; g.globalAlpha = 0.4; g.fillRect(PL, mid - 1, PW, 2); g.globalAlpha = 1;
       }
+      // the clip: shaded between its points, a bar along the top to drag it by, a handle at each end
+      if (clip) {
+        var xa = PL + clip.a / d * PW, xb = PL + clip.b / d * PW;
+        g.fillStyle = red; g.globalAlpha = 0.13; g.fillRect(xa, PT, xb - xa, PH);
+        g.globalAlpha = 0.6; g.fillRect(xa, PT, xb - xa, CLIP_BAR);
+        g.globalAlpha = 1; g.fillRect(xa - 1, PT, 2, PH); g.fillRect(xb - 1, PT, 2, PH);
+        g.fillRect(xa - 4, PT + PH / 2 - 9, 8, 18); g.fillRect(xb - 4, PT + PH / 2 - 9, 8, 18);   // grips
+        if (xb - xa > 70) { g.fillStyle = "#fff"; g.font = "600 9px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(clock(clip.a) + " – " + clock(clip.b), (xa + xb) / 2, PT + CLIP_BAR / 2 + 0.5); }
+      }
+      // the plot's frame
+      g.strokeStyle = muted; g.globalAlpha = 0.6; g.lineWidth = 1; g.strokeRect(PL + 0.5, PT + 0.5, PW - 1, PH - 1); g.globalAlpha = 1;
       // transcript marks along the top, where each line starts
       g.fillStyle = ink; g.globalAlpha = 0.5;
-      segs.forEach(function (s) { var sx = Math.min(1, s.t / d) * W; g.fillRect(sx, 0, 1, 7); });
+      segs.forEach(function (s) { var sx = PL + Math.min(1, s.t / d) * PW; g.fillRect(sx, PT, 1, 6); });
       g.globalAlpha = 1;
-      // the ruler: a tick every second (or 5/10 s on long memos), labelled ones in between
+      // seconds along the bottom
       var every = d > 90 ? 10 : d > 30 ? 5 : 1, label = d > 90 ? 30 : d > 30 ? 10 : d > 10 ? 5 : 2;
-      g.fillStyle = muted; g.font = "10px system-ui, sans-serif"; g.textBaseline = "bottom";
-      g.fillRect(0, H - RULER, W, 1);
+      g.fillStyle = muted; g.textAlign = "center"; g.textBaseline = "bottom";
       for (var t = 0; t <= d + 0.001; t += every) {
-        var tx = t / d * W, big = Math.round(t) % label === 0;
-        g.fillRect(Math.min(W - 1, tx), H - RULER, 1, big ? 6 : 3);
-        if (big && tx < W - 24) g.fillText(clock(t), tx + 2, H - 1);
+        var tx = PL + t / d * PW, big = Math.round(t) % label === 0;
+        g.fillRect(Math.min(PL + PW - 1, tx), PT + PH, 1, big ? 4 : 2);
+        if (big) g.fillText(String(Math.round(t)), Math.max(PL + 4, Math.min(PL + PW - 6, tx)), H);
       }
       // the playhead, and the hover line
-      g.fillStyle = ink; g.fillRect(Math.min(W - 2, px), 0, 2, H - RULER);
-      if (hoverX != null) { g.globalAlpha = 0.35; g.fillRect(hoverX, 0, 1, H - RULER); g.globalAlpha = 1; }
+      g.fillStyle = red; g.fillRect(Math.min(PL + PW - 2, px), PT, 2, PH);
+      if (hoverX != null && hoverX >= PL) { g.fillStyle = ink; g.globalAlpha = 0.35; g.fillRect(hoverX, PT, 1, PH); g.globalAlpha = 1; }
     }
-    // click anywhere to go there; hold and drag to scrub
-    function timeAt(e) { var r = wave.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * realDur(); }
+    // click anywhere on the plot to go there and hold to drag the playhead; with a clip, drag its ends, or its top bar to move it
+    var PLOT_L = 30, CLIP_BAR = 12, MIN_CLIP = 0.3;
+    function timeAt(e) { var r = wave.getBoundingClientRect(), w = r.width - PLOT_L - 6; return Math.max(0, Math.min(1, (e.clientX - r.left - PLOT_L) / w)) * realDur(); }
     function go(t) { au.currentTime = Math.min(realDur(), Math.max(0, t)); draw(); }
-    wave.addEventListener("pointerdown", function (e) { dragging = true; wave.setPointerCapture(e.pointerId); go(timeAt(e)); });
+    // what a press at this spot grabs: a clip end, the clip itself (its top bar), or the playhead
+    function grabAt(e) {
+      if (!clip) return "seek";
+      var r = wave.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = r.width - PLOT_L - 6, d = realDur();
+      var xa = PLOT_L + clip.a / d * w, xb = PLOT_L + clip.b / d * w, near = e.pointerType === "touch" ? 16 : 9;
+      var da = Math.abs(x - xa), db = Math.abs(x - xb);
+      if (da <= near || db <= near) return da < db ? "a" : "b";
+      if (y <= 6 + CLIP_BAR + 4 && x > xa && x < xb) return "move";
+      return "seek";
+    }
+    var grab = null, grabOff = 0;
+    wave.addEventListener("pointerdown", function (e) {
+      dragging = true; wave.setPointerCapture(e.pointerId);
+      grab = grabAt(e); var t = timeAt(e);
+      if (grab === "move") grabOff = t - clip.a; else if (grab === "seek") go(t); else dragTo(t);
+    });
+    function dragTo(t) {
+      var d = realDur();
+      if (grab === "a") clip.a = Math.max(0, Math.min(t, clip.b - MIN_CLIP));
+      else if (grab === "b") clip.b = Math.min(d, Math.max(t, clip.a + MIN_CLIP));
+      else if (grab === "move") { var len = clip.b - clip.a; clip.a = Math.max(0, Math.min(d - len, t - grabOff)); clip.b = clip.a + len; }
+      paint();
+    }
     wave.addEventListener("pointermove", function (e) {
       var r = wave.getBoundingClientRect(); hoverX = Math.max(0, Math.min(r.width, e.clientX - r.left));
       hov.hidden = false; hov.style.left = Math.max(22, Math.min(r.width - 22, hoverX)) + "px"; hov.textContent = clock(timeAt(e));
-      if (dragging) go(timeAt(e)); else paint();
+      if (!dragging) { var k = grabAt(e); wave.style.cursor = k === "a" || k === "b" ? "ew-resize" : k === "move" ? "grab" : "pointer"; paint(); return; }
+      if (grab === "seek") go(timeAt(e)); else dragTo(timeAt(e));
     });
-    wave.addEventListener("pointerup", function () { dragging = false; });
+    wave.addEventListener("pointerup", function () { dragging = false; grab = null; });
+    wave.addEventListener("pointercancel", function () { dragging = false; grab = null; });
     wave.addEventListener("pointerleave", function () { if (!dragging) { hoverX = null; hov.hidden = true; paint(); } });
     wave.addEventListener("keydown", function (e) {
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); go(au.currentTime + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 5 : 1)); }
@@ -657,8 +915,8 @@
       var d = realDur(), c = au.currentTime || 0;
       wave.setAttribute("aria-valuetext", clock(c) + " of " + clock(d));
       paint();
-      time.textContent = clock(c) + " / " + clock(d);
-      pp.innerHTML = au.paused ? "&#9654;" : "&#10074;&#10074;"; pp.setAttribute("aria-label", au.paused ? "Play" : "Pause");
+      time.innerHTML = "<b>" + clock(c) + "</b> / " + clock(d);   // the playhead's time, at the toolbar's right
+      pp.innerHTML = au.paused ? ic("M4 2v12l10-6z") : ic("M3 2h4v12H3zM9 2h4v12H9z"); pp.setAttribute("aria-label", au.paused ? "Play" : "Pause");
       var now = -1; segs.forEach(function (s, i) { if (c + 0.15 >= s.t) now = i; });
       [].forEach.call(tr.children, function (p, i) { p.classList.toggle("now", i === now); });
     }
@@ -688,16 +946,51 @@
       return row;
     }
     showTranscript();
-    pp.addEventListener("click", function () { if (au.paused) au.play().catch(function () {}); else au.pause(); });
-    host.querySelector(".bk").addEventListener("click", function () { au.currentTime = Math.max(0, au.currentTime - 5); draw(); });
-    host.querySelector(".fw").addEventListener("click", function () { au.currentTime = Math.min(realDur(), au.currentTime + 5); draw(); });
+    function lo() { return clip ? clip.a : 0; }
+    function hi() { return clip ? clip.b : realDur(); }
+    // play from the clip's start when outside it (or from the top when at the very end)
+    pp.addEventListener("click", function () {
+      if (!au.paused) { au.pause(); return; }
+      var c = au.currentTime || 0;
+      if (clip ? (c < clip.a - 0.05 || c >= clip.b - 0.05) : c >= realDur() - 0.05) au.currentTime = lo();
+      au.play().catch(function () {});
+    });
+    host.querySelector(".st").addEventListener("click", function () { go(lo()); });
+    host.querySelector(".en").addEventListener("click", function () { go(hi()); if (clip && !loop) au.pause(); });
+    // rewind / fast forward: a press jumps 5 s, holding keeps going a second at a time
+    function holdStep(btn, sign) {
+      var rep = null, wait = null;
+      function stop() { clearTimeout(wait); clearInterval(rep); wait = rep = null; }
+      btn.addEventListener("pointerdown", function (e) {
+        e.preventDefault(); go(au.currentTime + sign * 5);
+        wait = setTimeout(function () { rep = setInterval(function () { go(au.currentTime + sign); }, 120); }, 400);
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { btn.addEventListener(ev, stop); });
+      btn.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(au.currentTime + sign * 5); } });
+    }
+    holdStep(host.querySelector(".bk"), -1); holdStep(host.querySelector(".fw"), 1);
+    var lpBtn = host.querySelector(".lp"), clBtn = host.querySelector(".cl");
+    lpBtn.addEventListener("click", function () { loop = !loop; lpBtn.classList.toggle("on", loop); lpBtn.setAttribute("aria-pressed", String(loop)); au.loop = loop && !clip; });
+    // a new clip starts at the playhead and runs a quarter of the memo (at least 2 s); press again to drop it
+    clBtn.addEventListener("click", function () {
+      var d = realDur();
+      if (clip) clip = null;
+      else { var len = Math.min(d, Math.max(2, d / 4)), a = Math.min(au.currentTime || 0, d - len); clip = { a: Math.max(0, a), b: Math.max(0, a) + len }; }
+      clBtn.classList.toggle("on", !!clip); clBtn.setAttribute("aria-pressed", String(!!clip)); au.loop = loop && !clip; paint();
+    });
+    // the clip's end: back to its start when looping, otherwise stop there
+    function clipCheck() {
+      if (!clip || au.paused || au.currentTime < clip.b) return;
+      if (loop) au.currentTime = clip.a; else { au.pause(); au.currentTime = clip.b; }
+    }
+    au.addEventListener("timeupdate", clipCheck);
     ["timeupdate", "play", "pause", "ended", "durationchange", "seeked"].forEach(function (ev) { au.addEventListener(ev, draw); });
     host._memoAudio = au; draw();
     // timeupdate only fires a few times a second: keep the playhead smooth while playing (stops when unmounted)
     (function tick() {
       if (host._memoAudio !== au) return;
       if (!host.isConnected) { try { au.pause(); } catch (e) {} return; }   // the page was left: no memo keeps playing behind the next one
-      if (!au.paused) paint();
+      if (!au.paused) { clipCheck(); paint(); }
       requestAnimationFrame(tick);
     })();
     if (autoplay) au.play().catch(function () {});   // if the browser blocks it, the play button is there
@@ -758,25 +1051,67 @@
     if (!y || !y.memo) { waitOthers(party.you && party.you.done ? "Your pin is in" : "Watching this step"); return; }
     party.memo = y.memo; party.speakerId = y.from;
     $("memoCard").hidden = false; $("panel").hidden = false;
-    $("memoCard").innerHTML = "<strong>" + esc(nameOf(party.speakerId)) + "'s voice memo</strong><p class='note'>Find the place it describes and pin it. You have " + fmtTime(party.settings.searchTime) + ".</p><div class='memo' id='memoMount'></div>";
+    // just the player: no title, no words, nothing about who recorded it
+    $("memoBody").innerHTML = "<div class='memo' id='memoMount'></div>";
     // the memo plays when the count ends
-    mountMemo($("memoMount"), party.memo, false, member(y.from));
-    readyThen("Step " + party.hop + " of " + party.hops, nameOf(y.from) + "'s memo plays when this reaches 0. You have " + fmtTime(party.settings.searchTime) + " to find the place and pin it.", function () {
+    mountMemo($("memoMount"), party.memo, false);
+    $("memoMount").classList.add("captions");   // the transcript nerfed: only the line being played, like captions
+    readyThen("Step " + party.hop + " of " + party.hops, "The memo plays when this reaches 0. You have " + fmtTime(party.settings.searchTime) + " to find the place and pin it.", function () {
       var au = $("memoMount")._memoAudio; if (au) au.play().catch(function () {});
     });
+    // the Esri map shows at once; Google's takes its place when it loads (during the count), unless a pin is already down
     if (!map) {
-      map = L.map("map", { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([20, 10], 2);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap contributors", maxZoom: 18 }).addTo(map);
-      map.on("click", function (e) {
-        if (listenLocked()) return;
-        pin = e.latlng.wrap();
-        if (map._pinMarker) map._pinMarker.setLatLng(e.latlng); else map._pinMarker = L.marker(e.latlng).addTo(map);
-        $("guess").disabled = false; $("guess").textContent = "Lock in this pin";
-      });
+      esriMap();
+      loadGoogle().then(function (g) { if (!pin && map && !map.google) googleMap(g); }, function () {});
     }
-    pin = null; if (map._pinMarker) { map.removeLayer(map._pinMarker); map._pinMarker = null; }
-    map.setView([20, 10], 2); setTimeout(function () { map.invalidateSize(); }, 50);
+    pin = null; map.clear(); map.reset();
     $("guess").disabled = true; $("guess").textContent = "Place your pin"; $("guess").hidden = false; $("locked").hidden = true;
+  }
+  // ----- the guess map: Google's satellite map with labels (Soilguessr's key; one map load per visit), Esri's free imagery as the backup -----
+  var gmaps = null, CENTER = { lat: 20, lng: 10 };
+  function loadGoogle() {
+    if (gmaps) return gmaps;
+    gmaps = new Promise(function (ok, bad) {
+      if (!KEY) { bad(new Error("no key")); return; }
+      var prev = window.gm_authFailure, slow = setTimeout(function () { bad(new Error("slow")); }, 8000);
+      // Google refused the key (or the Maps JavaScript API isn't on for it): back to Esri, even if Google's map is up
+      window.gm_authFailure = function () { clearTimeout(slow); bad(new Error("refused")); if (map && map.google) { pin = null; $("guess").disabled = true; $("guess").textContent = "Place your pin"; esriMap(); } if (prev) prev(); };
+      window.__vmMaps = function () { google.maps.importLibrary("maps").then(function () { clearTimeout(slow); ok(google.maps); }, bad); };
+      var s = document.createElement("script"); s.async = true;
+      s.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(KEY) + "&v=weekly&loading=async&callback=__vmMaps";
+      s.onerror = function () { clearTimeout(slow); bad(new Error("load")); };
+      document.head.appendChild(s);
+    });
+    return gmaps;
+  }
+  function pickAt(lat, lng) {
+    if (listenLocked()) return false;
+    pin = { lat: lat, lng: ((lng + 180) % 360 + 360) % 360 - 180 };
+    $("guess").disabled = false; $("guess").textContent = "Lock in this pin";
+    return true;
+  }
+  function freshMapBox() { var old = $("map"), d = document.createElement("div"); d.id = "map"; old.parentNode.replaceChild(d, old); return d; }
+  function googleMap(g) {
+    var m = new g.Map(freshMapBox(), { center: CENTER, zoom: 2, minZoom: 1, mapTypeId: "hybrid", disableDefaultUI: true, zoomControl: true, gestureHandling: "greedy", clickableIcons: false, keyboardShortcuts: false });
+    var mk = null;
+    m.addListener("click", function (e) {
+      if (!pickAt(e.latLng.lat(), e.latLng.lng())) return;
+      if (mk) mk.setPosition(e.latLng); else mk = new g.Marker({ map: m, position: e.latLng });
+    });
+    map = { google: true, clear: function () { if (mk) { mk.setMap(null); mk = null; } }, reset: function () { m.setCenter(CENTER); m.setZoom(2); } };
+    return map;
+  }
+  function esriMap() {
+    var m = L.map(freshMapBox(), { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([CENTER.lat, CENTER.lng], 2), mk = null;
+    // Earth from above: Esri's satellite imagery (free) with borders and place names over it
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics", maxZoom: 18 }).addTo(m);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, pane: "overlayPane" }).addTo(m);
+    m.on("click", function (e) {
+      if (!pickAt(e.latlng.lat, e.latlng.lng)) return;
+      if (mk) mk.setLatLng(e.latlng); else mk = L.marker(e.latlng).addTo(m);
+    });
+    map = { clear: function () { if (mk) { m.removeLayer(mk); mk = null; } }, reset: function () { m.setView([CENTER.lat, CENTER.lng], 2); setTimeout(function () { m.invalidateSize(); }, 50); } };
+    return map;
   }
   function listenLocked() { return !party || party.phase !== "listen" || !you() || submitted; }
   function updateListen() {
@@ -794,9 +1129,13 @@
   // the clock: the listener's search time (sent for you when it runs out), the speaker's one take
   setInterval(function () {
     var t = $("chipTimer");
-    if (!party || !party.phaseEndsAt || (party.phase !== "listen" && party.phase !== "speak")) { t.hidden = true; return; }
+    if (!party || !party.phaseEndsAt || (party.phase !== "listen" && party.phase !== "speak")) { t.hidden = true; t.classList.remove("flash"); return; }
     var left = Math.max(0, Math.ceil((party.phaseEndsAt - (Date.now() + clockOffset)) / 1000));
-    t.hidden = false; t.textContent = (party.phase === "speak" ? "Recording · " : "Searching · ") + clock(left); t.classList.toggle("low", left <= 10);
+    t.hidden = false; t.textContent = clock(left);
+    // the last 30 seconds: it flashes red, slowly at first and faster as it nears 0
+    var flash = left <= 30;
+    t.classList.toggle("flash", flash);
+    if (flash) t.style.animationDuration = (0.3 + 1.4 * left / 30).toFixed(2) + "s"; else t.style.animationDuration = "";
     if (left === 0 && party.phase === "listen" && you()) submitGuess(true);
   }, 250);
 
@@ -816,7 +1155,7 @@
     if (!c) return;
     var starter = c.starter || (c.order && c.order[0]), hops = c.hops || [];
     $("resTitle").textContent = "Chain started by " + nameOf(starter) + ": " + (c.origin.label || "where it began");
-    $("resSub").textContent = nameOf(starter) + " described this place first. Each pin after it scores for how close it landed to here.";
+    $("resSub").textContent = nameOf(starter) + " described this place first. Each pin after it scores for how close it landed to the place before it.";
     var lastPin = hops.length ? hops[hops.length - 1] : null, total = 0;
     hops.forEach(function (h) { total += h.points || 0; });
     $("resKm").textContent = lastPin ? fmtKm(lastPin.km) : "-";

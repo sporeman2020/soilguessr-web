@@ -12,13 +12,16 @@ window.SoilParty = (function () {
   var MAX = 2500;
   var KINDS = { "soil-classic": "Soil Classic", "soil-satellite": "Satellite Soil", "soil-voicememo": "Streetview Voice Memos", "soil-sentinel": "Sentinel", "soil-wikirace": "Wikipedia Duels" };
   // the fallback plays all three (Voice Memos sends its recordings browser to browser while BroBro can't store them)
-  var LOCAL = { "soil-classic": 1, "soil-satellite": 1, "soil-voicememo": 1 };
-  var ONLY_HERE = { "soil-sentinel": 1, "soil-wikirace": 1 };
+  // Every Soilguessr game now runs here (the host's browser), without asking BroBro to hold the party first; the map's
+  // places come from BroBro when it sends them, else from Soilguessr's own map (js/soil-host.js loadSpots)
+  var LOCAL = {};
+  var ONLY_HERE = { "soil-classic": 1, "soil-satellite": 1, "soil-voicememo": 1, "soil-sentinel": 1, "soil-wikirace": 1 };
   var START_WAIT = 6000; // BroBro has this long after Start to begin the game before Soilguessr's host takes over
 
   function me() {
     var u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser();
-    return u ? { id: u.id, username: u.username, avatar: u.avatar || null } : { id: "guest", username: "You" };
+    var g = !u && window.SoilGuest && SoilGuest.me(); // a guest who joined with a party code
+    return u ? { id: u.id, username: u.username, avatar: u.avatarUrl || u.avatar || null } : g ? { id: g.id, username: g.username, avatar: null } : { id: "guest", username: "You" };
   }
 
   // kind: the page's own mode. A game of another mode still running in this tab (Wikipedia Duels, say, before you
@@ -129,6 +132,14 @@ window.SoilParty = (function () {
           });
         }
         return bro(event, data);
+      },
+      // leaving the game's page: a host with other players in the game keeps it running (in this tab) for them and can
+      // come back to it; anyone else, or a host on their own, leaves it
+      leave: function () {
+        var c = local && local.current();
+        var hosting = local && local.invite && !local.direct && c && c.hostId === me().id;
+        if (hosting && (c.members || []).length > 1 && c.phase !== "final") return Promise.resolve({ ok: true, kept: true });
+        return this.emit("party:leave");
       },
       current: function () { return local ? local.current() : window.SoilToolbar ? SoilToolbar.party() : null; },
       connected: function () { return !!local || !!(window.SoilToolbar && SoilToolbar.connected()); },
