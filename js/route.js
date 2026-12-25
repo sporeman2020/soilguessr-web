@@ -16,9 +16,9 @@ window.SoilGuest = window.SoilGuest || {
   clear: function () { try { sessionStorage.removeItem("soilguessr-guest"); } catch (e) {} }
 };
 (function () {
-  var PAGES = { login: "login.html", landing: "landing.html", profile: "profile.html", soil: "soil.html", game: "game.html", satsoil: "game.html", sentinel: "sentinel.html", voicememo: "voicememo.html", wikirace: "wikirace.html", bb: "bb.html", join: "join.html" };
+  var PAGES = { login: "login.html", landing: "landing.html", profile: "profile.html", soil: "soil.html", game: "game.html", satsoil: "game.html", sentinel: "sentinel.html", voicememo: "voicememo.html", wikirace: "wikirace.html", druv: "druv.html", bb: "bb.html", join: "join.html" };
   var ARGS = "soilguessr-route-args";
-  var FILE = /^(?:\.?\/)?(login|landing|profile|soil|game|satsoil|sentinel|voicememo|wikirace|join|index)\.html(\?[^#]*)?(#.*)?$/;
+  var FILE = /^(?:\.?\/)?(login|landing|profile|soil|game|satsoil|sentinel|voicememo|wikirace|druv|join|index)\.html(\?[^#]*)?(#.*)?$/;
   // the pages a guest may see: the join page, and Soilguessr's game pages once they're in a game
   var GAME = { game: 1, satsoil: 1, sentinel: 1, voicememo: 1, wikirace: 1 };
 
@@ -37,11 +37,11 @@ window.SoilGuest = window.SoilGuest || {
     if (fromBroBro() || h === "admin") return "login";
     if (joinHash(h)) return "join";
     if (mustLogInFor(h)) return "login";
-    if (h === "profile" || h === "soil" || h === "game" || h === "satsoil" || h === "sentinel" || h === "voicememo" || h === "wikirace" || /^bb\//.test(h) || /^player\/[A-Za-z0-9_-]{1,64}$/.test(h)) return h.indexOf("player/") === 0 ? (window.SOILGUESSR_BB ? "bb" : "profile") : h.indexOf("bb/") === 0 ? "bb" : h;
+    if (h === "profile" || h === "soil" || h === "game" || h === "satsoil" || h === "sentinel" || h === "voicememo" || h === "wikirace" || h === "druv" || /^bb\//.test(h) || /^player\/[A-Za-z0-9_-]{1,64}$/.test(h)) return h.indexOf("player/") === 0 ? (window.SOILGUESSR_BB ? "bb" : "profile") : h.indexOf("bb/") === 0 ? "bb" : h;
     return "landing";
   }
   // what the address bar shows for a page
-  function urlFor(name) { return "/" + (name === "profile" || name === "soil" || name === "game" || name === "satsoil" || name === "sentinel" || name === "voicememo" || name === "wikirace" ? "#" + name : ""); }
+  function urlFor(name) { return "/" + (name === "profile" || name === "soil" || name === "game" || name === "satsoil" || name === "sentinel" || name === "voicememo" || name === "wikirace" || name === "druv" ? "#" + name : ""); }
 
   function stopTimers() { // the last page's timers and animation loops, which writing a new document doesn't clear
     var id = setTimeout(function () {}, 0);
@@ -103,7 +103,7 @@ window.SoilGuest = window.SoilGuest || {
   };
 
   // ---- this run: the shell at "/" (index.html, no data-soil-page), or a page ----
-  var m = location.pathname.match(/\/(login|landing|profile|soil|game|sentinel|voicememo|wikirace|join|index)\.html$/);
+  var m = location.pathname.match(/\/(login|landing|profile|soil|game|sentinel|voicememo|wikirace|druv|join|index)\.html$/);
   var keepQuery = fromBroBro() ? location.search : "";
   if (m && location.search && !fromBroBro()) { try { sessionStorage.setItem(ARGS, location.search.slice(1)); } catch (e) {} }
   if (!document.documentElement.hasAttribute("data-soil-page")) {

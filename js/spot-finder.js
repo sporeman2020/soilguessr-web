@@ -1,5 +1,5 @@
 // Random soil spots anywhere in the world with Street View. window.SpotFinder.
-// Not used by any page yet: soil games take their spots from BroBro's maps (docs/brobro-requests.md, item 11).
+// Not used by any page yet: soil games take their spots from BroBro's maps (an earlier BroBro request, since withdrawn).
 // soilAt() is the fast soil lookup BroBro is asked to copy; find()/pipeline() need Google billing (below).
 //   SpotFinder.find({signal, onProgress})  -> Promise<spot>, one random spot (usually a few seconds)
 //   SpotFinder.pipeline(total)             -> { next(), ready(), stop() }: keeps one spot ready ahead of time,

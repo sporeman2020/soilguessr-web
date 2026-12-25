@@ -313,7 +313,7 @@
     bar.appendChild(who);
   }
 
-  // ---------- account changes, saved in BroBro's database (docs/brobro-requests.md, item C) ----------
+  // ---------- account changes, saved in BroBro's database (an earlier BroBro request, since withdrawn) ----------
   function token() { try { return localStorage.getItem("soilguessr-token"); } catch (e) { return null; } }
   function account(path, method, body) {
     return fetch(BROBRO + path, {
@@ -820,8 +820,8 @@
       // BroBro's chat, the same conversations as on brobro.druvce.pro
       sock.on("chat:unread", function (u) { chat.unread = u || {}; window.__tbRenderPeople(); });
       sock.on("chat:message", chatGotMessage);
-      // item L of docs/brobro-requests.md: BroBro's start signal for a Soilguessr party (item 21) and its message relay
-      // inside the party (item 24). Both are only used once BroBro sends them; until then the party state and PeerJS do the work.
+      // docs/brobro-requests.md: BroBro's start signal for a Soilguessr party (item 2) and its message relay
+      // inside the party (item 5). Both are only used once BroBro sends them; until then the party state and PeerJS do the work.
       sock.on("party:launch", function (l) { launch(l); });
       sock.on("party:relay", function (m) {
         if (!m || typeof m !== "object") return;

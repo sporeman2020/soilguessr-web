@@ -84,7 +84,7 @@ html.swapped #shot{left:max(12px,env(safe-area-inset-left,0px));width:auto;heigh
 </div>
 <div id="lobby" class="sheet" hidden><div>
   <h2>Sentinel</h2>
-  <p class="sub">Find a real ship from its name, type, flag and the picture around it, then pin where it was. 5 rounds, up to 5,000 points each. Friends in your BroBro party play with you.</p>
+  <p class="sub">Find a real ship from its name, type, flag and the picture around it. Friends in your BroBro party play with you.</p>
   <div class="lrow"><span>Time per round</span><select id="lobTime"></select><b id="lobTimeVal" hidden></b></div>
   <div class="lplayers" id="lobPlayers"></div>
   <p class="sub" id="lobNote"></p>
@@ -109,7 +109,7 @@ var ROUNDS = 5, MAXPTS = 5000;
 var MODES = {
   lanes: { scale: 1500, sub: "Where in the world is this stretch of sea? Real Sentinel-2 satellite images of shipping lanes, 6.4 km across.",
     foot: "Contains modified Copernicus Sentinel-2 data (ESA), read from the open Sentinel-2 L2A archive. Base map: Esri." },
-  ships: { scale: 300, sub: "Find a real ship from its name, type, flag and the picture around it, then pin where it was.",
+  ships: { scale: 300, sub: "Find a real ship from its name, type, flag and the picture around it. Friends in your BroBro party play with you.",
     foot: "Ship tracks: NOAA MarineCadastre AIS (public domain), Danish Maritime Authority AIS data. Picture: Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data), CC BY-NC-SA 4.0. Base map: Esri." }
 };
 var mode = "ships"; // ship tracking only (the shipping-lanes photos mode is switched off)

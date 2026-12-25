@@ -155,8 +155,8 @@ html.in-round .tb-side,html.in-round .tb-tab,html.in-round .tb .pl,html.in-round
 
 <div id="lobby" class="sheet" hidden><div class="card">
   <h2>Wikipedia Duels</h2>
-  <p class="sub" id="lobModeNote" hidden>Page to Page: one run through 5 destinations. Reach one and the next appears, and you carry on from that page; it's over once someone reaches the fifth.</p>
-  <p class="sub">Everyone starts on the same Wikipedia page. Click links to race to the end page; the first one there wins the round, and everyone else then has 15 seconds to get there too. Play solo, or friends in your BroBro party race with you.</p>
+  <p class="sub" id="lobModeNote" hidden>Page to Page: Run through 5 destinations as checkpoints. Ends once someone reaches the fifth.</p>
+  <p class="sub">Click links to race to the end page; first wins the round. Play solo, or friends in your BroBro party.</p>
   <div class="lrow"><span>Mode</span><select id="lobMode"></select><b id="lobModeVal" hidden></b></div>
   <div class="lrow" id="lobTimeRow"><span>Time per round (solo)</span><select id="lobTime"></select><b id="lobTimeVal" hidden></b></div>
   <div class="lplayers" id="lobPlayers"></div>
@@ -217,7 +217,7 @@ function send(ev, data) { return api.emit(ev, data || {}).then(function (r) { if
 function clock(ms, cs) { ms = Math.max(0, ms || 0); var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) + (cs ? "." + ("0" + Math.floor(ms % 1000 / 10)).slice(-2) : ""); }
 function fmtTime(t) { return !t ? "No limit" : t < 60 ? t + " seconds" : t / 60 + (t === 60 ? " minute" : " minutes"); }
 function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
-// solo games: par is the fewest clicks from start to end, plus 1 ("5+" when the shortest way is 4 links or more)
+// solo games: par is the fewest clicks from start to end, plus 3 ("7+" when the shortest way is 4 links or more)
 function solo() { return !!party && party.members.length === 1; }
 // Page to Page (p2p): one continuous run through 5 destinations. Rounds (race): 5 races, with the results between
 function modeName(m) { return m === "p2p" ? "Page to Page" : "Rounds"; }

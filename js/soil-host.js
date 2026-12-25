@@ -1,5 +1,5 @@
 // Soilguessr's fallback party host, used only when BroBro doesn't start a soil game (it refuses the soil kind,
-// or no soil party:state arrives). It plays the game exactly as docs/brobro-requests.md item 11 asks BroBro to:
+// or no soil party:state arrives). It plays the game exactly as an earlier BroBro request (since withdrawn) asked BroBro to:
 // the same phases (lobby -> round -> results -> final), events, party:state shape and scoring, so game.html
 // can't tell the two apart.
 //
@@ -207,7 +207,7 @@ window.SoilHost = window.SoilHost || (function () {
     })));
     return Promise.all([lib, loadIce().catch(function () { return null; })]).then(function () {});
   }
-  // ---------- BroBro's relay inside the party (docs/brobro-requests.md item 24) ----------
+  // ---------- BroBro's relay inside the party (docs/brobro-requests.md item 5) ----------
   // Once BroBro forwards party:relay between a party's members, the room's messages go through BroBro's socket instead of
   // PeerJS (which some networks and browsers block). A member asks BroBro once whether it relays (an answer of any kind
   // means yes; no answer means not yet, and it asks again in five minutes); until then PeerJS carries everything, and a host
@@ -730,7 +730,7 @@ window.SoilHost = window.SoilHost || (function () {
   // distance to the place its memo described (the pin before it). Recordings go from browser to browser through the room (BroBro doesn't
   // store them yet): a memo travels as { ref } in the state, and its audio (a data: URL) is sent once to each
   // player who may hear it, just before the state that first shows it to them.
-  var VM_MIN = 3, VM_MAX = 12, VM_PASSES = 4, SPEAK = [15, 30, 45, 60, 90, 120, 180], SEARCH = [15, 30, 45, 60, 90, 120, 180, 300], READY = 5000, UPLOAD = 10000;
+  var VM_MIN = 2, VM_MAX = 12, VM_PASSES = 4, SPEAK = [15, 30, 45, 60, 90, 120, 180], SEARCH = [15, 30, 45, 60, 90, 120, 180, 300], READY = 5000, UPLOAD = 10000;
   function VoiceGame(map, me, saved) {
     var self = this, listeners = [], room = null, audio = {}, nMemo = 0;
     var now = function () { return Date.now(); };
@@ -788,8 +788,8 @@ window.SoilHost = window.SoilHost || (function () {
       S.phase = ph; S.done = []; rec = {};
       S.readyEndsAt = now() + READY;
       S.phaseEndsAt = S.readyEndsAt + (ph === "speak" ? S.settings.speakTime : S.settings.searchTime) * 1000;
-      // players who left are done at once, and so is a listener whose speaker sent nothing (the next place is random)
-      order.forEach(function (uid) { if (gone[uid] || (ph === "listen" && !stepOf(listenChain(uid)).memo)) autoDone(uid); });
+      // players who left are done at once (a listener whose speaker recorded nothing still searches: the memo is empty)
+      order.forEach(function (uid) { if (gone[uid]) autoDone(uid); });
       if (S.done.length >= order.length) return next();
       publish();
     }
@@ -812,9 +812,19 @@ window.SoilHost = window.SoilHost || (function () {
       if (S.phase === "listen") { var h = stepOf(listenChain(uid)); h.guess = null; h.km = null; h.points = 0; }
       S.done.push(uid);
     }
+    // a speaker who recorded nothing still passes it on: an empty memo, and their listener still gets the search
+    function emptyMemo() { return { ref: null, url: null, durMs: 0, transcript: [], transcribed: false, empty: true }; }
+    // a round is over (everyone done, or its time up): a break, until the host presses Next round
     function next() {
-      if (S.phase === "speak") return beginPhase("listen");
-      if (S.hop < S.hops) return beginSpeak();
+      if (S.phase === "speak") C.forEach(function (ch, c) { var st = stepOf(c); if (st && !st.memo) st.memo = emptyMemo(); });
+      S.after = S.phase; S.then = S.phase === "speak" ? "listen" : S.hop < S.hops ? "speak" : "results";
+      S.phase = "break"; S.readyEndsAt = S.phaseEndsAt = null; S.done = [];
+      publish();
+    }
+    function goOn() {
+      var to = S.then; S.after = S.then = null;
+      if (to === "listen") return beginPhase("listen");
+      if (to === "speak") return beginSpeak();
       // every chain is done: the results show them all
       S.phase = "results"; S.readyEndsAt = S.phaseEndsAt = null; S.done = [];
       S.chains = C.map(function (ch) {
@@ -861,9 +871,23 @@ window.SoilHost = window.SoilHost || (function () {
           spare = picks.slice(order.length);
           S.members.forEach(function (x) { x.points = 0; });
           // one round: each starting place goes to everyone but the player who started it, up to 4 passes (so a party of
-          // 3 passes each place twice, 5 or more 4 times; it never comes back to its starter)
+          // 2 passes each place once, one recording and one search; 3 twice; 5 or more 4 times; never back to its starter)
           S.hop = 0; S.hops = Math.min(order.length - 1, VM_PASSES); S.chains = null; sync();
           beginSpeak(); return { ok: true };
+        case "party:devSeat":
+          // solo dev mode (the sean account only): a second seat in the lobby that the host plays too, from the same page
+          if (!host || S.phase !== "lobby" || !devOk()) return { ok: false, error: "Not available." };
+          // { add: true } adds a dummy seat ("sean (2)", "sean (3)"...), { remove: true } takes the last one away, { on: false } all of them
+          var devs = S.members.filter(function (x) { return x.dev; });
+          if (data.add) {
+            if (S.members.length >= VM_MAX) return { ok: false, error: "At most " + VM_MAX + " players." };
+            var n = 2; while (find(devId(n))) n++;
+            S.members.push({ id: devId(n), username: (me.username || "You") + " (" + n + ")", avatar: me.avatar || null, points: 0, dev: true });
+          } else if (data.remove) {
+            if (devs.length) S.members = S.members.filter(function (x) { return x !== devs[devs.length - 1]; });
+          } else if (data.on === false) S.members = S.members.filter(function (x) { return !x.dev; });
+          else if (data.on && !devs.length) S.members.push({ id: devId(2), username: (me.username || "You") + " (2)", avatar: me.avatar || null, points: 0, dev: true });
+          sync(); publish(); return { ok: true };
         case "party:swapSpot":
           if (S.phase !== "speak" || S.hop !== 1 || rec[from] || idx(from) === -1) return { ok: false, error: "You can only swap the starting place, before you record." };
           if (!spare.length) return { ok: false, error: "No other places left." };
@@ -877,6 +901,7 @@ window.SoilHost = window.SoilHost || (function () {
         case "party:memo":
           if (S.phase !== "speak" || idx(from) === -1 || S.done.indexOf(from) !== -1) return { ok: false, error: "Not now." };
           var mm = data.memo || {};
+          if (mm.empty === true) { stepOf(speakChain(from)).memo = emptyMemo(); finishedOne(from); return { ok: true }; }
           if (typeof mm.data !== "string" || !/^data:audio\//.test(mm.data) || mm.data.length > 6e6) return { ok: false, error: "That recording didn't come through." };
           var ref = "m" + (++nMemo); audio[ref] = mm.data; persistAudio(ref, mm.data);
           var tr = Array.isArray(mm.transcript) ? mm.transcript.slice(0, 200).map(function (s) { return { t: Number(s.t) || 0, text: String(s.text || "").slice(0, 500) }; }) : [];
@@ -893,7 +918,8 @@ window.SoilHost = window.SoilHost || (function () {
           m.points += h.points;
           finishedOne(from); return { ok: true };
         case "party:next":
-          if (!host || S.phase !== "results") return { ok: false, error: "Only the host moves the party on." };
+          if (!host || (S.phase !== "results" && S.phase !== "break")) return { ok: false, error: "Only the host moves the party on." };
+          if (S.phase === "break") { goOn(); return { ok: true }; }
           S.phase = "final"; publish(); return { ok: true };
         case "party:toLobby":
           if (!host) return { ok: false, error: "Only the host." };
@@ -912,6 +938,10 @@ window.SoilHost = window.SoilHost || (function () {
       return { ok: false, error: "Unknown move." };
     };
     function autoDoneNow(uid) { if (S.phase !== "speak" && S.phase !== "listen") return; autoDone(uid); if (S.done.length >= order.length) next(); }
+    function devOk() { return String(me.username || "").toLowerCase() === "sean"; }
+    function devId(n) { return me.id + "~dev" + (n || 2); }
+    // solo dev mode: the page asks for the second seat's own view (its task, its memo) and plays its moves through handle()
+    self.viewFor = function (uid) { S.serverNow = now(); return view(uid, true); };
     self.onState = function (fn) { listeners.push(fn); };
     self.current = function () { S.serverNow = now(); return view(me.id, true); };
     self.emit = function (ev, data) { return Promise.resolve(self.handle(me.id, ev, data)); };
@@ -1123,7 +1153,7 @@ window.SoilHost = window.SoilHost || (function () {
     // A round's score, like golf: first to the end page scores their clicks; anyone else who got there in the countdown
     // scores their clicks plus 1; the rest score the clicks it would have taken them to finish (their clicks plus the
     // links still to go, 4 when it's 4 or more) plus 2
-    var WIKI_PENALTY = 2, WIKI_LATE = 1, WIKI_FAR = 4;
+    var WIKI_PENALTY = 2, WIKI_LATE = 1, WIKI_FAR = 4, WIKI_PAR = 3; // par: a leg's fewest clicks plus WIKI_PAR, so it can be beaten
     // links a player still had to go: to the page they were heading for, plus (Point to point) the shortest ways for
     // the stops after it
     function toGoOf(p, lr) {
@@ -1156,9 +1186,9 @@ window.SoilHost = window.SoilHost || (function () {
         var mm = find(uid), L = st.location.stops.length, leg = Math.min(mm ? mm.leg || 0 : 0, L - 1);
         v.location.stops = st.location.stops.slice(0, leg + 1);
         v.location.target = st.location.stops[leg]; v.location.stop = leg + 1; v.location.stopsTotal = L;
-        // this leg: from the stop before (the start, for the first) to this one, and its par (fewest clicks plus 1)
+        // this leg: from the stop before (the start, for the first) to this one, and its par (fewest clicks plus 3)
         v.location.from = leg > 0 ? st.location.stops[leg - 1] : st.location.start;
-        v.location.legPar = st.legs && st.legs[leg] != null ? st.legs[leg] + 1 : null;
+        v.location.legPar = st.legs && st.legs[leg] != null ? st.legs[leg] + WIKI_PAR : null;
         delete v.legs; delete v.par; delete v.parFar; // the whole round's par would hint at the stops to come
         // and nothing about the others: no clicks, stops or pages
         v.members.forEach(function (m) { if (m.id !== uid) { m.clicks = 0; m.leg = 0; } });
@@ -1200,7 +1230,7 @@ window.SoilHost = window.SoilHost || (function () {
       st.members.forEach(function (m) { m.path = [p.start]; m.page = p.start; m.clicks = 0; m.leg = 0; m.finished = false; m.participating = true; m.surrender = false; });
       st.surrendered = null; st.firstId = null; st.finalEndsAt = null;
       // the fewest clicks for each leg (start -> stop 1 -> ... -> end; one leg outside Point to point), 4 when it's 4 or
-      // more: solo par is their sum plus 1, and Point to point scores the legs a player didn't get to
+      // more: par is each plus 3, added up, and Point to point scores the legs a player didn't get to
       st.par = null; st.parFar = false; st.legs = null;
       if ((st.members.length === 1 || stops) && window.WikiRace) {
         var at = st.startedAt, chain = [p.start].concat(stops || [p.target]), legs = [], far = false;
@@ -1208,8 +1238,8 @@ window.SoilHost = window.SoilHost || (function () {
           if (st.startedAt !== at) return;            // a newer round has started
           if (k >= chain.length - 1) {
             st.legs = legs;
-            // par: each leg's fewest clicks plus 1, added up (one leg outside Point to point)
-            if (st.members.length === 1 || stops) { st.par = legs.reduce(function (s, x) { return s + x + 1; }, 0); st.parFar = far; }
+            // par: each leg's fewest clicks plus 3, added up (one leg outside Point to point)
+            if (st.members.length === 1 || stops) { st.par = legs.reduce(function (s, x) { return s + x + WIKI_PAR; }, 0); st.parFar = far; }
             if (st.lastRound && st.lastRound.round === st.round && st.lastRound.legs == null) { // the round ended first
               st.lastRound.legs = legs; st.lastRound.par = st.par; st.lastRound.parFar = st.parFar;
             }

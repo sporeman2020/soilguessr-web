@@ -1,6 +1,6 @@
 // Soil games are BroBro parties first: BroBro's server holds the party and moves it through
 // lobby -> round -> results -> final, keeps the answer until the round closes, runs the clock, scores and
-// stores the game (docs/brobro-requests.md, item 11). The game page draws BroBro's `party:state` and sends
+// stores the game (an earlier BroBro request, since withdrawn; see the git history of docs/brobro-requests.md). The game page draws BroBro's `party:state` and sends
 // BroBro's events (party:create, party:settings, party:start, party:guess, party:endRound, party:next,
 // party:toLobby, party:leave) over the toolbar's socket, each answered { ok, error }.
 //

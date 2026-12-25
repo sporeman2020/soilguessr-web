@@ -1,5 +1,5 @@
 {
-  "about": "Soilguessr's game modes, for BroBro (docs/brobro-requests.md, item L). When BroBro gets a party kind it has no reference for, it looks the kind up here and holds the party with these rules. Served at https://soilguessr.com/modes.json. Keys and logins are never in this file.",
+  "about": "Soilguessr's game modes, for BroBro (docs/brobro-requests.md, item 1). When BroBro gets a party kind it has no reference for, it looks the kind up here and holds the party with these rules. Served at https://soilguessr.com/modes.json. Keys and logins are never in this file.",
   "version": 1,
   "site": "https://soilguessr.com",
   "updated": "2026-12-20",

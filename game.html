@@ -18,11 +18,10 @@
   html, body { height: 100%; }
   body { margin: 0; background: #000; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
   .view { position: fixed; inset: 0; background: #0b0f1d; display: grid; place-items: center; }
-  .view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  /* Google's embed shows the address in a card at the top left; we can't change Google's frame, so a
-     blurred pane sits over that corner (it also blocks the card's "View on Google Maps" link) */
-  .view .embed-cover { position: absolute; top: 0; left: 0; width: 330px; max-width: 80%; height: 96px; z-index: 2;
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: rgba(20, 24, 40, 0.25); border-bottom-right-radius: 14px; }
+  /* Google's Street View frame is drawn wider and taller than the screen, centred: the address card (top left) and the
+     buttons down the right (motion, compass, zoom) are cut off; the bottom edge stays, with Google's logo in the middle */
+  .view { overflow: hidden; }
+  .view iframe { position: absolute; top: -72px; left: -64px; width: calc(100% + 128px); height: calc(100% + 72px); border: 0; }
   .view p { color: #c9cff0; text-align: center; max-width: 420px; padding: 0 20px; }
   .view a { color: var(--gold); }
   .sat-tools { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; display: grid; gap: 8px; padding: 10px 12px; background: var(--card); color: var(--ink); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); font: 600 13px system-ui, sans-serif; max-width: 240px; }
@@ -120,7 +119,9 @@
      lower, so the clue keeps most of the screen; the duel bars drop under the chips, which now wrap at the left */
   @media (max-width: 820px) {
     .panel { left: max(12px, env(safe-area-inset-left, 0px)); width: auto; }
-    .pane { height: min(260px, 34vh); }
+    .pane { height: min(260px, 34vh); transition: height .2s ease; }
+    /* tapping Street View shrinks the guess panel to a short strip; touching it brings it back */
+    .panel.mini .pane { height: 16vh; }
     .vs-hud { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 78px); width: min(260px, calc(100vw - 24px)); }
     .toast { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 78px); }
     html.swapped .view { left: max(12px, env(safe-area-inset-left, 0px)); width: auto; height: min(240px, 32vh); }
@@ -450,6 +451,19 @@
     setTimeout(function () { map.invalidateSize(); if (satMap) { satMap.invalidateSize(); if (party && party.phase === "round") satViewLoad(); } }, 30);
   }
   $("swap").addEventListener("click", function () { swap(!document.documentElement.classList.contains("swapped")); });
+  // phones: tapping Street View shrinks the guess panel; touching the panel brings it back (as in DruvGuessr)
+  function panelMini(on) {
+    if (!window.matchMedia("(max-width: 820px)").matches || $("panel").classList.contains("mini") === on) return;
+    $("panel").classList.toggle("mini", on);
+    // the whole world stays in view at either size, unless the player has moved the map themselves
+    setTimeout(function () { map.invalidateSize(); if (!mapMoved) worldView(); if (satMap) satMap.invalidateSize(); }, 230);
+  }
+  var mapMoved = false;   // any touch, drag or scroll on the map: the player's own view, kept
+  ["pointerdown", "wheel"].forEach(function (ev) { $("map").addEventListener(ev, function () { mapMoved = true; }, { passive: true }); });
+  $("panel").addEventListener("pointerdown", function () { panelMini(false); });
+  $("view").addEventListener("pointerdown", function () { if (!document.documentElement.classList.contains("swapped")) panelMini(true); });
+  // a tap inside Street View's frame never reaches the page, but it takes the focus from the page
+  window.addEventListener("blur", function () { setTimeout(function () { var a = document.activeElement; if (a && a.tagName === "IFRAME" && $("view").contains(a) && !document.documentElement.classList.contains("swapped")) panelMini(true); }, 0); });
   $("tabSoil").addEventListener("click", function () { if (document.documentElement.classList.contains("swapped")) swap(false); });
   $("tabSoil").addEventListener("click", function () { tab("soil"); });
   $("tabMap").addEventListener("click", function () { tab("map"); });
@@ -708,8 +722,7 @@
     var f = document.createElement("iframe"); f.title = "Street View"; f.referrerPolicy = "no-referrer-when-downgrade";
     f.src = "https://www.google.com/maps/embed/v1/streetview?" + q.toString();
     box.appendChild(f);
-    var cover = document.createElement("div"); cover.className = "embed-cover"; cover.setAttribute("aria-hidden", "true");
-    box.appendChild(cover);
+    $("panel").classList.remove("mini"); mapMoved = false;   // each round starts with the full guess panel and the whole world
   }
   // ---------- one screen per phase, like brobro: lobby, round, results, final ----------
   function onState(p) {
