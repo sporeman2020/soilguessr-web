@@ -61,6 +61,8 @@
   .maprow { display: none; }
   #panel:focus { outline: none; }
   .backstart { display: none; position: fixed; z-index: 19; left: max(14px, env(safe-area-inset-left, 0px)); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 100px); width: 60px; height: 60px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--navy); box-shadow: 0 6px 18px rgba(0,0,0,.4); cursor: pointer; }
+  /* back to the start: on every screen size, while a round's Street View is up (not when it's the small swapped view) */
+  html:not(.swapped) body:has(#panel:not([hidden])):has(#view iframe) .backstart { display: grid; }
   .results { position: fixed; inset: 0; z-index: 30; background: rgba(5,8,30,0.78); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
   .card { width: min(880px, 100%); background: var(--card); color: var(--ink); border-radius: 16px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
   .card.narrow { width: min(520px, 100%); }
@@ -155,7 +157,6 @@
     .maprow button.on { background: var(--red); color: #fff; }
     .maprow .seg:first-child button.on { background: rgba(217,58,58,.35); box-shadow: inset 0 0 0 2px var(--red); }
     .panel .box { border: 2px solid var(--navy); }
-    body:has(#panel:not([hidden])) .backstart { display: grid; }
     html.ss .panel.open.big .pane { height: calc(100vh - var(--ssh) - 230px); }
     html.swapped .view { left: max(12px, env(safe-area-inset-left, 0px)); width: auto; height: min(240px, 32vh); }
     .acts { flex-wrap: wrap; } .acts button { flex: 1 1 auto; }
@@ -210,6 +211,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/config.js"></script>
+<script src="js/soil-gmap.js"></script>
 <script src="js/brobro.js"></script>
 <script src="js/bb-lobby.js"></script>
 <script>
@@ -481,7 +483,6 @@
   }
   if (PHONE) L.control.zoom({ position: "topright" }).addTo(map);
   function pinIcon(colour) { return L.divIcon({ className: "", html: '<div style="width:18px;height:18px;border-radius:50%;background:' + colour + ';border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }); }
-  function numIcon(n) { return L.divIcon({ className: "", html: '<div class="fin-num">' + n + "</div>", iconSize: [24, 24], iconAnchor: [12, 12] }); }
   function placePin(lat, lng) {
     if (done) return false;
     pin = L.latLng(lat, lng).wrap();
@@ -512,21 +513,9 @@
   setMapType(mapType);
   // Google's satellite map with labels, like BroBro's (Soilguessr's own key; one map load per visit). It lies over
   // the Leaflet map; if Google refuses the key it's taken away and the Leaflet map underneath carries on
-  var gmaps = null;
-  function loadGoogle() {
-    if (gmaps) return gmaps;
-    gmaps = new Promise(function (ok, bad) {
-      if (!KEY || TEST && !TEST.google) { bad(new Error("no key")); return; }
-      var prev = window.gm_authFailure, slow = setTimeout(function () { bad(new Error("slow")); }, 8000);
-      window.gm_authFailure = function () { clearTimeout(slow); bad(new Error("refused")); dropGoogle(); if (prev) prev(); };
-      window.__dgMaps = function () { Promise.all([google.maps.importLibrary("maps"), google.maps.importLibrary("marker")]).then(function () { clearTimeout(slow); ok(google.maps); }, bad); };
-      var s = document.createElement("script"); s.async = true;
-      s.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(KEY) + "&v=weekly&loading=async&callback=__dgMaps";
-      s.onerror = function () { clearTimeout(slow); bad(new Error("load")); };
-      document.head.appendChild(s);
-    });
-    return gmaps;
-  }
+  // the shared loader (js/soil-gmap.js): the Maps script goes in once for every map on the page
+  function loadGoogle() { return TEST && !TEST.google ? Promise.reject(new Error("no key")) : SoilMap.load(); }
+  SoilMap.onRefuse(function () { dropGoogle(); });
   function googleGuess(g) {
     var box = el("div", "gmap"); $("map").appendChild(box);
     L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
@@ -629,11 +618,12 @@
 
   // ---------- between rounds, like the Classic results ----------
   var resMap = null, resLayer = null, finMap = null, finLayer = null;
-  function guessLayers(i, layers, pts, numbered) {
-    var r = game.rounds[i], me = mine[i], t = L.latLng(r.loc.lat, r.loc.lng); pts.push(t);
-    if (r.druv) { var dz = L.latLng(r.druv.lat, r.druv.lng); pts.push(dz); layers.push(L.polyline([dz, t], { color: "#8a90a8", weight: 1.5, dashArray: "6 5" })); layers.push(L.marker(dz, { icon: pinIcon("#8a90a8"), title: HIM.name })); }
-    if (me && me.pin) { var at = L.latLng(me.pin.lat, me.pin.lng); pts.push(at); layers.push(L.polyline([at, t], { color: "#0b1147", weight: 2.5, dashArray: "6 5" })); layers.push(L.marker(at, { icon: pinIcon("#2f6fd6"), title: "Your pin", zIndexOffset: 500 })); }
-    layers.push(L.marker(t, { icon: numbered ? numIcon(i + 1) : pinIcon("#2f9e44"), zIndexOffset: 1000 }));
+  // one round on a results map (Google's, or Leaflet's if Google can't): the spot, his pin, yours, dashed lines to the spot
+  function guessLayers(i, d, pts, numbered) {
+    var r = game.rounds[i], me = mine[i], t = [r.loc.lat, r.loc.lng]; pts.push(t);
+    if (r.druv) { var dz = [r.druv.lat, r.druv.lng]; pts.push(dz); d.line([dz, t], { color: "#8a90a8", weight: 1.5, dash: true }); d.dot(dz[0], dz[1], { fill: "#8a90a8", title: HIM.name }); }
+    if (me && me.pin) { var at = [me.pin.lat, me.pin.lng]; pts.push(at); d.line([at, t], { color: "#0b1147", weight: 2.5, dash: true }); d.dot(at[0], at[1], { fill: "#2f6fd6", title: "Your pin", z: 500 }); }
+    d.dot(t[0], t[1], numbered ? { num: i + 1, fill: "#2f9e44", z: 1000 } : { fill: "#2f9e44", z: 1000 });
   }
   function showResults() {
     var r = game.rounds[idx], me = mine[idx];
@@ -644,11 +634,8 @@
       : r.druv ? HIM.name + " guessed first, at " + fmtClock(r.druvMs) + (me.pin ? ": your pin counted." : ": you hadn't placed a pin.") : "Time's up.";
     $("resTotal").textContent = fmt(me.points);
     $("barTotal").style.width = (me.points / 5000 * 100) + "%";
-    if (!resMap) { resMap = L.map("resMap", { worldCopyJump: true }); L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(resMap); }
-    if (resLayer) resMap.removeLayer(resLayer);
-    var layers = [], pts = []; guessLayers(idx, layers, pts, false);
-    resLayer = L.layerGroup(layers).addTo(resMap);
-    setTimeout(function () { resMap.invalidateSize(); if (pts.length > 1) resMap.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 8 }); else resMap.setView(pts[0], 5); }, 30);
+    if (!resMap) resMap = SoilMap.view("resMap");
+    resMap.draw(function (d) { var pts = []; guessLayers(idx, d, pts, false); d.fit(pts, { pad: 0.3, maxZoom: 8 }); });
     // the score table, best first
     var rows = [
       { m: ME, me: true, km: me.km, time: me.timeMs, pts: me.points, total: myTotal(idx + 1) },
@@ -687,11 +674,8 @@
       [[String(i + 1)], [fmtKm(mine[i].km), 1], [fmt(mine[i].points), 1], [r.druv ? fmt(r.druv.points) : "0", 1], [r.druv ? fmtClock(r.druvMs) : "—", 1]].forEach(function (c) { tr.appendChild(el("td", c[1] ? "num" : "", c[0])); });
       tb.appendChild(tr);
     });
-    if (!finMap) { finMap = L.map("finMap", { worldCopyJump: true }); L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(finMap); }
-    if (finLayer) finMap.removeLayer(finLayer);
-    var layers = [], pts = []; game.rounds.forEach(function (r, i) { guessLayers(i, layers, pts, true); });
-    finLayer = L.layerGroup(layers).addTo(finMap);
-    setTimeout(function () { finMap.invalidateSize(); if (pts.length > 1) finMap.fitBounds(L.latLngBounds(pts).pad(0.2), { maxZoom: 8 }); }, 30);
+    if (!finMap) finMap = SoilMap.view("finMap");
+    finMap.draw(function (d) { var pts = []; game.rounds.forEach(function (r, i) { guessLayers(i, d, pts, true); }); d.fit(pts, { pad: 0.2, maxZoom: 8 }); });
   }
 
   // ---------- go ----------

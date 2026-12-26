@@ -229,10 +229,14 @@
   details.hop { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--field); }
   details.hop summary { cursor: pointer; font-weight: 700; }
   textarea { width: 100%; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+  /* back to the start (Street View opened again at its first spot and heading), while recording */
+  .backstart { display: none; position: fixed; z-index: 19; left: max(14px, env(safe-area-inset-left, 0px)); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 100px); width: 60px; height: 60px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--navy); box-shadow: 0 6px 18px rgba(0,0,0,.4); cursor: pointer; }
+  body:has(#speakTools:not([hidden])):has(#view iframe) .backstart { display: grid; }
 </style>
 </head>
 <body>
 <div class="view" id="view"><p id="viewMsg">Setting up the game&hellip;</p></div>
+<button type="button" class="backstart" id="backStart" title="Back to the start" aria-label="Back to the start"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="#fff" d="M12 5V1.5L7 6.5l5 5V8a5 5 0 1 1-5 5H4.5a7.5 7.5 0 1 0 7.5-8z"/></svg></button>
 <div class="chips" id="chips"><span class="chip" id="chipKind">Streetview Voice Memos</span><span class="chip" id="chipRound" hidden></span><span class="chip" id="chipScore" hidden>0 points</span><span class="chip timer" id="chipTimer" hidden></span></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -331,6 +335,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/config.js"></script>
+<script src="js/soil-gmap.js"></script>
 <script src="js/soil.js"></script>
 <script src="js/brobro.js"></script>
 <script src="js/soil-host.js"></script>
@@ -572,11 +577,61 @@
     var box = $("view"); box.hidden = false; box.querySelectorAll("iframe, .embed-cover").forEach(function (f) { f.remove(); }); $("viewMsg").textContent = "";
     if (!KEY) { $("viewMsg").textContent = "Street View needs the Google Maps key."; return; }
     // radius: how far Street View may look for a panorama. The first place is picked with imagery; a place pinned by the last player may have none, so it looks much further
-    var q = new URLSearchParams({ key: KEY, heading: String(loc.heading != null ? loc.heading : Math.round(Math.random() * 360)), pitch: "0", fov: "90", radius: loc.kind === "origin" ? "3000" : "50000", source: "outdoor" });
+    // (no road anywhere near: search far, so something shows, even if it's a visitor's photo sphere)
+    var q = new URLSearchParams({ key: KEY, heading: String(loc.heading != null ? loc.heading : Math.round(Math.random() * 360)), pitch: "0", fov: "90", radius: loc.kind === "origin" ? "3000" : loc.noRoad ? "1000000" : "50000", source: "outdoor" });
     if (loc.panoId) q.set("pano", loc.panoId); else q.set("location", loc.lat + "," + loc.lng);
     var f = document.createElement("iframe"); f.title = "Street View"; f.referrerPolicy = "no-referrer-when-downgrade";
     f.src = "https://www.google.com/maps/embed/v1/streetview?" + q.toString(); box.appendChild(f);
   }
+  // A pinned place can be where Google has nothing (the sea, an empty desert), and the embed then stays black without
+  // saying so. So Street View opens at the nearest road OpenStreetMap can pinpoint (trunk down to residential, as the
+  // country maps are made), looked for 2 km out, then 15 km, then 60 km: one to three small Overpass questions per pin.
+  // one server at a time (they're shared, free services), starting with whichever answered last
+  var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+  var ROAD_KINDS = "trunk|primary|secondary|tertiary|unclassified|residential", roadCache = {}, opFirst = 0;
+  function overpass(q) {
+    return (function tryAt(n) {
+      if (n >= OVERPASS.length) return Promise.reject(new Error("overpass"));
+      var i = (opFirst + n) % OVERPASS.length;
+      var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 8000);
+      return fetch(OVERPASS[i], { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ac ? ac.signal : undefined })
+        .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+        .then(function (d) { opFirst = i; return d; })
+        .catch(function () { clearTimeout(t); return tryAt(n + 1); });
+    })(0);
+  }
+  function nearestRoad(lat, lng) {
+    var key = lat.toFixed(4) + "," + lng.toFixed(4);
+    if (roadCache[key]) return roadCache[key];
+    var k = Math.cos(lat * Math.PI / 180);
+    var p = (function tryR(i) {
+      var R = [2000, 15000, 60000][i]; if (R == null) return Promise.resolve(null);
+      var q = "[out:json][timeout:12];way(around:" + R + "," + lat + "," + lng + ')[highway~"^(' + ROAD_KINDS + ')$"];out geom 40;';
+      return overpass(q).then(function (d) {
+        var best = null, bd = Infinity;
+        (d.elements || []).forEach(function (w) { (w.geometry || []).forEach(function (g) {
+          var dy = g.lat - lat, dx = (g.lon - lng) * k, dd = dy * dy + dx * dx;
+          if (dd < bd) { bd = dd; best = { lat: g.lat, lng: g.lon, km: Math.sqrt(dd) * 111.32 }; }
+        }); });
+        return best || tryR(i + 1);
+      }, function () { return null; });
+    })(0);
+    roadCache[key] = p; return p;
+  }
+  // the place to open: a pin goes to its nearest road; a chain's first place and a random one already have imagery
+  function viewSpot(loc) {
+    if (loc.kind !== "guess" || loc.panoId) return Promise.resolve(loc);
+    return Promise.race([nearestRoad(loc.lat, loc.lng), new Promise(function (ok) { setTimeout(function () { ok(undefined); }, 6000); })]).then(function (r) {
+      var l = JSON.parse(JSON.stringify(loc));
+      if (r) { l.lat = r.lat; l.lng = r.lng; l.road = true; } else if (r === null) l.noRoad = true; else l.pending = true;
+      return l;
+    });
+  }
+  // back to where the take started: Street View opened again at its first spot and heading (the recording carries on)
+  $("backStart").addEventListener("click", function () {
+    var f = $("view").querySelector("iframe"); if (!f) return;
+    var src = f.src; f.src = "about:blank"; setTimeout(function () { f.src = src; }, 60);
+  });
   // Before each turn: READY_S seconds for everyone. BroBro's `readyEndsAt` (server time) keeps all players on the
   // same count; without it, each player counts from when the turn reached them. A new phase cancels the count.
   var READY_S = 5, readyTimer = 0;
@@ -621,21 +676,33 @@
     if (!y || !y.location) { waitOthers(party.you && party.you.done ? "Your take is in" : "Watching this step"); return; }
     // this step's place, kept here: a state that arrives during the count replaces party (and its .location)
     var loc = party.location = y.location;
+    var spot = viewSpot(loc);   // the nearest road to a pin, found during the count
     // Street View stays hidden until the count ends; then it opens and the take starts by itself
     // ask for the microphone at the start of the count, so its permission prompt doesn't eat into the take
     var mic = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }) : null;
     if (mic) mic.catch(function () {});
     readyThen(party.hop === 1 ? "Your place" : "Recording: step " + party.hop + " of " + party.hops, "Street View opens and your recording starts when this reaches 0. One take, up to " + fmtTime(party.settings.speakTime) + (y.to ? ", for " + nameOf(y.to) + "." : "."), function () {
       party.location = party.location || loc;
-      showView(loc);
-      if (rec || party.recording) return;
-      if (!mic) { $("rec").click(); return; }
-      $("rec").disabled = true;
-      mic.then(startRecording, micError);
+      var key = shownKey;
+      spot.then(function (at) {
+        if (shownKey !== key) return;   // the step moved on meanwhile
+        showView(at);
+        // OpenStreetMap answered late: Street View moves to the road (or searches far) once it does
+        if (at.pending) nearestRoad(loc.lat, loc.lng).then(function (r) {
+          if (shownKey !== key) return;
+          var l2 = JSON.parse(JSON.stringify(loc));
+          if (r) { l2.lat = r.lat; l2.lng = r.lng; l2.road = true; } else l2.noRoad = true;
+          showView(l2);
+        });
+        if (rec || party.recording) return;
+        if (!mic) { $("rec").click(); return; }
+        $("rec").disabled = true;
+        mic.then(startRecording, micError);
+      });
     });
     var lost = party.location.kind === "lost";
     $("stTitle").textContent = party.hop === 1 ? "Describe this place" : "Describe where your pin landed";
-    $("stNote").textContent = (party.hop === 1 ? (y.to ? nameOf(y.to) : "The next player") + " only hears you." : lost ? "The last player ran out of time without a pin, so this is a random place." : "This is Street View at the spot pinned before you, or the nearest it has.") + " One take, up to " + fmtTime(party.settings.speakTime) + ". It cannot be redone.";
+    $("stNote").textContent = (party.hop === 1 ? (y.to ? nameOf(y.to) : "The next player") + " only hears you." : lost ? "The last player ran out of time without a pin, so this is a random place." : "This is Street View at the spot pinned before you, or the nearest road to it.") + " One take, up to " + fmtTime(party.settings.speakTime) + ". It cannot be redone.";
     $("speakTools").hidden = false; $("rec").hidden = false; $("rec").disabled = false; $("recstop").hidden = true; $("stErr").hidden = true; $("live").hidden = true; $("live").textContent = "";
     $("swap").hidden = party.hop !== 1;
   }
@@ -1150,31 +1217,22 @@
     readyThen("Search: step " + party.hop + " of " + party.hops, (empty ? "Nothing was recorded for you this time. " : "The memo plays when this reaches 0. ") + "You have " + fmtTime(party.settings.searchTime) + " to find the place and pin it.", function () {
       var au = $("memoMount")._memoAudio; if (au) au.play().catch(function () {});
     });
-    // the Esri map shows at once; Google's takes its place when it loads (during the count), unless a pin is already down
+    // Google's map (loaded when the page opened, so it's normally ready by now); if it isn't yet, the Esri map shows
+    // at once and Google's takes its place when it loads, unless a pin is already down
     if (!map) {
-      esriMap();
-      loadGoogle().then(function (g) { if (!pin && map && !map.google) googleMap(g); }, function () {});
+      if (gReady) googleMap(gReady);
+      else { esriMap(); loadGoogle().then(function (g) { if (!pin && map && !map.google) googleMap(g); }, function () {}); }
     }
     pin = null; map.clear(); map.reset();
     $("guess").disabled = true; $("guess").textContent = "Place your pin"; $("guess").hidden = false; $("locked").hidden = true;
   }
   // ----- the guess map: Google's satellite map with labels (Soilguessr's key; one map load per visit), Esri's free imagery as the backup -----
-  var gmaps = null, CENTER = { lat: 20, lng: 10 };
-  function loadGoogle() {
-    if (gmaps) return gmaps;
-    gmaps = new Promise(function (ok, bad) {
-      if (!KEY) { bad(new Error("no key")); return; }
-      var prev = window.gm_authFailure, slow = setTimeout(function () { bad(new Error("slow")); }, 8000);
-      // Google refused the key (or the Maps JavaScript API isn't on for it): back to Esri, even if Google's map is up
-      window.gm_authFailure = function () { clearTimeout(slow); bad(new Error("refused")); if (map && map.google) { pin = null; $("guess").disabled = true; $("guess").textContent = "Place your pin"; esriMap(); } if (prev) prev(); };
-      window.__vmMaps = function () { google.maps.importLibrary("maps").then(function () { clearTimeout(slow); ok(google.maps); }, bad); };
-      var s = document.createElement("script"); s.async = true;
-      s.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(KEY) + "&v=weekly&loading=async&callback=__vmMaps";
-      s.onerror = function () { clearTimeout(slow); bad(new Error("load")); };
-      document.head.appendChild(s);
-    });
-    return gmaps;
-  }
+  // the shared loader (js/soil-gmap.js), started as the page opens; the script goes in once for every map here
+  var gReady = null, CENTER = { lat: 20, lng: 10 };
+  function loadGoogle() { return SoilMap.load(); }
+  loadGoogle().then(function (g) { gReady = g; }, function () {});
+  // Google refused the key (or the Maps JavaScript API isn't on for it): back to Esri, even if Google's map is up
+  SoilMap.onRefuse(function () { gReady = null; if (map && map.google) { pin = null; $("guess").disabled = true; $("guess").textContent = "Place your pin"; esriMap(); } });
   function pickAt(lat, lng) {
     if (listenLocked()) return false;
     pin = { lat: lat, lng: ((lng + 180) % 360 + 360) % 360 - 180 };
@@ -1289,18 +1347,20 @@
       d.addEventListener("toggle", function () { if (!d.open) unmountMemo(box); else if (blank) mountBlank(box); else mountMemo(box, h.memo, false, member(h.speakerId)); });
       mm.appendChild(d);
     });
-    if (!resMap) { resMap = L.map("resMap", { worldCopyJump: true, minZoom: 1 }).setView([20, 10], 2); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap contributors", maxZoom: 18 }).addTo(resMap); }
-    if (resLayer) resMap.removeLayer(resLayer); resLayer = L.layerGroup().addTo(resMap);
-    var pts = [[c.origin.lat, c.origin.lng]], line = [[c.origin.lat, c.origin.lng]];
-    L.circleMarker([c.origin.lat, c.origin.lng], { radius: 10, color: "#fff", weight: 3, fillColor: "#2f9e44", fillOpacity: 1 }).bindTooltip("Where it began", { permanent: true, direction: "top" }).addTo(resLayer);
-    hops.forEach(function (h, i) {
-      if (!h.guess) return;
-      pts.push([h.guess.lat, h.guess.lng]); line.push([h.guess.lat, h.guess.lng]);
-      L.circleMarker([h.guess.lat, h.guess.lng], { radius: 8, color: "#fff", weight: 2, fillColor: "#2f6fd6", fillOpacity: 1 }).bindTooltip((i + 1) + ". " + nameOf(h.listenerId), { permanent: true, direction: "top" }).addTo(resLayer);
-      L.polyline([[c.origin.lat, c.origin.lng], [h.guess.lat, h.guess.lng]], { color: "#d93a3a", weight: 1, opacity: 0.35 }).addTo(resLayer);
+    // the chain on Google's map (Leaflet if Google can't): where it began, each pin in turn, the path between them
+    if (!resMap) resMap = SoilMap.view("resMap");
+    resMap.draw(function (d) {
+      var o = [c.origin.lat, c.origin.lng], pts = [o], line = [o];
+      hops.forEach(function (h, i) {
+        if (!h.guess) return;
+        var at = [h.guess.lat, h.guess.lng]; pts.push(at); line.push(at);
+        d.line([o, at], { color: "#d93a3a", weight: 1, opacity: 0.35 });
+        d.dot(at[0], at[1], { r: 8, weight: 2, fill: "#2f6fd6", label: (i + 1) + ". " + nameOf(h.listenerId), z: 10 + i });
+      });
+      d.line(line, { color: "#2f6fd6", weight: 2, dash: true });
+      d.dot(o[0], o[1], { r: 10, fill: "#2f9e44", label: "Where it began", z: 1000 });
+      d.fit(pts, { pad: 0.4, maxZoom: 6 });
     });
-    L.polyline(line, { color: "#2f6fd6", weight: 2, dashArray: "6 6" }).addTo(resLayer);
-    setTimeout(function () { resMap.invalidateSize(); resMap.fitBounds(L.latLngBounds(pts).pad(0.4), { maxZoom: 6 }); }, 80);
     var a = $("resActs"); a.textContent = "";
     var host = isHost();
     if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + "\u2026"));

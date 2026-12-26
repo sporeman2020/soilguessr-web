@@ -26,7 +26,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.
 #box{background:var(--panel);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden;height:min(320px,42vh);position:relative}
 #map{position:absolute;inset:0;background:#0b1118}
 /* the swap button sits in the corner of whichever view is the small window */
-.swap{position:absolute;left:8px;bottom:8px;z-index:1200;padding:6px 10px;border:0;border-radius:8px;background:rgba(11,17,24,.85);color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}.swap:hover{background:var(--accent);color:#04202c}
+.swap{position:absolute;left:8px;top:8px;z-index:1200;padding:6px 10px;border:0;border-radius:8px;background:rgba(11,17,24,.85);color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}.swap:hover{background:var(--accent);color:#04202c}
 /* swapped: the guess map fills the screen and the picture sits in the small window */
 html.swapped #box{position:fixed;inset:0;height:auto;border-radius:0;z-index:900}
 html.swapped #shot{inset:auto;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 100px);width:min(420px,calc(100vw - 24px));height:min(320px,42vh);z-index:1001;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
@@ -70,7 +70,16 @@ button.ghost{background:var(--panel);color:var(--fg);border:1px solid var(--line
 #clue{top:calc(max(12px,env(safe-area-inset-top,0px)) + 74px)}
 #side{left:max(12px,env(safe-area-inset-left,0px));width:auto}#box{height:min(240px,32vh)}
 html.swapped #shot{left:max(12px,env(safe-area-inset-left,0px));width:auto;height:min(220px,30vh)}
-#photo .leaflet-top.leaflet-right{top:120px}}
+#photo .leaflet-top.leaflet-right{top:120px}
+/* phones: Satellite / Topo is one button on the right, under the zoom, that switches to the other picture
+   (the guess panel covers the bottom left, where it sits on a computer) */
+.view-switch{left:auto;right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top:calc(max(12px,env(safe-area-inset-top,0px)) + 200px);padding:0}
+.view-switch button.on{display:none}
+.view-switch button{padding:9px 14px;font-size:13px;color:#fff}
+.view-switch button::before{content:"\21C4\00a0"}
+html.swapped .view-switch{top:auto;bottom:8px;right:8px}}
+/* Google's guess map lies over the Leaflet one when it loads */
+.gmap{position:absolute;inset:0;z-index:1001}
 </style></head><body>
 <div id="app">
   <div id="shot"><img id="img" alt="Satellite image of the sea" hidden><div id="photo"></div><div id="clue" hidden></div><div id="scale"></div></div>
@@ -93,6 +102,7 @@ html.swapped #shot{left:max(12px,env(safe-area-inset-left,0px));width:auto;heigh
 <div id="end"><div><h2>Sentinel</h2><div class="big" id="total"></div><div class="sub" id="outof"></div><table id="rows"></table><div class="acts" id="endActs"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="js/config.js"></script>
+<script src="js/soil-gmap.js"></script>
 <script src="js/brobro.js"></script>
 <script src="js/soil-host.js"></script>
 <script src="js/soil-party.js"></script>
@@ -117,10 +127,32 @@ var photo = null, photoLayers = [];
 // pinpointable: the terrain map for the world view, then satellite imagery from zoom 10 down to street level (18), so
 // the pin can go on the exact harbour, pier or channel the Sentinel photo shows
 var map = L.map("map", { worldCopyJump: true, minZoom: 1, maxZoom: 18, zoomControl: true }).setView([20, 10], 2);
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles &copy; Esri", maxZoom: 9 }).addTo(map);
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "Imagery &copy; Esri", minZoom: 10, maxZoom: 18 }).addTo(map);
+var baseTiles = [
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles &copy; Esri", maxZoom: 9 }).addTo(map),
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "Imagery &copy; Esri", minZoom: 10, maxZoom: 18 }).addTo(map)];
+var resGroup = L.layerGroup().addTo(map);
 var $ = function (id) { return document.getElementById(id); };
-var pin = null, layers = [], party = null, shownKey = null, clockOffset = 0, api = null, submitted = false;
+var pin = null, pinAt = null, layers = [], party = null, shownKey = null, clockOffset = 0, api = null, submitted = false;
+// Google's satellite map with labels (Soilguessr's own key; one map load per visit) lies over the Leaflet map once
+// it's up, and Esri's tiles underneath stop loading; if Google refuses the key, it's taken away and Leaflet carries on
+var G = null;
+SoilMap.load().then(function (g) {
+  var box = document.createElement("div"); box.className = "gmap"; $("map").appendChild(box);
+  L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
+  var m = new g.Map(box, { center: { lat: 20, lng: 10 }, zoom: 2, minZoom: 1, maxZoom: 18, mapTypeId: "hybrid", disableDefaultUI: true, zoomControl: true,
+    gestureHandling: "greedy", clickableIcons: false, keyboardShortcuts: false });
+  G = { g: g, m: m, box: box, items: [], pin: null };
+  m.addListener("click", function (e) { placePin(e.latLng.lat(), e.latLng.lng()); });
+  baseTiles.forEach(function (l) { map.removeLayer(l); });
+  if (pinAt) G.pin = new g.Marker({ map: m, position: { lat: pinAt.lat, lng: pinAt.lng } });
+  if (party && party.phase === "results") enterResults();
+}, function () {});
+SoilMap.onRefuse(function () {
+  if (!G) return;
+  G.box.remove(); G = null; baseTiles.forEach(function (l) { l.addTo(map); });
+  if (party && party.phase === "results") enterResults();
+  else if (pinAt && !submitted) { if (pin) pin.setLatLng(pinAt); else pin = L.marker(pinAt).addTo(map); }
+});
 var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 var fmt = function (n) { return Math.round(n || 0).toLocaleString(); };
 // a pin's distance: metres under 1 km, one decimal under 10 km, whole kilometres beyond
@@ -140,7 +172,10 @@ function shipIcon(heading, colour) {
   return L.divIcon({ className: "", iconSize: [34, 34], iconAnchor: [17, 17],
     html: '<svg class="ship" viewBox="0 0 34 34" style="transform:rotate(' + heading + 'deg)"><path d="M17 3 L29 30 L17 23 L5 30 Z" fill="' + (colour || "#ffd166") + '" stroke="#04202c" stroke-width="2" stroke-linejoin="round"/></svg>' });
 }
-function clearMap() { layers.forEach(function (l) { map.removeLayer(l); }); layers = []; if (pin) { map.removeLayer(pin); pin = null; } }
+function clearMap() {
+  layers.forEach(function (l) { map.removeLayer(l); }); layers = []; resGroup.clearLayers(); if (pin) { map.removeLayer(pin); pin = null; } pinAt = null;
+  if (G) { G.items.forEach(function (x) { x.setMap(null); }); G.items = []; if (G.pin) { G.pin.setMap(null); G.pin = null; } }
+}
 $("foot").textContent = MODES.ships.foot;
 $("img").hidden = true;
 // the swap: the guess map full screen, the picture in the small window (and back), as in the classic games
@@ -213,6 +248,7 @@ function enterRound() {
   $("result").style.display = "none"; $("next").style.display = "none";
   $("guess").style.display = ""; $("guess").disabled = true; $("msg").textContent = "Click the map to place your guess.";
   map.setView([20, 10], 2); setTimeout(function () { map.invalidateSize(); }, 0);
+  if (G) { G.m.setCenter({ lat: 20, lng: 10 }); G.m.setZoom(2); }
 }
 function updateRound() {
   var m = me();
@@ -255,10 +291,11 @@ function addPhotoSwitch() {
   return box;
 }
 // the picture around the ship at T: the cloud-free Sentinel-2 mosaic of its year (2020-2024 exist), the ship on its
-// heading and the path it had come along (the two hours before T); you can zoom out a little but not wander off
+// heading and the path it had come along (the two hours before T); it opens close in, and you can zoom out as far as the whole world
 function showShip(s) {
   var year = Math.max(2020, Math.min(2024, s.year)), at = [s.at.lat, s.at.lng];
-  if (!photo) { photo = L.map("photo", { zoomControl: false, attributionControl: false, minZoom: 11, maxZoom: 15, maxBoundsViscosity: 1 }); L.control.zoom({ position: "topright" }).addTo(photo);
+  // zoom all the way out to the whole world if you want to (it opens close in, on the ship)
+  if (!photo) { photo = L.map("photo", { zoomControl: false, attributionControl: false, minZoom: 1, maxZoom: 15, worldCopyJump: true }); L.control.zoom({ position: "topright" }).addTo(photo);
     if (window.ResizeObserver) new ResizeObserver(function () { photo.invalidateSize(); }).observe(document.getElementById("photo")); }
   photoLayers.forEach(function (l) { photo.removeLayer(l); }); photoLayers = [];
   photoYear = year; setPhotoBase(photoMode);            // the picture underneath: Satellite or Topo (the ship and track stay on top)
@@ -269,45 +306,49 @@ function showShip(s) {
   var ship = L.marker(at, { icon: shipIcon(s.at.heading), keyboard: false, interactive: false }).addTo(photo);
   ship.bindTooltip(s.name, { permanent: true, direction: "right", offset: [16, 0], className: "ship-tag" });
   photoLayers.push(ship);
-  var d = 0.3, dl = d / Math.max(0.2, Math.cos(at[0] * Math.PI / 180));
-  photo.setMaxBounds([[at[0] - d, at[1] - dl], [at[0] + d, at[1] + dl]]);
   photo.invalidateSize(); photo.setView(at, 13);
   setTimeout(function () { photo.invalidateSize(); photo.setView(at, 13); }, 60);
   $("scale").textContent = (photoMode === "topo" ? "Topo: relief with the water in blue" : "Sentinel-2 cloudless") + " · the ship is drawn where its track puts it";
   // only who the ship is: the picture already shows its heading and the path it came along
   $("clue").innerHTML = "<h3>" + esc(s.name) + '</h3><div class="meta">' + esc([s.type ? s.type.charAt(0).toUpperCase() + s.type.slice(1) : "Ship", s.flag ? "Flag: " + s.flag : ""].filter(Boolean).join(" · ")) + "</div>";
 }
-map.on("click", function (e) {
+// the pin, on whichever map is showing (Google's, or Leaflet's under it)
+function placePin(lat, lng) {
   if (!party || party.phase !== "round" || submitted) return;
-  if (pin) pin.setLatLng(e.latlng); else pin = L.marker(e.latlng).addTo(map);
+  pinAt = L.latLng(lat, lng);
+  if (G) { if (G.pin) G.pin.setPosition({ lat: lat, lng: lng }); else G.pin = new G.g.Marker({ map: G.m, position: { lat: lat, lng: lng } }); }
+  else if (pin) pin.setLatLng(pinAt); else pin = L.marker(pinAt).addTo(map);
   $("guess").disabled = false; $("msg").textContent = "Guess here?";
-});
+}
+map.on("click", function (e) { placePin(e.latlng.lat, e.latlng.lng); });
 $("guess").onclick = function () {
-  if (!pin || submitted) return;
+  if (!pinAt || submitted) return;
   submitted = true; $("guess").disabled = true;
-  var g = pin.getLatLng().wrap();
+  var g = pinAt.wrap();
   send("party:guess", { lat: g.lat, lng: g.lng }).then(function (r) { if (!r.ok) { submitted = false; $("guess").disabled = false; } else updateRound(); });
 };
 // the reveal: everyone's pins, the whole track around T (before solid, after dashed), the ship where it was
 var PIN_COLOURS = ["#ffd166", "#f78c6b", "#c792ea", "#82aaff", "#ff5370", "#c3e88d", "#89ddff", "#f07178"];
 function enterResults() {
   clearMap();
-  var lr = party.lastRound, p = lr.ship, t = L.latLng(p.answer.lat, p.answer.lng), fit = [t];
+  var lr = party.lastRound, p = lr.ship, t = [p.answer.lat, p.answer.lng], fit = [t];
   var before = p.track.filter(function (q) { return q[2] <= 0; }).map(function (q) { return [q[0], q[1]]; });
   var after = p.track.filter(function (q) { return q[2] >= 0; }).map(function (q) { return [q[0], q[1]]; });
-  if (before.length > 1) layers.push(L.polyline(before, { color: "#4cc9f0", weight: 3 }).addTo(map));
-  if (after.length > 1) layers.push(L.polyline(after, { color: "#4cc9f0", weight: 2, dashArray: "4 6", opacity: 0.8 }).addTo(map));
-  layers.push(L.marker(t, { icon: shipIcon(p.answer.heading, "#6ee7a8") }).addTo(map));
-  before.concat(after).forEach(function (q) { fit.push(L.latLng(q[0], q[1])); });
-  var mine = null;
+  // drawn on Google's map when it's up, else on Leaflet's
+  var d = G ? SoilMap.googleDraw(G.g, G.m, G.items) : SoilMap.leafletDraw(map, resGroup);
+  if (before.length > 1) d.line(before, { color: "#4cc9f0", weight: 3 });
+  if (after.length > 1) d.line(after, { color: "#4cc9f0", weight: 2, dash: true, opacity: 0.8 });
+  d.arrow(t[0], t[1], { heading: p.answer.heading, fill: "#6ee7a8", z: 1000, title: p.name });
+  before.concat(after).forEach(function (q) { fit.push(q); });
+  var mine = null, many = lr.guesses.length > 1;
   lr.guesses.forEach(function (g, i) {
     if (g.userId === ME.id) mine = g;
     if (g.lat == null) return;
-    var c = PIN_COLOURS[i % PIN_COLOURS.length], ll = L.latLng(g.lat, g.lng); fit.push(ll);
-    layers.push(L.polyline([ll, t], { color: c, weight: 2, dashArray: "6 6" }).addTo(map));
-    layers.push(L.circleMarker(ll, { radius: 8, color: "#fff", weight: 2, fillColor: c, fillOpacity: 1 }).bindTooltip(g.username, { permanent: lr.guesses.length > 1, direction: "top" }).addTo(map));
+    var c = PIN_COLOURS[i % PIN_COLOURS.length], ll = [g.lat, g.lng]; fit.push(ll);
+    d.line([ll, t], { color: c, weight: 2, dash: true });
+    d.dot(ll[0], ll[1], { r: 8, weight: 2, fill: c, label: many ? g.username : null, title: g.username, z: 10 + i });
   });
-  map.fitBounds(L.latLngBounds(fit).pad(0.4), { maxZoom: 16 }); // close pins: zoom in far enough to see the gap
+  d.fit(fit, { pad: 0.4, maxZoom: 16 }); // close pins: zoom in far enough to see the gap
   var rows = lr.guesses.length > 1 ? "<table>" + lr.guesses.map(function (g, i) {
     return '<tr class="' + (g.userId === ME.id ? "me" : "") + '"><td>' + (i + 1) + ". " + esc(g.username) + '</td><td class="n">' + (g.distanceKm == null ? "no pin" : dist(g.distanceKm)) + '</td><td class="n">' + fmt(g.points) + "</td></tr>";
   }).join("") + "</table>" : "";

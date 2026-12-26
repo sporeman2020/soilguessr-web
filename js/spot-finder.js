@@ -34,7 +34,10 @@ window.SpotFinder = (function () {
   }
   function needStreetView() {
     if (streetView) return streetView;
-    streetView = new Promise(function (ok, bad) {
+    // the page's shared loader (js/soil-gmap.js) when it has one, so the Maps script only goes in once
+    if (window.SoilMap) streetView = SoilMap.load().then(function () { return google.maps.importLibrary("streetView"); })
+      .then(function (lib) { return new lib.StreetViewService(); }, function (e) { throw new Error(/refused/.test(e && e.message) ? "google_refused" : "no_google_key"); });
+    else streetView = new Promise(function (ok, bad) {
       if (!KEY) { bad(new Error("no_google_key")); return; }
       window.gm_authFailure = function () { bad(new Error("google_refused")); }; // key, billing or API not allowed
       var cb = "__spotFinderMaps";

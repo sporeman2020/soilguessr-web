@@ -57,6 +57,13 @@
   html.swapped .chips, html.swapped .toast { z-index: 22; }
   html.swapped .panel > button, html.swapped .panel > .locked { position: relative; z-index: 2; }
   .leaflet-image-layer.soil-layer { image-rendering: pixelated; }
+  /* Google's guess map lies over the Leaflet one when it loads */
+  .gmap { position: absolute; inset: 0; z-index: 1001; }
+  /* back to the start (Street View opened again at its first spot and heading), while a round's Street View is up;
+     in Duels the health bars hold the top left, so it moves to the right */
+  .backstart { display: none; position: fixed; z-index: 19; left: max(14px, env(safe-area-inset-left, 0px)); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 100px); width: 60px; height: 60px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--navy, #0b1147); box-shadow: 0 6px 18px rgba(0,0,0,.4); cursor: pointer; }
+  html:not(.swapped) body:has(#panel:not([hidden])):has(#view iframe) .backstart { display: grid; }
+  body:has(#vsHud:not([hidden])) .backstart { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); }
   .sat-tools img { max-width: 100%; max-height: 180px; object-fit: contain; object-position: left top; background: #fff; border-radius: 6px; }
   /* duel health bars (BroBro's Duels) */
   .vs-hud { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 46px); z-index: 20; width: min(300px, calc(100vw - 24px)); background: var(--card); border-radius: 12px; padding: 8px 10px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
@@ -167,6 +174,7 @@
 </head>
 <body>
 <div class="view" id="view"><p id="viewMsg">Setting up the game&hellip;</p></div>
+<button type="button" class="backstart" id="backStart" title="Back to the start" aria-label="Back to the start"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="#fff" d="M12 5V1.5L7 6.5l5 5V8a5 5 0 1 1-5 5H4.5a7.5 7.5 0 1 0 7.5-8z"/></svg></button>
 <div class="chips" id="chips"><span class="chip" id="chipKind">Soil Classic</span><span class="chip" id="chipRound" hidden></span><span class="chip" id="chipScore" hidden>0 points</span><span class="chip timer" id="chipTimer" hidden></span></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -280,6 +288,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
 <script src="js/config.js"></script>
+<script src="js/soil-gmap.js"></script>
 <script src="js/soil.js"></script>
 <script src="js/brobro.js"></script>
 <script src="js/spot-finder.js"></script>
@@ -426,8 +435,9 @@
     if (!map.getSize().x) { worldPending = true; return; } // hidden: do it when it's shown
     worldPending = false; map.invalidateSize();
     map.fitBounds([[-56, -170], [76, 190]], { animate: false, padding: [0, 0] });
+    if (gGuess) gGuess.world();
   }
-  L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(map);
+  var osmLayer = L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(map);
   var pinMarker = null;
   function pinIcon(colour) { return L.divIcon({ className: "", html: '<div style="width:18px;height:18px;border-radius:50%;background:' + colour + ';border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }); }
   map.on("click", function (e) {
@@ -435,6 +445,38 @@
     guessPin = e.latlng.wrap();
     if (pinMarker) pinMarker.setLatLng(e.latlng); else pinMarker = L.marker(e.latlng, { icon: pinIcon("#2f6fd6") }).addTo(map);
     $("doneMap").hidden = false; ready();
+  });
+  // Google's map (Soilguessr's own key; one map load per visit) lies over the Leaflet one once it's up, and the
+  // OpenStreetMap tiles underneath stop loading; if Google refuses the key it's taken away and Leaflet carries on
+  var gGuess = null;
+  function googleGuess(g) {
+    var box = document.createElement("div"); box.className = "gmap"; $("map").appendChild(box);
+    L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
+    var m = new g.Map(box, { center: { lat: 20, lng: 0 }, zoom: 1, minZoom: 1, mapTypeId: "roadmap", disableDefaultUI: true, zoomControl: true,
+      gestureHandling: "greedy", clickableIcons: false, keyboardShortcuts: false });
+    var mk = null;
+    m.addListener("click", function (e) {
+      if (locked()) return;
+      guessPin = L.latLng(e.latLng.lat(), e.latLng.lng()).wrap();
+      if (mk) mk.setPosition(e.latLng);
+      else mk = new g.Marker({ map: m, position: e.latLng, icon: { path: g.SymbolPath.CIRCLE, scale: 9, fillColor: "#2f6fd6", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
+      $("doneMap").hidden = false; ready();
+    });
+    gGuess = {
+      box: box,
+      clear: function () { if (mk) { mk.setMap(null); mk = null; } },
+      world: function () { if (box.clientWidth) m.fitBounds({ south: -56, west: -170, north: 76, east: 180 }, 0); }
+    };
+    map.removeLayer(osmLayer);
+    // a pin already down on the Leaflet map stays the guess; Google's map shows it too
+    if (guessPin) mk = new g.Marker({ map: m, position: { lat: guessPin.lat, lng: guessPin.lng }, icon: { path: g.SymbolPath.CIRCLE, scale: 9, fillColor: "#2f6fd6", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
+    if (!mapMoved) gGuess.world();
+  }
+  SoilMap.load().then(googleGuess, function () {});
+  SoilMap.onRefuse(function () {
+    if (!gGuess) return;
+    gGuess.box.remove(); gGuess = null; osmLayer.addTo(map);
+    if (guessPin && !locked()) { if (pinMarker) pinMarker.setLatLng(guessPin); else pinMarker = L.marker(guessPin, { icon: pinIcon("#2f6fd6") }).addTo(map); }
   });
 
   function tab(which) {
@@ -451,6 +493,11 @@
     setTimeout(function () { map.invalidateSize(); if (satMap) { satMap.invalidateSize(); if (party && party.phase === "round") satViewLoad(); } }, 30);
   }
   $("swap").addEventListener("click", function () { swap(!document.documentElement.classList.contains("swapped")); });
+  // back to where the round started: Street View opened again at its first spot and heading
+  $("backStart").addEventListener("click", function () {
+    var f = $("view").querySelector("iframe"); if (!f) return;
+    var src = f.src; f.src = "about:blank"; setTimeout(function () { f.src = src; }, 60);
+  });
   // phones: tapping Street View shrinks the guess panel; touching the panel brings it back (as in DruvGuessr)
   function panelMini(on) {
     if (!window.matchMedia("(max-width: 820px)").matches || $("panel").classList.contains("mini") === on) return;
@@ -834,6 +881,7 @@
     tri.layer.textContent = ""; $("triRead").textContent = "Tap the triangle: sand, silt and clay";
     $("doneSoil").hidden = $("doneMap").hidden = true;
     if (pinMarker) { map.removeLayer(pinMarker); pinMarker = null; }
+    if (gGuess) gGuess.clear();
     enterExpert();
     worldPending = true; tab(needSoil ? "soil" : "map"); setTimeout(worldView, 0); ready();
     showView(party.location);
@@ -913,18 +961,19 @@
     // Satellite Soil: the place is the whole round, so it's scored out of 5,000
     $("barSoil").style.width = (soilPts / MAX * 100) + "%"; $("barPlace").style.width = (placePts / (SAT ? 2 * MAX : MAX) * 100) + "%";
 
-    if (!resMap) { resMap = L.map("resMap", { worldCopyJump: true }); L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(resMap); }
-    if (resLayer) resMap.removeLayer(resLayer);
-    var t = L.latLng(loc.lat, loc.lng), pts2 = [t], layers = [];
-    r.guesses.forEach(function (g) {
-      if (g.lat == null) return;
-      var at = L.latLng(g.lat, g.lng), mineG = g.userId === ME.id; pts2.push(at);
-      layers.push(L.polyline([at, t], { color: mineG ? "#0b1147" : "#8a90a8", weight: mineG ? 2.5 : 1.5, dashArray: "6 5" }));
-      layers.push(L.marker(at, { icon: pinIcon(mineG ? "#2f6fd6" : "#8a90a8"), title: g.username, zIndexOffset: mineG ? 500 : 0 }));
+    // the round on Google's map (Leaflet if Google can't): the spot, every pin, and a dashed line from each pin to it
+    if (!resMap) resMap = SoilMap.view("resMap");
+    resMap.draw(function (d) {
+      var t = [loc.lat, loc.lng], pts2 = [t];
+      r.guesses.forEach(function (g) {
+        if (g.lat == null) return;
+        var at = [g.lat, g.lng], mineG = g.userId === ME.id; pts2.push(at);
+        d.line([at, t], { color: mineG ? "#0b1147" : "#8a90a8", weight: mineG ? 2.5 : 1.5, dash: true });
+        d.dot(at[0], at[1], { fill: mineG ? "#2f6fd6" : "#8a90a8", title: g.username, z: mineG ? 500 : 0 });
+      });
+      d.dot(t[0], t[1], { fill: "#2f9e44", z: 1000 });
+      d.fit(pts2, { pad: 0.3, maxZoom: 8 });
     });
-    layers.push(L.marker(t, { icon: pinIcon("#2f9e44"), zIndexOffset: 1000 }));
-    resLayer = L.layerGroup(layers).addTo(resMap);
-    setTimeout(function () { resMap.invalidateSize(); if (pts2.length > 1) resMap.fitBounds(L.latLngBounds(pts2).pad(0.3), { maxZoom: 8 }); else resMap.setView(t, 5); }, 30);
 
     // BroBro's score table: a duel shows health left where a normal game shows the running total
     var totals = {}; party.members.forEach(function (m) { totals[m.id] = r.vs ? m.health : m.points; });
@@ -952,24 +1001,23 @@
 
   // ----- final, like BroBro's: every round on the map; the winner, the podium, your rounds, the map's best players -----
   var finMap = null, finLayer = null;
-  function numIcon(n) { return L.divIcon({ className: "", html: '<div class="fin-num">' + n + "</div>", iconSize: [24, 24], iconAnchor: [12, 12] }); }
   function drawFinalMap() {
-    if (!finMap) { finMap = L.map("finMap", { worldCopyJump: true }); L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(finMap); }
-    if (finLayer) finMap.removeLayer(finLayer);
-    var layers = [], pts = [];
-    party.history.forEach(function (r) {
-      var loc = r.location; if (!loc || loc.lat == null) return;
-      var t = L.latLng(loc.lat, loc.lng); pts.push(t);
-      var g = r.guesses.find(function (x) { return x.userId === ME.id; });
-      if (g && g.lat != null) {
-        var at = L.latLng(g.lat, g.lng); pts.push(at);
-        layers.push(L.polyline([at, t], { color: "#0b1147", weight: 2, dashArray: "6 5" }));
-        layers.push(L.marker(at, { icon: pinIcon("#2f6fd6"), title: "Your pin, round " + r.round }));
-      }
-      layers.push(L.marker(t, { icon: numIcon(r.round), zIndexOffset: 1000, title: "Round " + r.round + (loc.label ? ": " + loc.label : "") }));
+    if (!finMap) finMap = SoilMap.view("finMap");
+    finMap.draw(function (d) {
+      var pts = [];
+      party.history.forEach(function (r) {
+        var loc = r.location; if (!loc || loc.lat == null) return;
+        var t = [loc.lat, loc.lng]; pts.push(t);
+        var g = r.guesses.find(function (x) { return x.userId === ME.id; });
+        if (g && g.lat != null) {
+          var at = [g.lat, g.lng]; pts.push(at);
+          d.line([at, t], { color: "#0b1147", weight: 2, dash: true });
+          d.dot(at[0], at[1], { fill: "#2f6fd6", title: "Your pin, round " + r.round });
+        }
+        d.dot(t[0], t[1], { num: r.round, fill: "#2f9e44", z: 1000, title: "Round " + r.round + (loc.label ? ": " + loc.label : "") });
+      });
+      d.fit(pts, { pad: 0.2, maxZoom: 8, worldZoom: 1 });
     });
-    finLayer = L.layerGroup(layers).addTo(finMap);
-    setTimeout(function () { finMap.invalidateSize(); if (pts.length > 1) finMap.fitBounds(L.latLngBounds(pts).pad(0.2), { maxZoom: 8 }); else if (pts.length) finMap.setView(pts[0], 5); else finMap.setView([20, 0], 1); }, 30);
   }
   function ordinal(k) { var s = ["th", "st", "nd", "rd"], v = k % 100; return k + (s[(v - 20) % 10] || s[v] || s[0]); }
   function enterFinal() {
