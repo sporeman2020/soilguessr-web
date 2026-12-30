@@ -18,11 +18,11 @@ window.SoilHost = window.SoilHost || (function () {
   function multiplier(n) { return n <= 4 ? 1 : 1 + 0.5 * (n - 4); }
   var KINDS = { "soil-classic": "game", "soil-satellite": "satsoil", "soil-voicememo": "voicememo", "soil-sentinel": "sentinel", "soil-wikirace": "wikirace" };
   var session = null, watching = null, roster = null, ticker = null;
+  var leftId = null;                                     // the BroBro party you've just left (SoilHost.leaveGame)
   // the host's game follows its BroBro party: who's in the lobby, who's still to connect
   function hostRoster(bb) {
     if (!bb || !session || !session.roster || !session.hostId || bb.hostId !== session.hostId) return;
-    // the host's BroBro party (the same one, or the one BroBro made when this game was opened)
-    if (!session.bb || session.bb.id === bb.id || (session.current().phase === "lobby" && !session.roomOpen())) session.roster(bb);
+    session.roster(bb);                                  // the host is only ever in one BroBro party: this one
   }
 
   // ---------- a refresh doesn't lose the game ----------
@@ -146,15 +146,17 @@ window.SoilHost = window.SoilHost || (function () {
 
   // ---------- the sidebar's party list follows this tab's game: who joined with the party code, and the code ----------
   var partyKey = null, seen = null, seenGame = null;
+  // the players in the game now: someone who left a running Voice Memos stays on its list, marked, for their name in the chains
+  function here(c) { return (c && c.members || []).filter(function (m) { return !m.left; }); }
   function partyRefresh() {
     var c = session && session.current && session.current();
-    var key = c ? JSON.stringify([c.code || "", c.hostId, (c.members || []).map(function (m) { return [m.id, m.username, !!m.guest]; })]) : "";
+    var key = c ? JSON.stringify([c.code || "", c.hostId, here(c).map(function (m) { return [m.id, m.username, !!m.guest]; })]) : "";
     if (key === partyKey) return;
     partyKey = key;
     if (window.__tbRenderParty) try { window.__tbRenderParty(); } catch (e) {}
     // everyone in the game sees who comes and goes ("… joined", "… is back" for someone who was in it before, "… left")
     if (!c) { seen = null; seenGame = null; return; }
-    var now = {}; (c.members || []).forEach(function (m) { now[m.id] = m.username; });
+    var now = {}; here(c).forEach(function (m) { now[m.id] = m.username; });
     var myId = session.hostId && !session.direct ? session.hostId : (window.BroBro && BroBro.cachedUser && (BroBro.cachedUser() || {}).id) || ((window.SoilGuest && SoilGuest.me()) || {}).id;
     if (seen && seenGame === c.id) {
       Object.keys(now).forEach(function (id) { if (!seen[id] && id !== myId) toast(now[id] + (everIn[id] ? " is back" : " joined")); });
@@ -169,7 +171,7 @@ window.SoilHost = window.SoilHost || (function () {
     var box = document.getElementById("soil-toasts");
     if (!box) {
       box = document.createElement("div"); box.id = "soil-toasts";
-      box.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:200;display:grid;gap:6px;justify-items:center;pointer-events:none";
+      box.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:3050;display:grid;gap:6px;justify-items:center;pointer-events:none";
       document.body.appendChild(box);
     }
     var t = document.createElement("div"); t.textContent = text; t.setAttribute("role", "status");
@@ -179,6 +181,8 @@ window.SoilHost = window.SoilHost || (function () {
   }
 
   // ---------- helpers ----------
+  // a BroBro picture's address, as BroBro sends it (anything else a player's browser says is dropped)
+  function picture(a) { return typeof a === "string" && a.length < 300 && /^(https:\/\/brobro\.druvce\.pro)?\/(?!\/)[A-Za-z0-9_\-\/.?=&%]+$/.test(a) ? a : null; }
   function roomOf(partyId) { return "soilguessr-" + String(partyId).replace(/[^A-Za-z0-9]/g, "").slice(0, 48); }
   // PeerJS, and the relay logins (TURN) it needs for players whose network can't connect browser to browser (most phone
   // networks): Soilguessr's Cloudflare Worker (tools/turn-worker.js) hands them out to soilguessr.com, valid an hour.
@@ -188,7 +192,7 @@ window.SoilHost = window.SoilHost || (function () {
   function loadIce() {
     if (ice.servers && Date.now() - ice.at < 45 * 60000) return Promise.resolve(ice.servers);
     if (ice.p) return ice.p;
-    return (ice.p = fetch(TURN_URL, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    return (ice.p = fetch(TURN_URL, { cache: "no-store", signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       var s = d && d.iceServers; s = s ? (Array.isArray(s) ? s : [s]) : null;
       if (s) { ice.servers = [{ urls: "stun:stun.l.google.com:19302" }].concat(s); ice.at = Date.now(); }
       ice.p = null; return ice.servers;
@@ -199,13 +203,21 @@ window.SoilHost = window.SoilHost || (function () {
     var opts = ice.servers ? { config: { iceServers: ice.servers } } : {};
     return id ? new window.Peer(id, opts) : new window.Peer(opts);
   }
+  // PeerJS's script. A page swap (js/route.js) while it loads takes the tag and its onload away, and everyone waiting for it
+  // would wait for ever: the clock (wake) sees that and loads it again for them
   function loadPeer() {
-    var lib = window.Peer ? Promise.resolve() : (loadPeer.p || (loadPeer.p = new Promise(function (ok, no) {
-      var s = document.createElement("script"); s.src = PEERJS; s.onload = ok;
-      s.onerror = function () { loadPeer.p = null; no(new Error("Couldn't load the party connection.")); };
-      document.head.appendChild(s);
-    })));
-    return Promise.all([lib, loadIce().catch(function () { return null; })]).then(function () {});
+    if (!window.Peer && !loadPeer.p) loadPeer.p = new Promise(function (ok, no) { loadPeer.ok = ok; loadPeer.no = no; peerTag(); });
+    return Promise.all([window.Peer ? null : loadPeer.p, loadIce().catch(function () { return null; })]).then(function () {});
+  }
+  function peerTag() {
+    var s = loadPeer.tag = document.createElement("script"); s.src = PEERJS;
+    s.onload = function () { loadPeer.ok(); };
+    s.onerror = function () { if (loadPeer.tag !== s) return; loadPeer.p = null; loadPeer.no(new Error("Couldn't load the party connection.")); };
+    document.head.appendChild(s);
+  }
+  function peerTick() {
+    if (!loadPeer.p || loadPeer.done) return;
+    if (window.Peer) { loadPeer.done = true; loadPeer.ok(); } else if (!loadPeer.tag.isConnected) peerTag();
   }
   // ---------- BroBro's relay inside the party (docs/brobro-requests.md item 5) ----------
   // Once BroBro forwards party:relay between a party's members, the room's messages go through BroBro's socket instead of
@@ -545,8 +557,8 @@ window.SoilHost = window.SoilHost || (function () {
       st.bbPartyId = self.bb.id; // the host's BroBro party: a BroBro player who joins with the code joins it too
       openRoom();
       var ids = self.bb.members.map(function (x) { return x.id; });
-      // someone who left the BroBro party leaves the lobby too (players who came with the party code stay)
-      if (st.phase === "lobby") st.members = st.members.filter(function (m) { return m.id === st.hostId || m.guest || m.viaCode || ids.indexOf(m.id) !== -1; });
+      // someone who left the BroBro party leaves the lobby too (players who came with the party code, or are still connected, stay)
+      if (st.phase === "lobby") st.members = st.members.filter(function (m) { return m.id === st.hostId || m.guest || m.viaCode || ids.indexOf(m.id) !== -1 || (room && room.has(m.id)); });
       st.invited = invitedOf(self.bb, st.members);
       publish();
     };
@@ -562,37 +574,50 @@ window.SoilHost = window.SoilHost || (function () {
     prefetch();
   }
 
-  // the BroBro party's members who aren't in the game yet (their browser hasn't connected to the host)
+  // the BroBro party's members who aren't in the game yet (their browser hasn't connected to the host); BroBro's bots
+  // can't be. late: not here after 10 s, so they most likely only have BroBro open, and need the party's link
+  var LATE = 10000, since = {};
   function invitedOf(bb, members) {
-    return ((bb && bb.members) || []).filter(function (x) { return !members.some(function (m) { return m.id === x.id; }); })
-      .map(function (x) { return { id: x.id, username: x.username || "Player", avatar: x.avatar || null }; });
+    var now = Date.now(), out = ((bb && bb.members) || []).filter(function (x) { return !x.bot && !members.some(function (m) { return m.id === x.id; }); })
+      .map(function (x) { var at = since[x.id] || (since[x.id] = now); return { id: x.id, username: x.username || "Player", avatar: x.avatar || null, late: now - at > LATE }; });
+    for (var id in since) if (!out.some(function (x) { return x.id === id; })) delete since[id];
+    return out;
+  }
+  function lateTick() {
+    if (!session || !session.roster || !session.invite || session.direct) return;
+    var now = Date.now(), c = session.current();
+    if (c && (c.invited || []).some(function (m) { return !m.late && since[m.id] && now - since[m.id] > LATE; })) session.roster();
   }
 
   // ---------- the host's room: the BroBro party's other members connect here (PeerJS) ----------
   // on.joined(user), on.emit(uid, ev, data) -> {ok, error}, on.gone(uid) (30 s after a connection drops, unless back)
   // bbParty may be null: a game opened only for players with its party code (Room.openCode)
   function Room(bbParty, hostId, on) {
-    var self = this, peer = null, conns = {}, dead = false, viaRelay = {}, codePeer = null, code = null;
+    var self = this, peer = null, conns = {}, dead = false, viaRelay = {}, codePeer = null, code = null, lost = {};
     self.send = function (uid, msg) { var c = conns[uid]; if (c) try { c.send(msg); } catch (e) {} };
     self.each = function (fn) { for (var id in conns) fn(id, conns[id]); };
+    self.has = function (uid) { return !!conns[uid]; };
     self.drop = function (uid) { var c = conns[uid]; if (c) { delete conns[uid]; try { c.close(); } catch (e) {} } };
     // a member's connection, through PeerJS or BroBro's relay: the same hello, emits and acks either way
     function accept(c) {
       c.on("data", function (msg) {
         if (!msg || typeof msg !== "object") return;
+        c.heard = Date.now();
+        if (msg.t === "pong") return;
         if (msg.t === "hello") {
+          c.answers = !!msg.pong && !c.relay;
           var u = msg.user || {}, ok;
           if (c.guest) {
             // came in with the party code: anyone, under the name they gave (BroBro hasn't checked who they are)
             ok = typeof u.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(u.id);
             // viaCode: keeps them in the lobby whatever the BroBro party is; guest: no BroBro account (a "guest-" id)
-            u = { id: u.id, username: String(u.username || "Guest").replace(/\s+/g, " ").trim().slice(0, 24) || "Guest", avatar: null, guest: /^guest-/.test(u.id), viaCode: true };
+            u = { id: u.id, username: String(u.username || "Guest").replace(/\s+/g, " ").trim().slice(0, 24) || "Guest", avatar: /^guest-/.test(u.id) ? null : picture(u.avatar), guest: /^guest-/.test(u.id), viaCode: true };
           } else {
             // only people in this BroBro party (its latest roster); through the relay, BroBro has already said who sent it
             var bb = !bbParty ? { members: [] } : roster && roster.id === bbParty.id ? roster : bbParty;
             ok = (bb.members || []).some(function (x) { return x.id === u.id; }) && !(c.relay && String(u.id) !== c.peer);
           }
-          if (!ok || u.id === hostId) { c.send({ t: "no", error: "You're not in this party." }); setTimeout(function () { c.close(); }, 200); return; }
+          if (!ok || u.id === hostId) { c.send({ t: "no", error: u.id === hostId ? "This is your own game: send the link to a friend." : "You're not in this party." }); setTimeout(function () { c.close(); }, 200); return; }
           if (conns[u.id] && conns[u.id] !== c) try { conns[u.id].close(); } catch (e) {}
           conns[u.id] = c; c.userId = u.id; c.sent = {};
           on.joined(u);
@@ -612,10 +637,25 @@ window.SoilHost = window.SoilHost || (function () {
       });
       c.on("close", function () {
         var uid = c.userId; if (!uid || conns[uid] !== c) return;
-        delete conns[uid];
-        setTimeout(function () { if (!dead && !conns[uid]) on.gone(uid); }, 30000); // time enough for a refresh
+        delete conns[uid]; lost[uid] = Date.now();
       });
     }
+    // once a second (wake): whoever hasn't come back after 30 s is out, which is time enough for a refresh. (Not a timer of
+    // its own: a page swap stops those, and the player stayed on the list for good)
+    var ticked = 0;
+    self.tick = function () {
+      // a phone put away or a tab that died says nothing, and the browser may never call its connection closed: no answer
+      // to the host's pings for 15 s means it's gone. (Not while this computer itself was asleep)
+      var now = Date.now(), slept = now - ticked > 5000; ticked = now;
+      Object.keys(conns).forEach(function (uid) {
+        var c = conns[uid], pc = !c.relay && c.peerConnection; if (slept) c.heard = now;
+        if ((c.answers && now - c.heard > 15000) || (pc && pc.connectionState === "failed")) { delete conns[uid]; lost[uid] = now; try { c.close(); } catch (e) {} }
+      });
+      Object.keys(lost).forEach(function (uid) {
+        if (conns[uid]) delete lost[uid];
+        else if (Date.now() - lost[uid] > 30000) { delete lost[uid]; if (!dead) on.gone(uid); }
+      });
+    };
     function start() {
       if (!bbParty) return;
       loadPeer().then(function () {
@@ -628,8 +668,14 @@ window.SoilHost = window.SoilHost || (function () {
       }).catch(function () {});
     }
     start();
-    // the BroBro party grew to two or more after the room opened for the party code: open its BroBro address too
-    self.attach = function (bb) { if (!bbParty && bb) { bbParty = bb; start(); } };
+    // the BroBro party grew to two or more after the room opened for the party code: open its BroBro address too (and
+    // move to the new address when the host's party is another one now)
+    self.attach = function (bb) {
+      if (!bb || (bbParty && bbParty.id === bb.id)) return;
+      bbParty = bb;
+      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+      start();
+    };
     // The party code: 3 letters (any case when typed; kept lower case), a second address for this room that anyone can
     // join with, no BroBro login needed. Taken by another game? Another code. `want`: the code to reopen after a refresh.
     self.openCode = function (want) {
@@ -732,7 +778,7 @@ window.SoilHost = window.SoilHost || (function () {
   // player who may hear it, just before the state that first shows it to them.
   var VM_MIN = 2, VM_MAX = 12, VM_PASSES = 4, SPEAK = [15, 30, 45, 60, 90, 120, 180], SEARCH = [15, 30, 45, 60, 90, 120, 180, 300], READY = 5000, UPLOAD = 10000;
   function VoiceGame(map, me, saved) {
-    var self = this, listeners = [], room = null, audio = {}, nMemo = 0;
+    var self = this, listeners = [], room = null, audio = {}, nMemo = 0, door = {}, comeIn = function () {};
     var now = function () { return Date.now(); };
     var S = {
       id: "local-" + Math.random().toString(36).slice(2, 10), local: true, kind: "soil-voicememo", phase: "lobby", hostId: me.id,
@@ -924,14 +970,19 @@ window.SoilHost = window.SoilHost || (function () {
         case "party:toLobby":
           if (!host) return { ok: false, error: "Only the host." };
           S.phase = "lobby"; S.hop = 0; S.hops = 0; S.chains = null; S.done = []; S.readyEndsAt = S.phaseEndsAt = null;
+          S.members = S.members.filter(function (x) { return !x.left; }); gone = {}; sync();
           S.members.forEach(function (x) { x.points = 0; });
           if (self.bb) S.invited = invitedOf(self.bb, S.members);
-          publish(); return { ok: true };
+          publish();
+          Object.keys(door).forEach(function (id) { var u = door[id]; delete door[id]; if (room && room.has(id)) comeIn(u); });   // whoever waited at the door
+          return { ok: true };
         case "party:leave":
           if (host) { self.end(); return { ok: true }; }
+          delete door[from];
           if (room) room.drop(from);
-          if (S.phase === "lobby" || S.phase === "final" || S.phase === "results") { S.members = S.members.filter(function (x) { return x.id !== from; }); sync(); }
-          else { gone[from] = true; autoDoneNow(from); }
+          if (S.phase === "lobby") { S.members = S.members.filter(function (x) { return x.id !== from; }); sync(); }
+          // their name stays, for the chains they're in; the next lobby is without them
+          else if (m) { m.left = true; if (idx(from) !== -1) { gone[from] = true; autoDoneNow(from); } }
           if (self.bb) S.invited = invitedOf(self.bb, S.members);
           publish(); return { ok: true };
       }
@@ -955,9 +1006,11 @@ window.SoilHost = window.SoilHost || (function () {
       if (!multi && !force) return;
       if (multi) { S.room = roomOf(self.bb.id); S.bbPartyId = self.bb.id; }
       room = new Room(multi ? self.bb : null, S.hostId, {
-        joined: function (u) {
-          if (!find(u.id)) { if (S.phase !== "lobby") return; S.members.push({ id: u.id, username: u.username || "Player", avatar: u.avatar || null, points: 0, guest: !!u.guest, viaCode: !!u.viaCode }); sync(); }
+        joined: comeIn = function (u) {
+          // who describes what to whom is settled at Start, so nobody can come in halfway: they wait for the lobby
+          if (!find(u.id)) { if (S.phase !== "lobby") { door[u.id] = u; room.send(u.id, { t: "wait", text: (find(S.hostId) || {}).username + "'s game has already started. You'll be in as soon as it's back in the lobby: keep this page open." }); return; } S.members.push({ id: u.id, username: u.username || "Player", avatar: u.avatar || null, points: 0, guest: !!u.guest, viaCode: !!u.viaCode }); sync(); }
           delete rec[u.id]; // back after a refresh mid-take: the take was lost with the page, so they may record again
+          delete find(u.id).left; delete gone[u.id];     // back after leaving, or a long time without a connection: they play on
           self.roster();
         },
         emit: function (uid, ev, data) { return self.handle(uid, ev, data); },
@@ -971,7 +1024,7 @@ window.SoilHost = window.SoilHost || (function () {
       S.bbPartyId = self.bb.id; // the host's BroBro party: a BroBro player who joins with the code joins it too
       openRoom();
       var ids = self.bb.members.map(function (x) { return x.id; });
-      if (S.phase === "lobby") { S.members = S.members.filter(function (x) { return x.id === S.hostId || x.guest || x.viaCode || ids.indexOf(x.id) !== -1; }); sync(); }
+      if (S.phase === "lobby") { S.members = S.members.filter(function (x) { return x.id === S.hostId || x.guest || x.viaCode || x.dev || ids.indexOf(x.id) !== -1 || (room && room.has(x.id)); }); sync(); }
       S.invited = invitedOf(self.bb, S.members);
       publish();
     };
@@ -1114,7 +1167,7 @@ window.SoilHost = window.SoilHost || (function () {
       st.bbPartyId = self.bb.id; // the host's BroBro party: a BroBro player who joins with the code joins it too
       openRoom();
       var ids = self.bb.members.map(function (x) { return x.id; });
-      if (st.phase === "lobby") st.members = st.members.filter(function (x) { return x.id === st.hostId || x.guest || x.viaCode || ids.indexOf(x.id) !== -1; });
+      if (st.phase === "lobby") st.members = st.members.filter(function (x) { return x.id === st.hostId || x.guest || x.viaCode || ids.indexOf(x.id) !== -1 || (room && room.has(x.id)); });
       st.invited = invitedOf(self.bb, st.members);
       publish();
     };
@@ -1417,7 +1470,7 @@ window.SoilHost = window.SoilHost || (function () {
       st.bbPartyId = self.bb.id; // the host's BroBro party: a BroBro player who joins with the code joins it too
       openRoom();
       var ids = self.bb.members.map(function (x) { return x.id; });
-      if (st.phase === "lobby") st.members = st.members.filter(function (x) { return x.id === st.hostId || x.guest || x.viaCode || ids.indexOf(x.id) !== -1; });
+      if (st.phase === "lobby") st.members = st.members.filter(function (x) { return x.id === st.hostId || x.guest || x.viaCode || ids.indexOf(x.id) !== -1 || (room && room.has(x.id)); });
       st.invited = invitedOf(self.bb, st.members);
       publish();
     };
@@ -1453,10 +1506,14 @@ window.SoilHost = window.SoilHost || (function () {
   // ---------- a member: the host's game, through the room ----------
   // peerId: join straight to that address (the party code's), not the BroBro party's room
   function Remote(bbParty, me, peerId) {
-    var self = this, listeners = [], st = null, conn = null, peer = null, rid = 0, waiting = {}, closed = false, memos = {}, relayTries = 0;
+    var self = this, listeners = [], st = null, conn = null, peer = null, rid = 0, waiting = {}, closed = false, memos = {}, relayTries = 0, born = Date.now();
     self.room = peerId || roomOf(bbParty.id);
     self.direct = !!peerId;
     self.refused = null;
+    self.misses = 0;                                     // how often nobody answered at the game's address
+    // the host's browser has picked up, and the two are working out their connection
+    self.near = function () { var c = conn && !conn.relay && conn.peerConnection; return !!(c && c.remoteDescription); };
+    self.note = "";                                      // what the host says while you wait to come in
     self.partyId = bbParty.id;
     self.hostId = bbParty.hostId;
     self.onState = function (fn) { listeners.push(fn); };
@@ -1476,13 +1533,14 @@ window.SoilHost = window.SoilHost || (function () {
       // the host switched away and let go of the game: whoever holds its save carries it on now, no waiting
       if (msg.t === "away") { self.hostAway = Date.now(); if (self.heirSave) self.lostAt = Date.now() - 16000; return; }
       self.hostAway = null;
-      if (msg.t === "ping") return;
+      if (msg.t === "ping") { try { if (!conn.relay) conn.send({ t: "pong" }); } catch (e) {} return; }   // still here
+      if (msg.t === "wait") { self.note = String(msg.text || "").slice(0, 200); return; }
       if (msg.t === "chat") { chatAdd(msg.m); return; }
       if (msg.t === "chatlog") { chatLog = (Array.isArray(msg.log) ? msg.log : []).slice(-60); chatListeners.forEach(function (fn) { try { fn(null); } catch (e) {} }); return; }
       if (msg.t === "memo") { if (msg.id && typeof msg.data === "string" && /^data:audio\//.test(msg.data)) memos[msg.id] = msg.data; return; }
       if (msg.t === "state") {
         st = fillMemos(msg.state, memos);
-        self.lostAt = null;
+        self.lostAt = null; self.note = "";
         listeners.forEach(function (fn) { try { fn(st); } catch (e) {} });
         if (!st) {
           session = session === self ? null : session;
@@ -1492,11 +1550,12 @@ window.SoilHost = window.SoilHost || (function () {
         }
         else {
           session = self; follow(st);
-          // a BroBro player who came with the party code joins the host's BroBro party too (once), so everyone is in
-          // the same party on both sites
-          if (self.direct && st.bbPartyId && !self.bbJoined && window.SoilToolbar && SoilToolbar.connected() && st.hostId !== me.id) {
+          // a BroBro player who came with the party code joins the host's BroBro party too, so everyone is in the same
+          // party on both sites: asked once (unless they're in a party with others), then the code goes on without it
+          if (self.direct && st.bbPartyId && !self.bbAsked && window.SoilToolbar && SoilToolbar.connected() && st.hostId !== me.id) {
             var bbp = SoilToolbar.party();
-            if (!bbp || bbp.id !== st.bbPartyId) { self.bbJoined = true; SoilToolbar.emit("party:join", { partyId: st.bbPartyId }).catch(function () { self.bbJoined = false; }); }
+            self.bbAsked = true;
+            if (!bbp || (bbp.id !== st.bbPartyId && (bbp.members || []).length < 2)) SoilToolbar.emit("party:join", { partyId: st.bbPartyId }).catch(function () {});
           }
         }
       } else if (msg.t === "heir") {
@@ -1505,7 +1564,8 @@ window.SoilHost = window.SoilHost || (function () {
       else if (msg.t === "ack" && waiting[msg.rid]) { var f = waiting[msg.rid]; delete waiting[msg.rid]; f(msg.res || { ok: false }); }
       else if (msg.t === "no") { self.refused = msg.error || "The host didn't let you in."; self.stop(); }
     }
-    var hello = function () { return { t: "hello", user: { id: me.id, username: me.username, avatar: me.avatar || null } }; };
+    // pong: this page answers the host's pings (one from before that didn't)
+    var hello = function () { return { t: "hello", pong: 1, user: { id: me.id, username: me.username, avatar: me.avatar || null } }; };
     // the host's messages through BroBro's relay
     self.relayIn = function (msg) { if (closed || !conn || !conn.relay) return; conn.heard = true; relayTries = 0; onData(msg); };
     self.try = function () { // look for the host's room; nothing there yet is normal (BroBro may be running the game)
@@ -1518,8 +1578,15 @@ window.SoilHost = window.SoilHost || (function () {
         if (!self.lostAt) self.lostAt = Date.now();
         else if (self.heirSave && Date.now() - self.lostAt > 15000 && takeOver(self, me)) return;
       }
-      // lost the host: try again every 8 s (every 3 s in a game joined with its party code), for as long as you stay in it
-      if (up || Date.now() - (self.last || 0) < (self.direct ? 3000 : 8000)) return;
+      if (up) return;
+      // a host who's there picks up within a second or so, and then a slow network may take a few more to connect: no new
+      // try meanwhile (each one drops the one before it). A call made just before the host opened the game is lost, so
+      // without an answer it calls again: at once for the first 20 seconds, every 5 s for the first minute, and less and
+      // less after that (nobody has that code, or the BroBro party's host isn't on Soilguessr at all)
+      if (self.dialing && Date.now() - self.dialing < (self.near() ? 10000 : 2500)) return;
+      if (self.dialing && !self.near()) { self.dialing = 0; self.misses++; }
+      var age = Date.now() - (st ? self.lostAt || Date.now() : born);
+      if (Date.now() - (self.last || 0) < (age < 20000 ? 1500 : age < 60000 || self.direct || st ? 5000 : age < 300000 ? 8000 : 20000)) return;
       self.last = Date.now();
       // BroBro relays inside the party: say hello through it (a host whose page can't take the relay never answers, so
       // after three tries this falls back to PeerJS)
@@ -1533,17 +1600,29 @@ window.SoilHost = window.SoilHost || (function () {
       if (!self.direct) relayPing();
       loadPeer().then(function () {
         if (closed) return;
-        if (!peer || peer.destroyed) { peer = makePeer(); peer.on("error", function () {}); }
-        else if (peer.disconnected) { try { peer.reconnect(); } catch (e) { try { peer.destroy(); } catch (x) {} peer = makePeer(); peer.on("error", function () {}); } }
+        var fresh = function () { peer = makePeer(); peer.on("error", function (e) { if (self.near()) return; if (self.dialing && e && e.type === "peer-unavailable") self.misses++; self.dialing = 0; }); };
+        if (!peer || peer.destroyed) fresh();
+        else if (peer.disconnected) { try { peer.reconnect(); } catch (e) { try { peer.destroy(); } catch (x) {} fresh(); } }
         var go = function () {
           if (closed) return;
           if (conn) try { conn.close(); } catch (e) {}   // the old, dead connection
-          conn = peer.connect(self.room, { reliable: true });
-          conn.on("open", function () { self.heard = Date.now(); conn.send(hello()); });
-          conn.on("data", onData);
+          var c = conn = peer.connect(self.room, { reliable: true });
+          self.dialing = Date.now();
+          c.on("open", function () { self.heard = Date.now(); self.dialing = 0; self.misses = 0; c.send(hello()); });
+          c.on("data", onData);
+          c.on("error", function () { if (conn === c) self.dialing = 0; });
+          c.on("close", function () { if (conn === c) self.dialing = 0; if (closed && peer) try { peer.destroy(); } catch (e) {} });
         };
-        if (peer.open) go(); else peer.once("open", go);
+        if (peer.open) go();
+        else if (self.opening !== peer) { self.opening = peer; peer.once("open", function () { self.opening = null; go(); }); }   // one call when it opens, however often this comes by
       }).catch(function () {});
+    };
+    // leaving for good: the host hears it, and this browser stops looking for the game (it used to come back by itself)
+    self.leave = function () {
+      closed = true;
+      if (session === self) session = null; if (watching === self) watching = null;
+      try { if (conn && conn.open) conn.send({ t: "emit", rid: ++rid, ev: "party:leave", data: {} }); } catch (e) {}
+      setTimeout(self.stop, 1500);                       // time for the message to go (the host closes it before that)
     };
     self.stop = function () { closed = true; try { if (conn) conn.close(); if (peer) peer.destroy(); } catch (e) {} if (session === self) session = null; };
     self.sendChat = function (text) { if (!conn || !conn.open) return false; try { conn.send({ t: "chat", text: text }); return true; } catch (e) { return false; } };
@@ -1555,7 +1634,7 @@ window.SoilHost = window.SoilHost || (function () {
   var lobbied = {};
   function follow(st) {
     var page = KINDS[st.kind];
-    if (!page || !window.SoilRoute || SoilRoute.current() === page) return;
+    if (!page || !window.SoilRoute || SoilRoute.current() === page || st.phase === "final") return;
     if (st.phase === "lobby") { if (lobbied[st.id]) return; lobbied[st.id] = 1; }
     SoilRoute.go(page);
   }
@@ -1565,8 +1644,10 @@ window.SoilHost = window.SoilHost || (function () {
     if (relay.queue.length) relayPump();                 // messages still waiting when a page swap stopped the timers
     ticker = setInterval(function () {
       if (session && session.tick) session.tick();
+      // a code typed on the join page is looked for only while that page is open
+      if (watching && watching.asked && !watching.current() && window.SoilRoute && SoilRoute.current() !== "join") { watching.stop(); watching = null; }
       if (watching && !(session && session !== watching)) watching.try();
-      try { partyRefresh(); } catch (e) {}
+      try { peerTick(); if (activeRoom && activeRoom.tick) activeRoom.tick(); lateTick(); partyRefresh(); } catch (e) {}
       try { heirTick(); } catch (e) {}
       // the host's heartbeat: every 3 s each player hears from it, so a host whose tab vanished is noticed in seconds
       if (activeRoom && session && session.invite && !session.direct && Date.now() - (wake.pinged || 0) > 3000) {
@@ -1593,7 +1674,7 @@ window.SoilHost = window.SoilHost || (function () {
       var s = session;
       if (s && s.handedOver) rejoinAfterAway(s);
       else { var r = hostRoom(); if (r && r.relink) r.relink(); }
-      if (watching) { watching.last = 0; try { watching.try(); } catch (e) {} }
+      if (watching) { watching.last = 0; watching.dialing = 0; try { watching.try(); } catch (e) {} }
       wake();
     };
     window.addEventListener("visibilitychange", function () {
@@ -1637,7 +1718,7 @@ window.SoilHost = window.SoilHost || (function () {
   // a guest's tab refreshed in a game they joined with its party code: join it again
   (function () {
     var g = window.SoilGuest && SoilGuest.me();
-    if (!g || !g.code || session) return;
+    if (!g || !g.code || session || (window.SoilRoute && SoilRoute.current() === "join")) return;   // (the join page asks for its own code)
     setTimeout(function () { if (window.SoilHost && !window.SoilHost.session()) window.SoilHost.joinCode(g.code, { id: g.id, username: g.username, avatar: null }).catch(function () {}); }, 0);
   })();
 
@@ -1665,7 +1746,12 @@ window.SoilHost = window.SoilHost || (function () {
     watch: function (bbParty, me) {
       roster = bbParty;
       hostRoster(bbParty);
+      // BroBro's last news of a party you've just left can still arrive after that: it doesn't bring you back
+      if (bbParty && bbParty.id === leftId) return;
+      leftId = null;
       if (watching && watching.direct && !watching.refused) { wake(); return; } // in a game joined with its party code
+      // in the middle of the host's game: it goes on when BroBro drops the party (a restart) or passes it to someone else
+      if (watching && watching.current() && (!bbParty || bbParty.id === watching.partyId)) { wake(); return; }
       if (!bbParty || !me || !bbParty.members || bbParty.members.length < 2 || bbParty.hostId === me.id) {
         if (watching) { watching.stop(); watching = null; }
         return;
@@ -1677,22 +1763,45 @@ window.SoilHost = window.SoilHost || (function () {
     roster: function (bbParty) { if (bbParty) { roster = bbParty; hostRoster(bbParty); } },
     // the host: the party code for the game running here (opens it the first time)
     invite: function () { return session && session.invite ? session.invite() : Promise.reject(new Error("Start a game first.")); },
-    // anyone, logged in or not: join the game with that party code. Resolves with the first state, or rejects
-    joinCode: function (code, me) {
+    // leaving the game's page (its Leave and Home, the toolbar's x): a host with other players in it, or on their way,
+    // keeps it running in this tab; a host alone ends it; a player is out for good, and out of the BroBro party the game
+    // runs for too, unless the game is over (the party may go on to another one). Returns true when the game goes on.
+    leaveGame: function () {
+      var s = session; if (!s) return false;
+      var c = s.current && s.current();
+      if (s.invite && !s.direct) {
+        if (c && c.phase !== "final" && (here(c).length > 1 || (c.invited || []).length)) return true;
+        if (s.end) s.end();
+        return false;
+      }
+      if (!s.leave) return false;
+      var bb = window.SoilToolbar && SoilToolbar.party(), out = bb && c && c.phase !== "final" && (bb.id === s.partyId || bb.id === c.bbPartyId);
+      s.leave();
+      var g = window.SoilGuest && SoilGuest.me(); if (g) SoilGuest.set({ id: g.id, username: g.username });   // no code: a refresh doesn't bring them back
+      if (out) { leftId = bb.id; SoilToolbar.emit("party:leave").catch(function () { leftId = null; }); }
+      return false;
+    },
+    // the friend's game this tab is looking for: how often nobody answered, and what its host says meanwhile
+    looking: function () { return watching && !watching.current() ? { misses: watching.misses, near: watching.near(), note: watching.note } : null; },
+    toast: toast,
+    // anyone, logged in or not: join the game with that party code. Resolves with the first state, or rejects; onNews
+    // hears { misses, note } while it's still looking
+    joinCode: function (code, me, onNews) {
       code = String(code || "").trim().toLowerCase();
       if (!/^[a-z]{3}$/.test(code)) return Promise.reject(new Error("A party code is 3 letters."));
       if (session && session.end && !session.direct) session.end();
       if (watching) watching.stop();
       chatReset();
       var w = watching = new Remote({ id: "code-" + code, hostId: null }, me, CODE_PREFIX + code);
-      w.code = code;
+      w.code = code; w.asked = !!window.SoilRoute && SoilRoute.current() === "join";
       w.try(); wake();
-      // no time limit: until the host's game answers (their tab may be reconnecting), it keeps trying every 3 s
+      // no time limit: until the host's game answers (their tab may be reconnecting), it keeps trying
       return new Promise(function (ok, no) {
         (function look() {
           if (watching !== w) { no(new Error("Stopped.")); return; }
           if (w.current()) { ok(w.current()); return; }
           if (w.refused) { no(new Error(w.refused)); return; }
+          if (onNews) onNews({ misses: w.misses, note: w.note });
           setTimeout(look, 300);
         })();
       });

@@ -52,7 +52,7 @@
     '.tb-menu a:hover,.tb-menu button:hover,.tb-menu a:focus-visible,.tb-menu button:focus-visible{background:var(--tb-hover);outline:none}' +
     '.tb-menu hr{border:0;border-top:1px solid var(--tb-line);margin:6px 4px}' +
     '.tb-menu .danger{color:#ff8a80}' +
-    '.tb-tab{position:fixed;top:calc(max(8px,env(safe-area-inset-top,0px)) + 54px);right:max(12px,env(safe-area-inset-right,0px));z-index:39;width:28px;height:28px;border:0;border-radius:50%;background:var(--tb-bg);color:var(--tb-fg);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}' +
+    '.tb-tab{position:fixed;top:calc(max(8px,env(safe-area-inset-top,0px)) + 54px);right:max(12px,env(safe-area-inset-right,0px));z-index:39;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--tb-bg);color:var(--tb-fg);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}' +
     '.tb-tab svg{width:14px;height:14px}' +
     '.tb-side{position:fixed;top:0;right:0;bottom:0;z-index:38;width:min(280px,86vw);padding:calc(max(8px,env(safe-area-inset-top,0px)) + 92px) 14px 16px;background:var(--tb-bg);color:var(--tb-fg);box-shadow:-8px 0 24px rgba(0,0,0,.3);overflow-y:auto;font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}' +
     '.tb-side .box{background:var(--tb-field);border:1px solid var(--tb-line);border-radius:14px;padding:12px 12px 10px;margin-bottom:14px}' +
@@ -85,7 +85,21 @@
     '.tb-tiles{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;gap:6px;max-width:min(320px,calc(100vw - 24px))}' +
     '.tb-tile{display:flex;align-items:center;gap:8px;padding:8px 12px;border:0;border-radius:12px;background:var(--tb-bg);color:var(--tb-fg);box-shadow:0 6px 18px rgba(0,0,0,.3);text-align:left;cursor:pointer;font:13px system-ui,sans-serif}' +
     '.tb-tile img,.tb-tile .ph{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:#2a3170}.tb-tile span{display:flex;flex-direction:column;min-width:0}.tb-tile span span{color:var(--tb-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.tb-side .join{flex:none;padding:4px 10px;border:0;border-radius:8px;background:#f4ad34;color:#1a1d33;font:700 12px system-ui,sans-serif;cursor:pointer}' +
+    '.tb-side .join,.tb-inv .join{flex:none;padding:4px 10px;border:0;border-radius:8px;background:#f4ad34;color:#1a1d33;font:700 12px system-ui,sans-serif;cursor:pointer}' +
+    '.tb-side .join:disabled,.tb-inv .join:disabled{opacity:.6;cursor:default}' +
+    // the invite box in a game's lobby: the lobby's own colours, whatever they are
+    '.tb-inv{margin:12px 0;padding:12px;border:1px solid rgba(128,134,160,.4);border-radius:12px;background:rgba(128,134,160,.12);color:inherit;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}.tb-inv[hidden]{display:none!important}' +
+    '.tb-inv .in-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tb-inv .in-row.two .code{flex-basis:100%}.tb-inv .in-row.two .join{flex:1}.tb-inv .join{padding:8px 14px;border-radius:10px;font-size:14px}' +
+    '.tb-inv .code{display:flex;gap:8px;align-items:baseline;margin-right:auto}.tb-inv .code span{opacity:.75;font-size:13px}.tb-inv .code b{font:800 22px ui-monospace,Consolas,monospace;letter-spacing:.14em}' +
+    '.tb-inv p{margin:8px 0 0;font-size:13px;opacity:.85}.tb-inv .in-err{color:#ff8a80;opacity:1}:root[data-theme="light"] .tb-inv .in-err{color:#b3261e}' +
+    '.tb-inv .late,.tb-side .late{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid rgba(128,134,160,.4);font-size:13px}.tb-inv .late span,.tb-side .late span{flex:1 1 150px;min-width:0}.tb-side .late{flex-basis:100%}' +
+    // typing a friend's party code
+    '.tb-side .codein{flex-basis:100%;display:flex;align-items:center;gap:8px;margin-top:4px;font-size:13px;color:var(--tb-muted)}.tb-side .codein label{flex:1}' +
+    '.tb-side .codein input{width:64px;padding:6px 8px;border:1px solid var(--tb-line);border-radius:8px;background:var(--tb-field);color:var(--tb-fg);font:800 14px ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;text-align:center}.tb-side .codein input::placeholder{opacity:.45}' +
+    '.tb-side .leave.back{background:#f4ad34;border-color:#f4ad34;color:#1a1d33}' +
+    '.tb-chat .b a{color:inherit;font-weight:700;text-decoration:underline}.tb-tile .go{flex:none;font-style:normal;padding:5px 12px;border-radius:8px;background:#f4ad34;color:#1a1d33;font-weight:700}' +
+    '.tb-joining{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top,0px)) + 54px);z-index:3040;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:9px 10px 9px 18px;border-radius:999px;background:#1d2238;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4);font:600 14px system-ui,sans-serif}' +
+    '.tb-joining span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tb-joining button{flex:none;padding:5px 12px;border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font:inherit;cursor:pointer}' +
     '.tb-side .invite{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--tb-line)}' +
     '.tb-side .invite .code{display:flex;gap:8px;align-items:baseline;margin-right:auto}.tb-side .invite .code span{color:var(--tb-muted);font-size:12px}' +
     '.tb-side .invite .code b{font:800 18px ui-monospace,Consolas,monospace;letter-spacing:.14em}' +
@@ -110,8 +124,9 @@
     'header.bar{padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 250px)!important}' +
     '.mark{display:none!important}' +
     (INGAME ? 'header.bar{display:none!important}' : '') +
-    // in a game the pill and the sidebar sit above the game's own bars (Wikipedia Duels' top bar leaves room: --tb-w)
-    'html[data-soil-ingame] .tb,html[data-soil-ingame] .tb-menu{z-index:130}html[data-soil-ingame] .tb-side{z-index:125}html[data-soil-ingame] .tb-tab{z-index:126}' +
+    // in a game the pill and the sidebar sit above everything of the game's own: its bars (Wikipedia Duels' top bar leaves
+    // room: --tb-w), and the lobby and end screens (Sentinel's go up to 2000, and used to cover the pill and the sidebar)
+    'html[data-soil-ingame] .tb,html[data-soil-ingame] .tb-menu{z-index:3030}html[data-soil-ingame] .tb-side{z-index:3025}html[data-soil-ingame] .tb-tab{z-index:3026}html[data-soil-ingame] .tb-tiles{z-index:3040}' +
     '.theme-toggle{display:none!important}' +
     '@media (max-width:600px){.tb .who .nm{display:none}header.bar{padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 150px)!important}}' +
     // phones, as BroBro does it at 820px: no edge tab, a Players button opens the sidebar over the page; the name hides
@@ -228,14 +243,21 @@
   if (INGAME && !GUEST) {
     var escBtn = el("button", "esc"); escBtn.type = "button"; escBtn.title = "Back (Esc)"; escBtn.setAttribute("aria-label", "Back");
     escBtn.appendChild(icon('<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'));
+    // Out of the game's page. Your own game goes on here for the others in it, or until you come back (the sidebar's Back
+    // to the game); a lobby or a finished game with nobody else in it just ends. In someone else's game it means leaving
+    // it, and a running one asks first
     var leaveGame = function () {
-      if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/";
+      var g = soilGame(), live = g && g.c.phase !== "lobby" && g.c.phase !== "final";
+      if (!g || !SoilHost.leaveGame || here() !== soilPage(g.c.kind) || (g.hosting && live)) { goHome(); return; }
+      if (g.hosting || !live) { SoilHost.leaveGame(); goHome(); return; }
+      ask("Leave this game?", "The others play on. You can come back with Join in your friends list, or with the party code.", "Leave").then(function (yes) { if (yes) { SoilHost.leaveGame(); goHome(); } });
     };
     escBtn.addEventListener("click", leaveGame);
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape" || e.defaultPrevented || document.fullscreenElement) return;
       if (document.querySelector("dialog[open]") || (menu && !menu.hidden)) return;
       var t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.value) return;
+      e.preventDefault();                                // or this same press closes the question it opens
       leaveGame();
     });
     bar.appendChild(escBtn);
@@ -302,7 +324,11 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { setMenu(false); who.focus(); } });
   }
   // a guest: their name in the corner; pressing it joins BroBro (BroBro's sign-up, then back to Soilguessr)
-  function joinBroBro() { if (window.BroBro && BroBro.logIn) BroBro.logIn(); }
+  function joinBroBro() {
+    var g = soilGame(), code = g && g.c.code;             // back into this game afterwards, as themselves (login.html, join.html)
+    if (code) try { sessionStorage.setItem("soilguessr-join", JSON.stringify({ code: code, at: Date.now() })); } catch (e) {}
+    if (window.BroBro && BroBro.logIn) BroBro.logIn();
+  }
   if (GPARTY) {
     var gme = SoilGuest.me();
     who = el("button", "who"); who.type = "button"; who.title = "Join BroBro to keep your games"; who.setAttribute("aria-label", who.title);
@@ -333,7 +359,7 @@
   css = '' +
     '.tb-dlg{border:0;border-radius:16px;padding:20px;width:min(360px,92vw);background:var(--tb-bg);color:var(--tb-fg);box-shadow:0 20px 50px rgba(0,0,0,.45);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}' +
     '.tb-dlg::backdrop{background:rgba(5,8,30,.55)}' +
-    '.tb-dlg h3{margin:0 0 12px;font-size:1.1rem}' +
+    '.tb-dlg h3{margin:0 0 12px;font-size:1.1rem}.tb-dlg p{margin:0}' +
     '.tb-dlg label{display:block;margin:10px 0 4px;font-size:.85rem;color:#c9cff0}' +
     '.tb-dlg input[type=password],.tb-dlg input[type=email]{width:100%;padding:9px 12px;border:1px solid var(--tb-line);border-radius:10px;background:var(--tb-field);color:var(--tb-fg);font:inherit}' +
     '.tb-dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}' +
@@ -432,9 +458,255 @@
     faceSlot.textContent = ""; faceSlot.appendChild(face(u));
   }
 
+  // Soilguessr's games inside BroBro parties ("kind" on the party and on a friend's presence game). The names and pages
+  // below are built in; modes.json (the list BroBro reads, item 26) adds any mode this copy of the page doesn't know yet.
+  var SOIL_MODES = {
+    "soil-classic": { name: "Soil Classic", page: "game" }, "soil-satellite": { name: "Satellite Soil", page: "satsoil" },
+    "soil-voicememo": { name: "Streetview Voice Memos", page: "voicememo" }, "soil-sentinel": { name: "Sentinel", page: "sentinel" },
+    "soil-wikirace": { name: "Wikipedia Duels", page: "wikirace" }
+  };
+  var PAGES_OK = { game: 1, satsoil: 1, voicememo: 1, sentinel: 1, wikirace: 1 };
+
   // ---------- the sidebar: your party and friends, from brobro ----------
   var side = null, tab = null, plBtn = null, partyBox, findIn, onList, offBtn, offList, msg, chatDock;
   var state = { me: null, party: null, presence: [], showOff: false, query: "", socket: null };
+
+  // ---------- the Soilguessr game in this tab, and the party around it ----------
+  // Kept on window, so it outlasts the page swaps (js/route.js stops every timer then, so each page starts its own clock):
+  // the friend's game being joined, the BroBro party made for a game, the links sent, and why the last code failed.
+  var PT = window.__tbPt || (window.__tbPt = { err: "", sending: null, join: null, made: {}, tried: {}, told: {}, sent: {}, asked: 0, gone: 0, heard: false, conn: 0 });
+  PT.code = null; PT.sending = null; PT.err = "";        // half done when the page changed: ask again
+  // the game running in this tab (hosted here, or joined)
+  function soilGame() { var s = window.SoilHost && SoilHost.session(); var c = s && s.current && s.current(); return c ? { s: s, c: c, hosting: !!(s.invite && !s.direct) } : null; }
+  // the players in it now (someone who left a running Voice Memos stays on its list, marked, for their name in the chains)
+  function inGame(g) { return g ? (g.c.members || []).filter(function (m) { return !m.left; }) : []; }
+  function here() { return (window.SoilRoute && SoilRoute.current()) || document.documentElement.getAttribute("data-soil-page"); }
+  function goHome() { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }
+  function note(text) { if (window.SoilHost && SoilHost.toast) SoilHost.toast(text); else if (msg) msg.textContent = text; }
+  function redraw() { if (window.__tbRenderParty) window.__tbRenderParty(); if (window.__tbRenderPeople) window.__tbRenderPeople(); drawInvites(soilGame()); }
+  function chipBtn(text, fn) { var b = el("button", "join", text); b.type = "button"; b.addEventListener("click", function (e) { e.stopPropagation(); fn(b); }); return b; }
+  // a yes or no question over the page; resolves true for yes
+  function ask(title, text, yes) {
+    return new Promise(function (done) {
+      var d = el("dialog", "tb-dlg"), said = false, acts = el("div", "acts"), no = el("button", "", "Cancel"), ok = el("button", "go", yes);
+      no.type = ok.type = "button";
+      no.addEventListener("click", function () { d.close(); });
+      ok.addEventListener("click", function () { said = true; d.close(); });
+      acts.appendChild(no); acts.appendChild(ok);
+      d.appendChild(el("h3", "", title)); d.appendChild(el("p", "", text)); d.appendChild(acts);
+      d.addEventListener("close", function () { d.remove(); done(said); });
+      document.body.appendChild(d); d.showModal(); ok.focus();
+    });
+  }
+
+  // The party code for the game this tab hosts. Asked for while the lobby is still opening, it waits for the game; what it's
+  // doing and what went wrong stay up, however often the sidebar is drawn again meanwhile.
+  function makeCode() {
+    var now = soilGame();
+    if (now && now.c.code) return Promise.resolve(now.c.code);
+    if (PT.code) return PT.code;
+    PT.err = "";
+    var t0 = Date.now(), asked = false;
+    var p = PT.code = new Promise(function (ok, no) {
+      (function look() {
+        var g = soilGame(), t = Date.now() - t0;
+        if (g && g.c.code) { ok(g.c.code); return; }
+        if (g && g.hosting && !asked) { asked = true; SoilHost.invite().then(ok, no); }
+        if (!asked && (t > 12000 || !PAGES_OK[here()])) { no(new Error("Open a Soilguessr game first (Soil Classic, Wikipedia Duels…): its lobby makes the code.")); return; }
+        if (t > 20000) { no(new Error("Couldn't reach the party connection. Check your internet, then press it again.")); return; }
+        setTimeout(look, 250);
+      })();
+    });
+    var done = function (e) { if (PT.code === p) PT.code = null; PT.err = (e && e.message) || ""; redraw(); };
+    p.then(function () { done(); }, done);
+    redraw();
+    return p;
+  }
+  // the link: the game's preview page (p/<game>.html), so a chat shows the game's picture and name and opening it goes on to
+  // the join page with the code. short: the join page itself, for BroBro's chat, which shows links as plain text
+  function partyLink(g, short) {
+    var game = g.c.kind === "soil-classic" && g.c.settings && g.c.settings.vs ? "soil-duel" : g.c.kind;
+    return !short && /^soil-[a-z]+$/.test(game || "") ? location.origin + "/p/" + game + ".html#" + g.c.code : location.origin + "/#join/" + g.c.code;
+  }
+  function copyLink(link, b, text) {
+    var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = text; }, 1500); };
+    try { navigator.clipboard.writeText(link).then(done, function () { window.prompt("Party link", link); }); } catch (x) { window.prompt("Party link", link); }
+  }
+  // the code and its buttons, in the sidebar's party box and in the lobbies. While it's being made its place is kept, so
+  // the lobby's buttons below don't slide away under a finger when it arrives
+  function codeParts(g) {
+    var made = g && g.c.code;
+    if (!made && !PT.code) return [chipBtn("Invite friends", function () { makeCode().catch(function () {}); })];
+    var code = el("div", "code"), out = [code]; code.appendChild(el("span", "", made ? "Party code" : "Making a code")); code.appendChild(el("b", "", made ? made.toUpperCase() : "\u00b7\u00b7\u00b7"));
+    out.push(chipBtn("Copy link", function (b) { copyLink(partyLink(g), b, "Copy link"); }));
+    // phones: their own share sheet (Messages, WhatsApp…)
+    if (navigator.share && window.matchMedia && matchMedia("(pointer: coarse)").matches) out.push(chipBtn("Share", function () {
+      navigator.share({ title: "Soilguessr", text: "Join my " + (soilName(g.c.kind, g.c.settings) || "Soilguessr") + " game", url: partyLink(g) }).catch(function () {});
+    }));
+    if (!made) out.slice(1).forEach(function (b) { b.disabled = true; });
+    return out;
+  }
+  // your party's link to a friend in BroBro's own chat, only ever when you press the button
+  function sendLink(u) {
+    PT.sending = u.id; PT.err = ""; redraw();
+    makeCode().then(function (code) {
+      var g = soilGame(); if (!g) throw new Error("The game has ended.");
+      return ack("chat:send", { userId: u.id, text: "Join my " + (soilName(g.c.kind, g.c.settings) || "Soilguessr") + " game on Soilguessr: " + partyLink(g, true) }).then(function (r) {
+        if (!r) throw new Error("BroBro didn't send it. Copy the link and send it yourself.");
+        PT.sent[u.id] = code; note("Link sent to " + u.username);
+      });
+    }).catch(function (e) { PT.err = e.message; }).then(function () { PT.sending = null; redraw(); });
+  }
+  function sentTo(id, g) { return !!(g && g.c.code && PT.sent[id] === g.c.code); }
+  function sendBtn(u, text) { var b = chipBtn(PT.sending === u.id ? "Sending…" : text, function () { sendLink(u); }); b.disabled = !!PT.sending; return b; }
+  // someone who pressed Join on BroBro but only has BroBro open can't see this game: say so, and offer to send the link
+  function lateParts(g) {
+    if (!g || !g.hosting) return [];
+    return (g.c.invited || []).filter(function (m) { return m.late; }).map(function (m) {
+      var d = el("div", "late"), friend = !!friendById(m.id), sent = sentTo(m.id, g);
+      d.appendChild(el("span", "", sent ? m.username + " has the link: it's in your BroBro chat." : m.username + " joined on BroBro and doesn't see this game yet." + (friend ? "" : " Tell them the party code.")));
+      if (friend && !sent) d.appendChild(sendBtn(m, "Send the link"));
+      return d;
+    });
+  }
+  // the lobby's invite box: <div data-invite hidden></div> in a game's lobby, drawn again only when something in it changes
+  function drawInvites(g) {
+    var box = document.querySelector("[data-invite]"); if (!box) return;
+    var show = !!g && g.c.phase === "lobby" && here() === soilPage(g.c.kind) && (g.hosting || !!g.c.code);
+    // (the BroBro party for this game is made a moment after the lobby opens: autoTick)
+    var bb = show && g.hosting && !!state.me && !!(state.socket && state.socket.connected) && (!state.party || state.party.hostId === state.me.id);
+    var key = show ? JSON.stringify([g.hosting, g.c.code, !!PT.code, PT.err, PT.sending, bb, g.c.kind, g.c.settings && g.c.settings.vs,
+      (g.c.invited || []).map(function (m) { return [m.id, m.late, sentTo(m.id, g), !!friendById(m.id)]; })]) : "";
+    if (box.__key === key) return;
+    box.__key = key; box.hidden = !show; box.className = "tb-inv"; box.textContent = "";
+    if (!show) return;
+    var top = el("div", "in-row"), parts = codeParts(g); parts.forEach(function (x) { top.appendChild(x); }); box.appendChild(top);
+    if (parts.length > 2) top.classList.add("two");      // Copy link and Share: side by side under the code
+    box.appendChild(el("p", "", !g.hosting ? "Pass it on to anyone who wants to play." : (g.c.code || PT.code ? "Anyone with the link can play, no account needed." : "Makes a party code and a link to send.") + (bb ? " BroBro friends can also press Join next to your name." : "")));
+    if (PT.err) box.appendChild(el("p", "in-err", PT.err));
+    lateParts(g).forEach(function (x) { box.appendChild(x); });
+  }
+
+  // A BroBro party for the game you host, so your friends see Join next to your name on both sites. BroBro has no kind for
+  // Soilguessr's games, so there it's The Whole World's lobby. Made once a game, only when you're in no party, and left again
+  // when the game is gone and nobody else is in it (BroBro drops it by itself soon after this page closes).
+  var AUTO = "soilguessr-autoparty";
+  function autoId() { try { return sessionStorage.getItem(AUTO); } catch (e) { return null; } }
+  function setAuto(id) { try { if (id) sessionStorage.setItem(AUTO, id); else sessionStorage.removeItem(AUTO); } catch (e) {} }
+  function autoAlone(p) { return !!p && p.id === autoId() && !!state.me && p.hostId === state.me.id && (p.members || []).length < 2; }
+  function autoTick(g) {
+    var sock = state.socket, p = state.party, now = Date.now();
+    if (GUEST || !state.me || !sock || !sock.connected || !(PT.heard || now - PT.conn > 4000)) return;
+    if (PT.asked && now - PT.asked > 15000) PT.asked = 0;
+    if (p && PT.asked && p.hostId === state.me.id) { setAuto(p.id); PT.asked = 0; } // BroBro's answer to party:create
+    if (autoId() && (!p || p.id !== autoId())) setAuto(null);
+    if (g && g.hosting) {
+      PT.gone = 0;
+      if (!p && !PT.join && !PT.made[g.c.id] && g.c.phase !== "final") { PT.made[g.c.id] = 1; PT.asked = now; emitAck("party:create", { mapId: "the-whole-world" }).catch(function () {}); }
+    } else if (autoAlone(p) && !PT.join) {
+      PT.gone = PT.gone || now;                          // a moment's grace: the next page may bring the next game
+      if (now - PT.gone > 4500) { PT.gone = 0; sock.emit("party:leave"); }
+    } else PT.gone = 0;
+  }
+  window.addEventListener("pagehide", function () { if (autoAlone(state.party) && state.socket) try { state.socket.emit("party:leave"); } catch (e) {} });
+
+  // Into a friend's party (Join in the friends list, or a BroBro invite link): BroBro moves you there, then this tab looks for
+  // their Soilguessr game (js/soil-host.js). Nobody answers? Then it's a game on BroBro, and its own page opens in Soilguessr.
+  function joinParty(name, event, data) {
+    if (PT.join) return;
+    var g = soilGame(), n = inGame(g).length - 1, live = g && g.c.phase !== "lobby" && g.c.phase !== "final";
+    (g && g.hosting && n > 0 && g.c.phase !== "final" ? ask("Close your own game?", (n === 1 ? "The other player in it goes" : "The " + n + " others in it go") + " home, and you join " + name + ".", "Close and join")
+      : live ? ask("Leave your game?", "You leave the game you're in and join " + name + ".", "Leave and join") : Promise.resolve(true)).then(function (yes) {
+      if (!yes || PT.join) return;
+      PT.join = { name: name, was: (state.party && state.party.id) || null, at: Date.now(), in: 0 }; drawJoin();
+      emitAck(event, data).then(function (r) {
+        if (!r || r.ok === false) throw new Error((r && r.error) || "BroBro didn't let you in.");
+        movedIn();
+        if (PT.join && PAGES_OK[here()] && !soilGame()) goHome();
+      }).catch(function (e) {
+        PT.join = null; drawJoin();
+        note(e.message === "not_connected" ? "BroBro isn't connected right now. Try again in a moment." : /timed? ?out/i.test(e.message) ? "BroBro didn't answer. Try again." : e.message);
+      });
+    });
+  }
+  // BroBro has moved you: the game you had makes room. (Its party:state often comes before its answer to the join, and this
+  // must run before the friend's game is looked for, or it would close that one.)
+  function movedIn() {
+    if (!PT.join || PT.join.in) return;
+    PT.join.in = Date.now();
+    if (window.SoilHost && SoilHost.session() && !SoilHost.closeParty()) SoilHost.leaveGame();
+  }
+  function joinTick(g) {
+    var j = PT.join; if (!j) return;
+    var wait = j.in ? Date.now() - j.in : 0, l = window.SoilHost && SoilHost.looking ? SoilHost.looking() : null, over = "";
+    if (g && j.in) over = g.c.phase === "final" ? j.name + "'s game just ended. You're in as soon as it's back in the lobby." : "in";
+    else if (j.in && here() === "bb") over = "in";        // BroBro's page is open: it shows the party itself
+    else if (!j.in) { if (Date.now() - j.at > 12000) over = "BroBro didn't answer. Try again."; }
+    else if (!state.party) { if (wait > 3000) over = j.name + "'s party has closed."; }
+    // two calls nobody picked up; should they open Soilguessr later, js/soil-host.js still goes there
+    else if ((l && l.misses > 1 && !l.near && wait > 5000) || wait > 14000) over = "bb";
+    if (!over) return;
+    PT.join = null; drawJoin();
+    if (over === "bb") { if ((window.SOILGUESSR_CONFIG || {}).brobroEmbed && window.SoilRoute) SoilRoute.brobro(""); else note(j.name + " is playing on BroBro."); }
+    else if (over !== "in") note(over);
+  }
+  function drawJoin() {
+    var j = PT.join, n = document.getElementById("tb-joining");
+    if (!j) { if (n) n.remove(); return; }
+    if (n || !document.body) return;
+    n = el("div", "tb-joining"); n.id = "tb-joining"; n.setAttribute("role", "status");
+    n.appendChild(el("span", "", "Joining " + j.name + "…"));
+    var x = el("button", "", "Cancel"); x.type = "button";
+    x.addEventListener("click", function () { PT.join = null; drawJoin(); if (state.socket) state.socket.emit("party:leave"); });
+    n.appendChild(x); document.body.appendChild(n);
+  }
+  // a party code typed in, or a party link pressed in a chat: the join page does the rest (a question first, if you have a game)
+  function joinByCode(code) {
+    code = String(code || "").trim().toLowerCase();
+    if (!/^[a-z]{3}$/.test(code)) { note("A party code is 3 letters."); return; }
+    if (window.SoilRoute) SoilRoute.go("join", { hash: "join/" + code });
+  }
+  // what a link in a friend's message opens here: a Soilguessr party link, or a BroBro invite link
+  function linkJoin(url, name) {
+    var m = url.match(/^https:\/\/(?:www\.)?soilguessr\.com\/(?:#join\/|p\/soil-[a-z]+\.html#)([A-Za-z]{3})$/);
+    if (m) return function () { joinByCode(m[1]); };
+    var b = url.match(/^https:\/\/brobro\.druvce\.pro\/(?:#?join)\/([a-z0-9]{4,40})$/);
+    return b ? function () { joinParty(name || "your friend", "party:joinCode", { code: b[1] }); } : null;
+  }
+  var LINKS = /https:\/\/(?:www\.)?(?:soilguessr\.com|brobro\.druvce\.pro)(?:\/[^\s<>"']*)?/g;
+  // a friend's message with the two sites' own links made pressable; everything else in it stays plain text
+  function linkText(box, text, name) {
+    var at = 0;
+    text.replace(LINKS, function (raw, i) {
+      var url = raw.replace(/[.,;:!?)\]]+$/, ""), a = el("a", "", url.replace(/^https:\/\//, "")), join = linkJoin(url, name);
+      if (i > at) box.appendChild(document.createTextNode(text.slice(at, i)));
+      a.href = url; a.target = "_blank"; a.rel = "noopener"; at = i + url.length;
+      if (join) a.addEventListener("click", function (e) { e.preventDefault(); join(); });
+      box.appendChild(a); return raw;
+    });
+    if (at < text.length) box.appendChild(document.createTextNode(text.slice(at)));
+    return box;
+  }
+
+  // once a second: the party made for a game, the friend being joined, a code where the game needs a second player, and the
+  // parts of the page that show them
+  function partyTick() {
+    var g = soilGame();
+    if (GUEST && !GPARTY) return;
+    autoTick(g); joinTick(g);
+    // the sidebar folds the moment the game starts, not at the next tick (one listener a game, whatever page is showing)
+    if (g && g.s.onState && PT.fold !== g.s) { PT.fold = g.s; g.s.onState(function () { if (window.__tbFold) window.__tbFold(); }); }
+    if (window.__tbFold) window.__tbFold();
+    var late = g && g.hosting ? (g.c.invited || []).filter(function (m) { return m.late; }) : [];
+    late.forEach(function (m) { var k = g.c.id + ":" + m.id; if (PT.told[k]) return; PT.told[k] = 1; note(m.username + " is waiting on BroBro: send them the link"); });
+    if (g && g.hosting && !g.c.code && !PT.code && !PT.tried[g.c.id] && (late.length || (g.c.phase === "lobby" && (g.c.kind === "soil-voicememo" || (g.c.settings && g.c.settings.vs))))) {
+      PT.tried[g.c.id] = 1; makeCode().catch(function () {});
+    }
+    drawInvites(g); drawJoin();
+    var key = JSON.stringify([!!g, g && g.hosting, g && g.c.phase === "final", late.map(function (m) { return m.id; }), here(), state.party && [state.party.id, state.party.hostId, autoId()], state.me && state.me.id]);
+    if (partyTick.key !== undefined && partyTick.key !== key) { if (window.__tbRenderParty) window.__tbRenderParty(); if (window.__tbRenderPeople) window.__tbRenderPeople(); }
+    partyTick.key = key;
+  }
 
   // ---------- chat with friends: BroBro's own chat (same server events as its app.js), so a
   // conversation is the same one on both sites. Kept on window so it survives route.js page swaps. ----------
@@ -480,7 +752,7 @@
       if (day !== lastDay) { box.appendChild(el("div", "ch-d", day === new Date().toDateString() ? "Today" : d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }))); lastDay = day; }
       var mine = state.me && m.from === state.me.id;
       var row = el("div", "ch-r " + (mine ? "mine" : "theirs"));
-      row.appendChild(el("span", "b", m.text)); row.appendChild(el("time", "", d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })));
+      row.appendChild(linkText(el("span", "b"), String(m.text || ""), mine ? null : (friendById(chat.with) || {}).username)); row.appendChild(el("time", "", d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })));
       box.appendChild(row);
     });
     box.scrollTop = box.scrollHeight;
@@ -528,17 +800,22 @@
     }
     renderChat();
   }
-  // a text on screen for a few seconds (three at most), like BroBro's: click it to answer
+  // a text on screen for a few seconds (three at most), like BroBro's: click it to answer. A friend's party link: click it
+  // to join, and it stays up longer
   function showText(id, username, text) {
+    text = String(text || "");
+    var link = (text.match(LINKS) || []).map(function (u) { return linkJoin(u.replace(/[.,;:!?)\]]+$/, ""), username); }).filter(Boolean)[0];
+    if (link) text = text.replace(LINKS, "").replace(/[\s:]+$/, "") || "Come and play";
     var box = document.querySelector(".tb-tiles");
     if (!box) { box = el("div", "tb-tiles"); document.body.appendChild(box); }
     var t = el("button", "tb-tile"); t.type = "button";
     t.appendChild(face(friendById(id) || { username: username }));
     var s = el("span"); s.appendChild(el("b", "", username || "A friend")); s.appendChild(el("span", "", text)); t.appendChild(s);
-    t.addEventListener("click", function () { t.remove(); openChat(id); });
+    if (link) t.appendChild(el("i", "go", "Join"));
+    t.addEventListener("click", function () { t.remove(); if (link) link(); else openChat(id); });
     box.appendChild(t);
     while (box.children.length > 3) box.firstChild.remove();
-    setTimeout(function () { t.remove(); }, 7000);
+    setTimeout(function () { t.remove(); }, link ? 25000 : 7000);
   }
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden && chat.open && chat.with && state.socket) state.socket.emit("chat:read", { userId: chat.with });
@@ -561,15 +838,27 @@
     offBtn.addEventListener("click", function () { state.showOff = !state.showOff; renderPeople(); });
 
     tab = el("button", "tb-tab"); tab.type = "button";
-    function setSide(open) {
+    function setSide(open, quiet) {
       side.hidden = !open; tab.textContent = ""; tab.appendChild(icon(open ? I.right : I.left));
       tab.setAttribute("aria-label", open ? "Hide party and friends" : "Show party and friends");
       tab.setAttribute("aria-expanded", String(open));
       tab.style.right = open ? "calc(min(280px,86vw) + 6px)" : "";
       if (plBtn) plBtn.setAttribute("aria-expanded", String(open));
       // a phone's Players toggle doesn't change what a wide screen remembers
-      if (!NARROW.matches) store.set(SIDE_KEY, open ? "open" : "closed");
+      if (!NARROW.matches && !quiet) store.set(SIDE_KEY, open ? "open" : "closed");
     }
+    // A running game needs the room: its guess panel is on this side too, and the sidebar used to lie over it. So it folds
+    // away when play starts, and an open one comes back in the lobby and at the end; the arrow still opens it meanwhile
+    var folded = false, unfold = false;
+    window.__tbFold = function () {
+      if (DOCK || !INGAME) return;
+      var g = soilGame(), at = here(), pan = at === "druv" && document.getElementById("panel");
+      var play = pan ? !pan.hidden && pan.getClientRects().length > 0 : !!g && at === soilPage(g.c.kind) && g.c.phase !== "lobby" && g.c.phase !== "final";
+      if (play === folded) return;
+      folded = play;
+      if (play) { unfold = !side.hidden && !NARROW.matches; if (!side.hidden) setSide(false, true); }
+      else if (unfold) { unfold = false; setSide(true, true); }
+    };
     tab.addEventListener("click", function () { setSide(side.hidden); });
     plBtn = el("button", "pl", "Players"); plBtn.type = "button"; plBtn.setAttribute("aria-label", "Party and friends");
     plBtn.addEventListener("click", function () { setSide(side.hidden); });
@@ -582,7 +871,7 @@
       setSide(false);
     });
     if (DOCK) { side.hidden = false; tab.hidden = true; document.documentElement.classList.add("tb-docked"); }
-    else { document.documentElement.classList.remove("tb-docked"); setSide(!NARROW.matches && (GPARTY || store.get(SIDE_KEY) === "open")); }
+    else { document.documentElement.classList.remove("tb-docked"); setSide(!NARROW.matches && (GPARTY || store.get(SIDE_KEY) === "open")); setTimeout(window.__tbFold, 0); }
 
     function row(u, sub, off, extra) {
       var r = el("div", "row" + (off ? " off" : ""));
@@ -652,17 +941,32 @@
     }
     // browsers only play sound after a tap: get the audio ready on the first one
     document.addEventListener("pointerdown", function () { try { var A = window.__tbAudio || (window.__tbAudio = new (window.AudioContext || window.webkitAudioContext)()); if (A.state === "suspended") A.resume(); } catch (e) {} }, { once: true });
-    // the Soilguessr game running in this tab (hosted here, or joined), for the players who came with its party code
-    function soilGame() { var s = window.SoilHost && SoilHost.session(); var c = s && s.current && s.current(); return c ? { s: s, c: c, hosting: !!(s.invite && !s.direct) } : null; }
-    function chipBtn(text, fn) { var b = el("button", "join", text); b.type = "button"; b.addEventListener("click", function (e) { e.stopPropagation(); fn(b); }); return b; }
+    function wideBtn(text, fn, cls) { var b = el("button", "leave" + (cls ? " " + cls : ""), text); b.type = "button"; b.addEventListener("click", fn); return b; }
+    // a friend's party code, typed in (one form for the whole page, so what's typed stays while the box is drawn again)
+    var codeForm = null;
+    function codeIn() {
+      if (codeForm) return codeForm;
+      codeForm = el("form", "codein"); codeForm.noValidate = true;
+      var l = el("label", "", "Have a party code?"), i = el("input"), b = el("button", "join", "Join");
+      i.type = "text"; i.maxLength = 3; i.placeholder = "ABC"; i.autocomplete = "off"; i.spellcheck = false; i.id = "tb-codein"; l.htmlFor = i.id; i.setAttribute("autocapitalize", "characters"); b.type = "submit";
+      codeForm.appendChild(l); codeForm.appendChild(i); codeForm.appendChild(b);
+      codeForm.addEventListener("submit", function (e) { e.preventDefault(); joinByCode(i.value); });
+      return codeForm;
+    }
     window.__tbRenderParty = function () {
+      // drawn again while someone is typing in it (a code, the party chat): the cursor stays where it was
+      var typing = partyBox.contains(document.activeElement) ? document.activeElement : null;
+      renderParty();
+      if (typing && typing !== document.activeElement && partyBox.contains(typing)) typing.focus({ preventScroll: true });
+    };
+    function renderParty() {
       partyBox.textContent = "";
       var p = state.party, g = soilGame(), you = state.me || (GPARTY ? SoilGuest.me() : null);
       // a guest: the game's players, the host first; their own row's Join signs them up with BroBro and comes back here
       if (GPARTY) {
         partyBox.hidden = false;
         partyBox.appendChild(el("h4", "", "Party"));
-        var gm = g ? g.c.members || [] : [];
+        var gm = inGame(g);
         if (!gm.length) partyBox.appendChild(el("p", "msg", "Connecting to the host…"));
         gm.slice().sort(function (a, b) { return (b.id === g.c.hostId) - (a.id === g.c.hostId); }).forEach(function (m) {
           var chips = [], mine = you && m.id === you.id;
@@ -678,74 +982,66 @@
           }
           partyBox.appendChild(r);
         });
-        if (g && g.c.code) partyBox.appendChild(partyChat());   // the party chat, once the game has a party code
-        var out = el("button", "leave", "Leave game"); out.type = "button";
-        out.addEventListener("click", function () { if (g) g.s.emit("party:leave"); if (window.SoilHost && g && g.s.stop) g.s.stop(); SoilGuest.clear(); location.href = "/"; });
-        partyBox.appendChild(out);
+        if (g && g.c.code) {
+          var gi = el("div", "invite"); codeParts(g).forEach(function (x) { gi.appendChild(x); });
+          gi.appendChild(partyChat());                   // the party chat, once the game has a party code
+          partyBox.appendChild(gi);
+        }
+        partyBox.appendChild(wideBtn("Leave game", function () {
+          if (window.SoilHost && SoilHost.leaveGame) SoilHost.leaveGame();
+          SoilGuest.clear(); goHome();
+        }));
         return;
       }
       partyBox.hidden = false;
       partyBox.appendChild(el("h4", "", "Your party"));
+      var late = {}; if (g && g.hosting) (g.c.invited || []).forEach(function (m) { if (m.late) late[m.id] = 1; });
       (p ? p.members || [] : you ? [you] : []).forEach(function (m) {
         var chips = [];
         if (p && m.id === p.hostId) chips.push(el("span", "chip", "host"));
         if (p && p.phase === "round") chips.push(el("span", "chip g", m.guessed ? "guessed" : "guessing…"));
-        partyBox.appendChild(row(m, "", false, chips));
+        partyBox.appendChild(row(m, late[m.id] ? "On BroBro, not in this game yet" : "", false, chips));
       });
       // players in this tab's Soilguessr game who came with its party code
-      if (g) (g.c.members || []).forEach(function (m) {
+      if (g) inGame(g).forEach(function (m) {
         if (!(m.guest || m.viaCode) || (p && (p.members || []).some(function (x) { return x.id === m.id; }))) return;
         if (state.me && m.id === state.me.id) return;
         partyBox.appendChild(row(m, "", false, m.id === g.c.hostId ? [el("span", "chip", "host")] : m.guest ? [el("span", "chip", "guest")] : []));
       });
-      // Invite friends: the party code for the Soilguessr game this tab hosts (anyone can join with it, no BroBro needed)
-      var mayInvite = !p || !state.me || p.hostId === state.me.id;
-      if (mayInvite) {
-        var inv = el("div", "invite");
-        if (g && g.hosting && g.c.code) {
-          var code = el("div", "code"); code.appendChild(el("span", "", "Party code")); code.appendChild(el("b", "", g.c.code.toUpperCase()));
-          inv.appendChild(code);
-          inv.appendChild(chipBtn("Copy link", function (b) {
-            // the game's preview page (p/<game>.html): texted into a chat, the link shows the game's picture and name,
-            // and opening it goes on to the join page with the code
-            var game = g.c.kind === "soil-classic" && g.c.settings && g.c.settings.vs ? "soil-duel" : g.c.kind;
-            var link = /^soil-[a-z]+$/.test(game || "") ? location.origin + "/p/" + game + ".html#" + g.c.code : location.origin + "/#join/" + g.c.code;
-            var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy link"; }, 1500); };
-            try { navigator.clipboard.writeText(link).then(done, function () { window.prompt("Party link", link); }); } catch (x) { window.prompt("Party link", link); }
-          }));
-        } else {
-          inv.appendChild(chipBtn("Invite friends", function (b) {
-            if (!(g && g.hosting)) { inviteMsg.textContent = "Open a Soilguessr game (Wikipedia Duels, Soil Classic…) first: its lobby makes the code."; return; }
-            b.disabled = true; b.textContent = "Making a code…";
-            SoilHost.invite().then(function () { window.__tbRenderParty(); }, function (e) { b.disabled = false; b.textContent = "Invite friends"; inviteMsg.textContent = e.message || "Couldn't make a code."; });
-          }));
-        }
-        if (g && g.c.code) inv.appendChild(partyChat()); // the party chat, once a code is made, above Close party
-        // Close party: ends this tab's game for everyone in it (leaving the page keeps it going for the others)
-        if (g && g.hosting && ((g.c.members || []).length > 1 || g.c.code)) {
-          var closeB = el("button", "leave", "Close party"); closeB.type = "button";
-          closeB.addEventListener("click", function () {
-            if (!SoilHost.closeParty()) return;
-            var here = (window.SoilRoute && SoilRoute.current()) || document.documentElement.getAttribute("data-soil-page");
-            if (here !== "landing") { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; } else window.__tbRenderParty();
-          });
-          inv.appendChild(closeB);
-        }
-        var inviteMsg = el("p", "msg"); inv.appendChild(inviteMsg);
-        partyBox.appendChild(inv);
-      }
-      if (g && g.c.code && !mayInvite) partyBox.appendChild(partyChat());   // a player in someone else's code game: the chat too
-      if (!p) return;
-      var leave = el("button", "leave", "Leave party"); leave.type = "button";
-      // like BroBro: leaving the party takes you back to the home screen (and out of a fallback game run by Soilguessr)
-      leave.addEventListener("click", function () {
-        if (window.SoilHost && SoilHost.session()) SoilHost.session().emit("party:leave");
-        if (state.socket) state.socket.emit("party:leave");
-        var here = (window.SoilRoute && SoilRoute.current()) || document.documentElement.getAttribute("data-soil-page");
-        if (here !== "landing") { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; }
-      });
-      partyBox.appendChild(leave);
-    };
+      // the game goes on in this tab while you look at another page
+      if (g && soilPage(g.c.kind) && here() !== soilPage(g.c.kind) && g.c.phase !== "final") partyBox.appendChild(wideBtn("Back to the game", function () { SoilRoute.go(soilPage(g.c.kind)); }, "back"));
+      // Invite friends: the party code for the Soilguessr game in this tab (anyone can join with it, no BroBro needed). In a
+      // game on BroBro's own pages it's BroBro's invite link.
+      var inv = el("div", "invite"), mine = !p || !state.me || p.hostId === state.me.id, onBB = !g && p && !PAGES_OK[here()] && p.id !== autoId();
+      if (onBB) { if (!p.daily && !p.streak) inv.appendChild(chipBtn("Copy invite link", function (b) {
+        b.disabled = true;
+        emitAck("party:invite", {}).then(function (a) { b.disabled = false; if (!a || !a.code) throw new Error((a && a.error) || "BroBro didn't make a link."); copyLink(BROBRO + "/join/" + a.code, b, "Copy invite link"); })
+          .catch(function (e) { b.disabled = false; PT.err = e.message === "not_connected" ? "BroBro isn't connected right now." : e.message; window.__tbRenderParty(); });
+      })); }
+      else if (g ? g.hosting || g.c.code : mine) codeParts(g).forEach(function (x) { inv.appendChild(x); });
+      if (PT.err) inv.appendChild(el("p", "msg", PT.err));
+      lateParts(g).forEach(function (x) { inv.appendChild(x); });
+      if (g && g.c.code) inv.appendChild(partyChat());   // the party chat, once a code is made
+      if (!g || (g.hosting && inGame(g).length < 2)) inv.appendChild(codeIn());
+      // Close party: ends this tab's game for everyone in it (leaving the page keeps it going for the others), and leaves the
+      // BroBro party that was made for it
+      var closes = g && g.hosting && (inGame(g).length > 1 || !!g.c.code);
+      if (closes) inv.appendChild(wideBtn("Close party", function () {
+        if (!SoilHost.closeParty()) return;
+        if (state.party && state.party.id === autoId() && state.socket) state.socket.emit("party:leave");
+        if (here() !== "landing") goHome(); else window.__tbRenderParty();
+      }));
+      if (inv.firstChild) partyBox.appendChild(inv);
+      // like BroBro: leaving the party takes you back to the home screen (and out of a game run by Soilguessr). A party made
+      // for your own game needs no button: it goes by itself, or with Close party
+      var out = function () {
+        if (window.SoilHost && SoilHost.session() && !SoilHost.closeParty()) SoilHost.leaveGame();
+        if (p && state.socket) state.socket.emit("party:leave");
+        if (here() !== "landing") goHome(); else window.__tbRenderParty();
+      };
+      if (p && !autoAlone(p) && !(closes && p.id === autoId())) partyBox.appendChild(wideBtn("Leave party", out));
+      else if (g && !g.hosting) partyBox.appendChild(wideBtn("Leave game", out));
+    }
     // BroBro's own rule (its app.js, renderPlayers): every `presence` entry has `rel` (me, friend, incoming,
     // outgoing, none) and `status` (playing, online, offline, or hidden for anyone who isn't a friend, though
     // people in your party still show). A row is shown when status isn't "hidden"; "offline" ones fold under "N offline".
@@ -757,8 +1053,14 @@
       var g = u.game || {};
       if (!u.partyId || (state.party && state.party.id === u.partyId) || g.daily || g.kind === "streak") return [];
       var b = el("button", "join", "Join"); b.type = "button";
-      b.addEventListener("click", function (e) { e.stopPropagation(); if (state.socket) state.socket.emit("party:join", { partyId: u.partyId }); });
+      b.addEventListener("click", function (e) { e.stopPropagation(); joinParty(u.username || "your friend", "party:join", { partyId: u.partyId }); });
       return [b];
+    }
+    // your game's link to a friend who's online and in no party
+    function inviteBtn(u, g) {
+      if (!g || !g.hosting || g.c.phase === "final" || u.rel !== "friend" || u.partyId || (g.c.members || []).some(function (m) { return m.id === u.id; })) return [];
+      if (sentTo(u.id, g)) { var b = chipBtn("Invited", function () {}); b.disabled = true; return [b]; }
+      return [sendBtn(u, "Invite")];
     }
     // BroBro's chat button on a friend's row, with the unread count
     function chatBtn(u) {
@@ -774,12 +1076,12 @@
     function renderPeople() {
       var q = state.query;
       var match = function (u) { return !q || (u.username || "").toLowerCase().indexOf(q) !== -1; };
-      var friends = state.presence.filter(isFriend).sort(function (a, b) { return (ORDER[a.status] - ORDER[b.status]) || (a.username || "").localeCompare(b.username || ""); });
+      var g = soilGame(), friends = state.presence.filter(isFriend).sort(function (a, b) { return (ORDER[a.status] - ORDER[b.status]) || (a.username || "").localeCompare(b.username || ""); });
       var on = friends.filter(function (u) { return isOnline(u) && match(u); });
       var off = friends.filter(function (u) { return !isOnline(u) && match(u); });
       onHead.textContent = "Friends · " + on.length + " online";
       onList.textContent = ""; offList.textContent = "";
-      on.forEach(function (u) { onList.appendChild(row(u, u.status === "playing" ? (gameText(u.game) || u.detail || "Playing") : "Online", false, joinBtn(u).concat(chatBtn(u)))); });
+      on.forEach(function (u) { onList.appendChild(row(u, u.status === "playing" ? (gameText(u.game) || u.detail || "Playing") : "Online", false, joinBtn(u).concat(inviteBtn(u, g), chatBtn(u)))); });
       off.forEach(function (u) { offList.appendChild(row(u, "Offline", true, chatBtn(u))); });
       renderChat();
       offBtn.hidden = !off.length;
@@ -808,7 +1110,8 @@
       state.socket = sock;
       if (window.__tbLast) { state.presence = window.__tbLast.presence || []; state.party = window.__tbLast.party || null; window.__tbRenderPeople(); window.__tbRenderParty(); renderMid(state.party); }
       window.__tbLast = state;
-      sock.on("connect", function () { msg.textContent = ""; });
+      if (sock.connected && !PT.conn) PT.conn = Date.now();
+      sock.on("connect", function () { msg.textContent = ""; PT.heard = false; PT.conn = Date.now(); });
       sock.on("connect_error", function (err) {
         // BroBro answers an expired or old login with "unauthorized" on the socket: log in again once, like the REST 401
         if (err && window.BroBro && BroBro.again(401, err.message === "unauthorized" ? "Log in with BroBro again to use this" : err.message)) return;
@@ -829,7 +1132,9 @@
         if (window.SoilHost) go(); else loadHost(go);
       });
       sock.on("party:state", function (p) {
-        state.party = p || null; window.__tbRenderParty();
+        state.party = p || null; PT.heard = true;         // BroBro says so right after connecting too, party or not
+        if (p && PT.join && p.id !== PT.join.was && !(state.me && p.hostId === state.me.id)) movedIn();
+        window.__tbRenderParty();
         renderMid(p);
         partyListeners.forEach(function (fn) { try { fn(p || null); } catch (e) {} });
         watchFallback(p);
@@ -893,14 +1198,6 @@
     document.head.appendChild(s);
   }
   if (window.SoilHost) SoilHost.wake(); // page swaps stop timers: restart the fallback's clock
-  // Soilguessr's games inside BroBro parties ("kind" on the party and on a friend's presence game). The names and pages
-  // below are built in; modes.json (the list BroBro reads, item 26) adds any mode this copy of the page doesn't know yet.
-  var SOIL_MODES = {
-    "soil-classic": { name: "Soil Classic", page: "game" }, "soil-satellite": { name: "Satellite Soil", page: "satsoil" },
-    "soil-voicememo": { name: "Streetview Voice Memos", page: "voicememo" }, "soil-sentinel": { name: "Sentinel", page: "sentinel" },
-    "soil-wikirace": { name: "Wikipedia Duels", page: "wikirace" }
-  };
-  var PAGES_OK = { game: 1, satsoil: 1, voicememo: 1, sentinel: 1, wikirace: 1 };
   (function loadModes() {
     var cached = window.__tbModes;
     var use = function (list) {
@@ -919,6 +1216,10 @@
     return kind === "soil-classic" && settings && settings.vs ? "Soil Duels" : m.name;
   }
   function soilPage(kind) { var m = SOIL_MODES[kind]; return m ? m.page : null; }
+  var tickNow = function () { try { partyTick(); } catch (e) { console.error(e); } };
+  setInterval(tickNow, 1000);
+  // a lobby that's just opening gets its invite box with it, not a second later
+  var quick = 0, opening = setInterval(function () { if (++quick > 40 || soilGame()) clearInterval(opening); if (soilGame()) tickNow(); }, 100);
   // party:launch { partyId, kind, url, hostId } (item 21): the host started a Soilguessr game; go to its page. Only
   // Soilguessr's own kinds and pages: anything else, or a url off soilguessr.com, is ignored.
   function launch(l) {

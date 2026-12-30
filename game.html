@@ -232,6 +232,7 @@
         <p class="bbl-rounds" id="lobSideRounds"></p>
         <small>Players</small>
         <div class="bbl-faces" id="lobPlayers"></div>
+        <div data-invite hidden></div><!-- the party code and its link (js/toolbar.js) -->
         <div class="bbl-acts" id="lobActs"></div>
         <p class="bbl-hint">Friends can still join until you start.</p>
       </aside>
@@ -857,10 +858,10 @@
     $("lobTimeVal").hidden = host; $("lobTimeVal").textContent = fmtTime(st.timeLimit);
     // the BroBro party's members still connecting to this game (party.invited, from Soilguessr's host) show faded
     var inv = party.invited || [], n = party.members.length, solo = n === 1 && !inv.length;
-    $("lobTitle").textContent = solo ? "Solo game" : "Party of " + n + (inv.length ? " · " + inv.length + " joining" : "");
+    $("lobTitle").textContent = solo ? "Solo game" : "Party of " + n + (inv.length ? " · " + inv.length + (inv.every(function (m) { return m.late; }) ? " on BroBro" : " joining") : "");
     var pl = $("lobPlayers"); pl.textContent = "";
     party.members.forEach(function (m) { pl.appendChild(SoilLobby.face(m, solo ? null : party.hostId)); });
-    inv.forEach(function (m) { var f = SoilLobby.face(m, null); f.classList.add("joining"); f.title = m.username + " is in your BroBro party and still connecting (they need Soilguessr open)"; pl.appendChild(f); });
+    inv.forEach(function (m) { var f = SoilLobby.face(m, null); f.classList.add("joining"); f.title = m.username + (m.late ? " joined on BroBro, but doesn't have Soilguessr open" : " is in your BroBro party and still connecting"); pl.appendChild(f); });
     // a duel needs two players in the game before Start lights up, as on BroBro
     var need = vs ? 2 : 1;
     var a = $("lobActs"), hadFocus = a.contains(document.activeElement); a.textContent = "";

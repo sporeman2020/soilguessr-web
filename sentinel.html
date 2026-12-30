@@ -96,6 +96,7 @@ html.swapped .view-switch{top:auto;bottom:8px;right:8px}}
   <p class="sub">Find a real ship from its name, type, flag and the picture around it. Friends in your BroBro party play with you.</p>
   <div class="lrow"><span>Time per round</span><select id="lobTime"></select><b id="lobTimeVal" hidden></b></div>
   <div class="lplayers" id="lobPlayers"></div>
+  <div data-invite hidden></div><!-- the party code and its link (js/toolbar.js) -->
   <p class="sub" id="lobNote"></p>
   <div class="acts" id="lobActs"></div>
 </div></div>
@@ -230,11 +231,11 @@ function renderLobby() {
     if (!solo && m.id === party.hostId) r.appendChild(el("small", null, "host")); pl.appendChild(r);
   });
   (party.invited || []).forEach(function (m) {
-    var r = el("div", "p joining"); r.title = m.username + " is in your BroBro party and still connecting (they need Soilguessr open)";
-    r.appendChild(window.SoilLobby ? SoilLobby.face(m, null) : el("span")); r.appendChild(el("span", null, m.username)); r.appendChild(el("small", null, "joining…")); pl.appendChild(r);
+    var r = el("div", "p joining"); r.title = m.username + (m.late ? " joined on BroBro, but doesn't have Soilguessr open" : " is in your BroBro party and still connecting");
+    r.appendChild(window.SoilLobby ? SoilLobby.face(m, null) : el("span")); r.appendChild(el("span", null, m.username)); r.appendChild(el("small", null, m.late ? "on BroBro" : "joining…")); pl.appendChild(r);
   });
   var inv = (party.invited || []).length;
-  $("lobNote").textContent = solo ? "Solo game. Friends join from the Friends list." : inv ? inv + " still connecting: they need Soilguessr open. You can start without them." : "Everyone's in.";
+  $("lobNote").textContent = solo ? (host ? "Start on your own, or invite friends first." : "") : inv ? (inv === 1 ? party.invited[0].username + " isn't" : inv + " friends aren't") + " in the game yet. You can start without them." : "Everyone's in.";
   var a = $("lobActs"); a.textContent = "";
   if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
   a.appendChild(button("Leave", "ghost", goHome));

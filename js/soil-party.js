@@ -136,10 +136,12 @@ window.SoilParty = (function () {
       // leaving the game's page: a host with other players in the game keeps it running (in this tab) for them and can
       // come back to it; anyone else, or a host on their own, leaves it
       leave: function () {
-        var c = local && local.current();
-        var hosting = local && local.invite && !local.direct && c && c.hostId === me().id;
-        if (hosting && (c.members || []).length > 1 && c.phase !== "final") return Promise.resolve({ ok: true, kept: true });
-        return this.emit("party:leave");
+        if (local && window.SoilHost && SoilHost.leaveGame) {
+          var kept = SoilHost.leaveGame();
+          if (!kept) local = null;
+          return Promise.resolve({ ok: true, kept: kept });
+        }
+        return local || !window.SoilToolbar || !SoilToolbar.party() ? Promise.resolve({ ok: true }) : this.emit("party:leave");
       },
       current: function () { return local ? local.current() : window.SoilToolbar ? SoilToolbar.party() : null; },
       connected: function () { return !!local || !!(window.SoilToolbar && SoilToolbar.connected()); },

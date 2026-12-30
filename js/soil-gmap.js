@@ -135,6 +135,9 @@
     opts = opts || {};
     style();
     var host = typeof box === "string" ? document.getElementById(box) : box;
+    // the map fills the nearest positioned box: that has to be this one, or it covers the whole results screen
+    if (getComputedStyle(host).position === "static") host.style.position = "relative";
+    host.style.overflow = "hidden";                      // ...and its corners stay round
     var kind = null, gm = null, gDiv = null, gItems = [], lm = null, lDiv = null, lGroup = null, last = null, timer = 0;
     function useLeaflet() {
       kind = "leaflet";

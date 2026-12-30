@@ -87,6 +87,7 @@
     <button type="button" id="bb-login">Log in with BroBro</button>
     <p class="msg" id="msg" role="alert"></p>
     <p class="help">Soilguessr uses your BroBro account.</p>
+    <p class="help">Have a party code? <a href="/#join" id="to-join">Join a game</a> without an account.</p>
   </main>
 </div>
 </div>
@@ -369,9 +370,16 @@
   if (!BroBro.allowed) { btn.disabled = true; msg.textContent = "Logging in only works on soilguessr.com."; return; }
 
   btn.addEventListener("click", function () { btn.disabled = true; BroBro.logIn(); });
+  document.getElementById("to-join").addEventListener("click", function (e) { e.preventDefault(); SoilRoute.go("join"); });
   btn.disabled = true; // until we know whether you're already logged in
   BroBro.startLogin().then(function (u) {
-    if (u) { SoilRoute.go("landing", { replace: true }); return; }
+    if (u) {
+      // logging in from a friend's party link: back to that game
+      var kept = null; try { kept = JSON.parse(sessionStorage.getItem("soilguessr-join") || "null"); } catch (e) {}
+      if (kept && /^[a-z]{3}$/.test(kept.code || "") && Date.now() - kept.at < 30 * 60000) SoilRoute.go("join", { hash: "join/" + kept.code, replace: true });
+      else SoilRoute.go("landing", { replace: true });
+      return;
+    }
     btn.disabled = false;
   }, function (err) {
     msg.textContent = "That didn't work. Try again.";

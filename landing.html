@@ -565,7 +565,12 @@
     if (!window.SoilToolbar || !SoilToolbar.connected()) { offline(what); return; }
     say("Starting " + what + "…");
     SoilToolbar.emit(event, payload).then(function () { if (after) return SoilToolbar.emit(after[0], after[1]); })
-      .then(function () { say(what + " is starting with your party."); })
+      .then(function () {
+        say(what + " is starting with your party.");
+        // its lobby, with the Start button, is on BroBro's own page, shown inside Soilguessr (a game that starts at once is
+        // already on its way there: js/toolbar.js)
+        if ((window.SOILGUESSR_CONFIG || {}).brobroEmbed) setTimeout(function () { if (SoilRoute.current() === "landing" && SoilToolbar.party()) SoilRoute.brobro(""); }, 500);
+      })
       .catch(function (e) { say(e.message === "not_connected" ? "" : e.message, true); });
   }
   function markMode() {

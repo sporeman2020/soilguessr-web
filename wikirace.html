@@ -160,6 +160,7 @@ html.in-round .tb-side,html.in-round .tb-tab,html.in-round .tb .pl,html.in-round
   <div class="lrow"><span>Mode</span><select id="lobMode"></select><b id="lobModeVal" hidden></b></div>
   <div class="lrow" id="lobTimeRow"><span>Time per round (solo)</span><select id="lobTime"></select><b id="lobTimeVal" hidden></b></div>
   <div class="lplayers" id="lobPlayers"></div>
+  <div data-invite hidden></div><!-- the party code and its link (js/toolbar.js) -->
   <div class="lobby-pick" id="lobPickHome"></div>
   <p class="sub" id="lobNote"></p>
   <div class="acts" id="lobActs"></div>
@@ -302,12 +303,12 @@ function renderLobby() {
     if (m.id === party.hostId) r.appendChild(el("small", null, "host")); pl.appendChild(r);
   });
   (party.invited || []).forEach(function (m) {
-    var r = el("div", "p joining"); r.title = m.username + " is in your BroBro party and still connecting (they need Soilguessr open)";
-    r.appendChild(face(m)); r.appendChild(el("span", null, m.username)); r.appendChild(el("small", null, "joining…")); pl.appendChild(r);
+    var r = el("div", "p joining"); r.title = m.username + (m.late ? " joined on BroBro, but doesn't have Soilguessr open" : " is in your BroBro party and still connecting");
+    r.appendChild(face(m)); r.appendChild(el("span", null, m.username)); r.appendChild(el("small", null, m.late ? "on BroBro" : "joining…")); pl.appendChild(r);
   });
   var n = party.members.length, inv = (party.invited || []).length;
-  $("lobNote").textContent = n < 2 ? (inv ? inv + " still connecting: they need Soilguessr open. You can start without them." : "Solo race against the clock. Friends join from the Friends list.")
-    : inv ? inv + " still connecting. You can start without them." : "Everyone's in. No time limit: each round ends 15 seconds after someone gets there.";
+  $("lobNote").textContent = n < 2 ? (inv ? (inv === 1 ? party.invited[0].username + " isn't" : inv + " friends aren't") + " in the game yet. You can start without them." : "Solo race against the clock, or invite friends first.")
+    : inv ? (inv === 1 ? party.invited[0].username + " isn't" : inv + " friends aren't") + " in the game yet. You can start without them." : "Everyone's in. No time limit: each round ends 15 seconds after someone gets there.";
   var a = $("lobActs"); a.textContent = "";
   if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
   a.appendChild(button("Leave", "ghost", goHome));

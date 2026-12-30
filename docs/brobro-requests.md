@@ -13,6 +13,21 @@ Earlier requests (logins, profiles, stats, pictures, Streaks and the rest) are w
 
 ---
 
+## Where things stand (checked against brobro.druvce.pro on 29 December 2026)
+
+| Item | On BroBro today |
+| --- | --- |
+| 2. Start signal (`party:launch`) | Not there. A member with only BroBro open stays in the BroBro lobby and can't see the Soilguessr game |
+| 3. Join from the friends list | Works, both ways: `party:join { partyId }` for friends. The party shows as The Whole World, because BroBro has no kind for Soilguessr's games yet (item 1) |
+| 4. Joining with Soilguessr's code | `party:code` isn't there. Your own invite links are: `party:invite` makes a code, and `party:joinCode { code }` lets anyone in, from soilguessr.com too |
+| 5. Message relay (`party:relay`) | Not there |
+| 6. Party again after a refresh | **Done.** `party:state` comes right after every connect. Thank you |
+| 7. Soilguessr links in chat (new) | Shown as plain text |
+
+**If you only do one thing, do item 2, or the small version in item 7.** Everything else already works around itself.
+
+---
+
 ## 1. Recognize Soilguessr's games as party kinds
 
 Hold these parties like your own, without starting your own rounds. Any `kind` starting `soil-` is a Soilguessr game.
@@ -63,9 +78,16 @@ The host's browser and the members' browsers connect directly through the free P
 - **Nothing stored:** BroBro doesn't read or keep `data`. It's the game's own traffic.
 - **Check:** two members on two networks exchange `party:relay` messages through BroBro with WebRTC turned off in one browser.
 
-## 6. Coming back after a refresh
+## 6. Coming back after a refresh (done)
 
-A member who refreshes in the middle of a game needs the party's roster and host again. Either send `party:state` again on every reconnect, or add `GET /api/parties/<id>` (token, CORS as above) returning the same. Please say which.
+A member who refreshes in the middle of a game needs the party's roster and host again. BroBro sends `party:state` on every connect, which is all Soilguessr needs. Please keep it that way.
+
+## 7. Soilguessr links in BroBro's chat (new, small)
+
+Until item 2 is there, a host can press **Send the link** for a friend who's waiting in the BroBro lobby. That sends a normal chat message, for example `Join my Sentinel game on Soilguessr: https://soilguessr.com/#join/abc`, but BroBro's chat shows it as plain text, so the friend has to copy it by hand.
+
+- Please make links starting with `https://soilguessr.com/` clickable in chat messages (`target="_blank" rel="noopener"`). Leave every other address as plain text, as now.
+- **Check:** send yourself that message from a second account. Clicking it opens the Soilguessr join page with the code filled in.
 
 ---
 
@@ -75,6 +97,9 @@ A member who refreshes in the middle of a game needs the party's roster and host
 - The in-browser host for every mode (`js/soil-host.js`). Games survive a refresh: the host's game is saved in the tab and members reconnect by themselves.
 - **`party:launch`** (item 2): a Soilguessr tab goes to the mode's page. It only follows `soil-` kinds and `https://soilguessr.com/#<page>` addresses (`js/toolbar.js`).
 - **`party:relay`** (item 5): a member asks BroBro once whether it relays (any answer counts as yes); from then on the game's messages go through BroBro instead of PeerJS. Until BroBro answers, PeerJS carries everything, as now (`js/soil-host.js`).
-- Party codes on soilguessr.com, browser to browser (item 4).
+- Party codes on soilguessr.com, browser to browser (item 4). A logged-in player who joins with a code plays as themselves and joins the host's BroBro party too, if the host is a friend.
+- A BroBro party for every game hosted on Soilguessr when the player isn't in one: `party:create { mapId: "the-whole-world" }`, so friends see **Join** on both sites. It's left again when the game is over and nobody else is in it.
+- Joining a friend from Soilguessr: if their game is on Soilguessr it opens there; if not, BroBro's own lobby opens inside Soilguessr.
+- BroBro invite links (`/join/<code>`) and Soilguessr's party links work when pressed in Soilguessr's view of a chat.
 
 **Not built yet:** sending `party:code` and joining by code through BroBro (item 4). Soilguessr will add both as soon as BroBro confirms the event names.

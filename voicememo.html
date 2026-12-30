@@ -39,10 +39,10 @@
   .speak-tools p { margin: 4px 0; color: var(--muted); font-size: 13px; }
   .st-head { display: flex; align-items: center; gap: 8px; } .st-head h3 { flex: 1; min-width: 0; }
   .st-min { flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 700 18px/1 system-ui, sans-serif; cursor: pointer; }
-  /* the microphone level while recording: green when it hears you, red after 4 s of nothing */
+  /* the microphone level while recording: green when it hears you, red when nothing comes through */
   .meter { height: 8px; margin: 8px 0 2px; border-radius: 999px; background: var(--field); overflow: hidden; }
   .meter canvas { display: block; width: 100%; height: 100%; }
-  .mic-warn { color: var(--red) !important; font-weight: 700; }
+  .mic-warn { color: #ff9d9d !important; font-weight: 700; }
   /* picture-in-picture boxes (recording, and the memo player): a bar to drag them by, enlarge / shrink, and hide to a
      round tab that opens them again */
   .pip { border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
@@ -78,7 +78,7 @@
   .speak-tools.dev.recording #recstop:not([hidden]) { display: inline-flex !important; position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); z-index: 2; }
   /* the meter is placed absolutely, where the button was along the bottom, and the box doesn't grow for it */
   .speak-tools.recording .meter { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 300px; max-width: calc(100vw - 48px); height: 84px; border-radius: 12px; border: 2px solid rgba(255,255,255,.18); box-shadow: 0 6px 18px rgba(0,0,0,.4); }
-  .speak-tools.recording .mic-warn { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); white-space: nowrap; }
+  .speak-tools.recording .mic-warn { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); width: max-content; max-width: 100%; }
   .speak-tools.recording .meter.quiet { border-color: #d93a3a; }
   .speak-tools.recording:not(.dev) .acts { display: none !important; }
   .speak-tools.dev.recording .acts > :not(#recstop) { display: none !important; }
@@ -140,6 +140,7 @@
   .score span { color: var(--muted); font-size: 0.85rem; }
   .bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 6px; }
   .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f4ad34, #f2690d, #f03375); }
+  .acts:empty { display: none; }
   .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
   .acts button, button.red { padding: 10px 18px; border-radius: 10px; border: 0; background: var(--red); color: #fff; font: 800 15px system-ui, sans-serif; cursor: pointer; }
   .acts .alt, button.alt { background: var(--field); color: var(--ink); }
@@ -190,7 +191,19 @@
   .vml-players .p { display: flex; align-items: center; gap: 10px; font-weight: 600; }
   .vml-players .p small { color: var(--muted); font-weight: 600; }
   .vml-players .p.joining { opacity: 0.55; }
-  .vml-acts { display: grid; gap: 8px; margin: 0; }
+  /* the microphone test in the lobby */
+  .mt { --good: #1f7a34; --bad: #c22f2f; display: grid; gap: 8px; margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; background: var(--field); }
+  :root[data-theme="dark"] .mt { --good: #7fe096; --bad: #ff9d9d; }
+  .mt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .mt button { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: 700 14px system-ui, sans-serif; cursor: pointer; }
+  .mt-body { display: grid; gap: 8px; }
+  .mt-meter { height: 84px; border-radius: 10px; border: 2px solid transparent; background: #0b1118; overflow: hidden; }
+  .mt-meter.quiet { border-color: #d93a3a; }
+  .mt-meter canvas { display: block; width: 100%; height: 100%; }
+  .mt-pick { min-width: 0; }
+  .mt-say { margin: 0; font-size: 14px; font-weight: 600; }
+  .mt-say[data-tone="good"] { color: var(--good); } .mt-say[data-tone="bad"] { color: var(--bad); }
+  .vml-acts { display: grid; justify-content: stretch; gap: 8px; margin: 0; }
   .vml-acts button { width: 100%; padding: 13px; font-size: 16px; }
   .vml-acts button:disabled { opacity: 0.45; }
   .vml-acts .wait { text-align: center; margin: 0; }
@@ -247,7 +260,7 @@
     <p id="stNote"></p>
     <!-- while recording: how loud the microphone hears you, and a warning when it hears nothing -->
     <div class="meter" id="micMeter" hidden aria-label="Microphone level"><canvas></canvas></div>
-    <p class="mic-warn" id="micWarn" role="status" hidden>Not hearing anything: check your microphone.</p>
+    <p class="mic-warn" id="micWarn" role="status" hidden></p>
     <div class="acts" style="justify-content:flex-start;margin-top:8px">
       <button type="button" id="rec">Start recording</button>
       <button type="button" id="recstop" class="alt" hidden>Stop</button>
@@ -295,6 +308,17 @@
       </div>
       <div class="vml-k" id="lobTitle">Players</div>
       <div class="vml-players" id="lobPlayers"></div>
+      <div data-invite hidden></div><!-- the party code and its link (js/toolbar.js) -->
+      <!-- the microphone test (js/soil-mic.js): everyone in the lobby has it, the host and the players alike -->
+      <div class="mt" id="micTest">
+        <div class="mt-head"><b>Microphone</b><button type="button" class="mt-go">Test microphone</button></div>
+        <div class="mt-body" hidden>
+          <div class="mt-meter" aria-hidden="true"><canvas></canvas></div>
+          <select class="mt-pick" aria-label="Which microphone" hidden></select>
+          <button type="button" class="mt-rec">Record 3 seconds and play it back</button>
+        </div>
+        <p class="mt-say" role="status" hidden></p>
+      </div>
       <div class="acts vml-acts" id="lobActs"></div>
       <p class="vml-note" id="lobNote"></p>
     </div>
@@ -336,6 +360,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/config.js"></script>
 <script src="js/soil-gmap.js"></script>
+<script src="js/soil-mic.js"></script>
 <script src="js/soil.js"></script>
 <script src="js/brobro.js"></script>
 <script src="js/soil-host.js"></script>
@@ -352,7 +377,6 @@
   var user = window.BroBro && BroBro.cachedUser();
   var guest = !user && window.SoilGuest && SoilGuest.me(); // joined with a party code
   var ME = user ? { id: user.id, username: user.username, avatar: user.avatarUrl || user.avatar || null, real: true } : guest ? { id: guest.id, username: guest.username, real: true } : { id: "p1", username: "Player 1", real: false };
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   var mode = null;            // "party" once BroBro hosts it
   var party = null, clockOffset = 0, shownKey = null, api = null;
@@ -496,8 +520,9 @@
     update();
   }
   function enter() {
-    hideAll();
+    hideAll(); dropAhead();
     var ph = party.phase;
+    if (ph !== "lobby") SoilMic.endTest();
     if (ph === "lobby") { $("view").hidden = false; $("viewMsg").textContent = ""; $("view").querySelectorAll("iframe").forEach(function (f) { f.remove(); }); }
     $("lobby").hidden = ph !== "lobby"; $("results").hidden = ph !== "results"; $("final").hidden = ph !== "final";
     if (ph === "speak") enterSpeak(); else if (ph === "listen") enterListen(); else if (ph === "break") enterBreak(); else if (ph === "results") enterResults(); else if (ph === "final") enterFinal();
@@ -538,13 +563,13 @@
     // in your BroBro party but not connected to this game yet (their browser joins by itself while on Soilguessr)
     var inv = party.invited || [];
     inv.forEach(function (m) {
-      var r = el("div", "p joining"); r.title = m.username + " is in your BroBro party and is still connecting. They need Soilguessr open.";
+      var r = el("div", "p joining"); r.title = m.username + (m.late ? " joined on BroBro, but doesn't have Soilguessr open" : " is in your BroBro party and still connecting");
       r.appendChild(window.SoilLobby ? SoilLobby.face(m, null) : el("span", null, ""));
-      r.appendChild(el("span", null, m.username)); r.appendChild(el("small", null, "joining…"));
+      r.appendChild(el("span", null, m.username)); r.appendChild(el("small", null, m.late ? "on BroBro" : "joining…"));
       pl.appendChild(r);
     });
     // like BroBro's Streetview Telephone: the game starts once the party has filled up to the minimum
-    $("lobNote").textContent = n < MIN_PLAYERS ? "Waiting for " + (MIN_PLAYERS - n) + " more " + (MIN_PLAYERS - n === 1 ? "player" : "players") + (inv.length ? " (" + inv.length + " still connecting: they need Soilguessr open)." : ". Friends join from their Friends list.") : n > MAX_PLAYERS ? "At most " + MAX_PLAYERS + " players." : "Friends can still join from their Friends list until you start. Each place goes to everyone but its starter, up to 4 passes.";
+    $("lobNote").textContent = n < MIN_PLAYERS ? "Waiting for " + (MIN_PLAYERS - n) + " more " + (MIN_PLAYERS - n === 1 ? "player" : "players") + (inv.length ? " (" + (inv.length === 1 ? inv[0].username + " isn't" : inv.length + " friends aren't") + " in the game yet)." : host ? ": invite a friend above." : ".") : n > MAX_PLAYERS ? "At most " + MAX_PLAYERS + " players." : "Friends can still join until you start. Each place goes to everyone but its starter, up to 4 passes.";
     var a = $("lobActs"); a.textContent = "";
     if (!host) a.appendChild(el("span", "wait", "Waiting for " + nameOf(party.hostId) + " to start…"));
     var few = n < MIN_PLAYERS || n > MAX_PLAYERS;
@@ -661,15 +686,17 @@
       + " Step " + party.hop + " of " + party.hops + "." + (isHost() ? "" : " Waiting for the host.");
     var a = $("waitActs"); a.textContent = "";
     if (isHost()) a.appendChild(button(party.then === "results" ? "See the results" : "Next round", "", function (b) { b.disabled = true; send("party:next").then(function () { b.disabled = false; }); }));
-    a.appendChild(button("Leave", "alt", goHome));
   }
   function waitOthers(title) {
     hideAll(); $("view").hidden = false; $("waiting").hidden = false;
     var done = (party.done || []).length, n = party.members.length;
     $("waitTitle").textContent = title;
     $("waitSub").textContent = (party.phase === "speak" ? "Everyone is recording a take" : "Everyone is finding a place") + " (" + done + " of " + n + " done). Step " + party.hop + " of " + party.hops + ".";
-    $("waitActs").textContent = ""; $("waitActs").appendChild(button("Leave", "alt", goHome));
+    $("waitActs").textContent = "";
   }
+  // the microphone opened during the count, until its take starts
+  var ahead = null;
+  function dropAhead() { var m = ahead; ahead = null; if (m) m.then(SoilMic.close, function () {}); }
   function enterSpeak() {
     submitted = false; rec = null;
     var y = you();
@@ -679,8 +706,8 @@
     var spot = viewSpot(loc);   // the nearest road to a pin, found during the count
     // Street View stays hidden until the count ends; then it opens and the take starts by itself
     // ask for the microphone at the start of the count, so its permission prompt doesn't eat into the take
-    var mic = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }) : null;
-    if (mic) mic.catch(function () {});
+    var mic = ahead = SoilMic.open();
+    mic.catch(function () {});
     readyThen(party.hop === 1 ? "Your place" : "Recording: step " + party.hop + " of " + party.hops, "Street View opens and your recording starts when this reaches 0. One take, up to " + fmtTime(party.settings.speakTime) + (y.to ? ", for " + nameOf(y.to) + "." : "."), function () {
       party.location = party.location || loc;
       var key = shownKey;
@@ -694,9 +721,8 @@
           if (r) { l2.lat = r.lat; l2.lng = r.lng; l2.road = true; } else l2.noRoad = true;
           showView(l2);
         });
-        if (rec || party.recording) return;
-        if (!mic) { $("rec").click(); return; }
-        $("rec").disabled = true;
+        if (rec || party.recording) { dropAhead(); return; }
+        $("rec").disabled = true; ahead = null;
         mic.then(startRecording, micError);
       });
     });
@@ -714,37 +740,38 @@
   $("swap").addEventListener("click", function () { if (!rec) send("party:swapSpot"); });
   $("rec").addEventListener("click", function () {
     $("rec").disabled = true; $("stErr").hidden = true;
-    var gum = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }) : Promise.reject(new Error("no microphone support"));
-    gum.then(startRecording).catch(micError);
+    SoilMic.open().then(startRecording, micError);
   });
   // no microphone: say why, and how to fix it (the box opens up again so the message shows)
   function micError(e) {
-    var n = e && e.name, blocked = n === "NotAllowedError" || n === "SecurityError" || /denied|permission/i.test(String(e && e.message || e));
-    $("stErr").textContent = blocked ? "Microphone blocked. Allow it for soilguessr.com in your browser's site settings, then press Start recording."
-      : n === "NotFoundError" ? "No microphone found on this device." : "Couldn't use the microphone: " + (e && e.message || e);
+    $("stErr").textContent = SoilMic.why(e) + " Then press Start recording.";
     $("stErr").hidden = false; $("rec").disabled = false; speakPip.set("normal");
   }
   function startRecording(stream) {
-    SR = window.SpeechRecognition || window.webkitSpeechRecognition;   // looked up now, so a browser that adds it later still works
-    var chunks = [], mr;
-    try { mr = new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); $("stErr").textContent = "This browser cannot record audio."; $("stErr").hidden = false; $("rec").disabled = false; return; }
-    rec = { mr: mr, stream: stream, t0: performance.now(), segs: [], starts: {}, timer: 0, stopped: false, recog: null, interim: "" };
+    var chunks = [], mr, mine;
+    try { mr = new MediaRecorder(stream); } catch (e) { SoilMic.close(stream); $("stErr").textContent = "This browser cannot record audio."; $("stErr").hidden = false; $("rec").disabled = false; return; }
+    mine = rec = { mr: mr, stream: stream, t0: performance.now(), segs: [], starts: {}, timer: 0, stopped: false, recog: null, interim: "", SR: SoilMic.liveText(), noText: false };
     mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    mr.onstop = function () { finishRecording(new Blob(chunks, { type: mr.mimeType || "audio/webm" })); };
+    // (it can also stop by itself when the microphone is unplugged)
+    mr.onstop = function () { if (rec === mine && !mine.stopped) cutShort(); finishRecording(mine, new Blob(chunks, { type: mr.mimeType || "audio/webm" })); };
     send("party:record").then(function (r) {
-      if (!r.ok) { stream.getTracks().forEach(function (t) { t.stop(); }); rec = null; $("rec").disabled = false; return; }
-      mr.start(250); rec.t0 = performance.now();
+      if (rec !== mine) { SoilMic.close(stream); return; }   // the step moved on meanwhile
+      if (!r.ok) { SoilMic.close(stream); rec = null; $("rec").disabled = false; return; }
+      try { mr.start(250); } catch (e) { SoilMic.close(stream); rec = null; micError(e); return; }
+      rec.t0 = performance.now();
       startMeter(stream);
       // the button becomes the volume meter, in its place, until the time runs out (the take ends by itself)
       $("speakTools").classList.add("recording");
-      $("swap").hidden = true; $("rec").hidden = true; $("recstop").hidden = !devOn(); $("speakTools").classList.toggle("dev", devOn()); $("live").hidden = false; $("live").innerHTML = SR ? '<span class="interim">Listening...</span>' : '<span class="interim">Recording...</span>';
-      if (SR) startRecognition();
+      $("swap").hidden = true; $("rec").hidden = true; $("recstop").hidden = !devOn(); $("speakTools").classList.toggle("dev", devOn()); $("live").hidden = false; $("live").innerHTML = rec.SR ? '<span class="interim">Listening...</span>' : '<span class="interim">Recording...</span>';
+      if (rec.SR) startRecognition();
       rec.timer = setInterval(function () { if ((performance.now() - rec.t0) / 1000 >= party.settings.speakTime) stopRecording(); }, 200);
     });
   }
+  // the words, written down while recording, where the browser can do both at once (js/soil-mic.js liveText)
   function startRecognition() {
-    var r = new SR(); rec.recog = r; r.continuous = true; r.interimResults = true; r.lang = navigator.language || "en-US";
+    var mine = rec, r = new rec.SR(), began = 0, quick = 0; rec.recog = r; r.continuous = true; r.interimResults = true; r.lang = navigator.language || "en-US";
     r.onresult = function (e) {
+      if (rec !== mine) return;
       var interim = "", now = (performance.now() - rec.t0) / 1000;
       for (var i = e.resultIndex; i < e.results.length; i++) {
         if (rec.starts[i] == null) rec.starts[i] = now;
@@ -754,66 +781,33 @@
       rec.interim = interim.trim();
       $("live").innerHTML = rec.segs.map(function (s) { return esc(s.text); }).join(" ") + (rec.interim ? ' <span class="interim">' + esc(rec.interim) + "</span>" : ""); $("live").scrollTop = $("live").scrollHeight;
     };
-    r.onend = function () { if (rec && !rec.stopped) { rec.starts = {}; try { r.start(); } catch (e) {} } };   // the browser ends it after a quiet spell: carry on
-    r.onerror = function () {};
-    try { r.start(); } catch (e) {}
+    // listening on the microphone picked in the lobby's test (a browser that can't choose uses the default one)
+    var go = function () { began = performance.now(); try { if (SoilMic.chosen()) r.start(mine.stream.getAudioTracks()[0]); else r.start(); } catch (e) {} };
+    // the browser ends it after a quiet spell: carry on. Ending at once three times in a row means it doesn't work in
+    // this browser: no more tries, which would keep taking the microphone
+    r.onend = function () {
+      if (rec !== mine || mine.stopped || mine.noText) return;
+      quick = performance.now() - began < 800 ? quick + 1 : 0;
+      if (quick >= 3) { mine.noText = true; return; }
+      mine.starts = {}; go();
+    };
+    r.onerror = function (e) { if (/not-allowed|network|audio-capture|language-not-supported/.test(e.error || "")) mine.noText = true; };
+    go();
   }
-  // the level meter: the microphone's loudness, live; 4 s with nothing heard turns it red with a warning
+  // the level meter while recording, with a warning when nothing comes through: the same ears as the lobby's test
   function startMeter(stream) {
-    try {
-      var A = new (window.AudioContext || window.webkitAudioContext)(), an = A.createAnalyser();
-      A.createMediaStreamSource(stream).connect(an); an.fftSize = 512;
-      var buf = new Uint8Array(an.fftSize), heard = performance.now(), box = $("micMeter"), cv = box.querySelector("canvas"), hist = [], peak = 0, last = 0;
-      rec.meter = A; box.hidden = false; $("micWarn").hidden = true;
-      // a scrolling strip of bars, newest on the right: each bar's height is how loud that moment was (green, then amber, then red when it's very loud),
-      // with a peak line that falls back slowly; it goes flat and red when it hears nothing
-      (function tick(now) {
-        if (!rec || rec.stopped || !document.getElementById("micMeter")) return;
-        an.getByteTimeDomainData(buf);
-        var s = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; s += v * v; }
-        var rms = Math.sqrt(s / buf.length);
-        if (rms > 0.015) heard = performance.now();
-        var quiet = performance.now() - heard > 4000;
-        box.classList.toggle("quiet", quiet); $("micWarn").hidden = !quiet;
-        var lvl = rms > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(rms) + 50) / 44)) : 0;   // -50 dB .. -6 dB
-        if (!now || now - last > 33) { last = now || 0; hist.push(lvl); }
-        peak = Math.max(lvl, peak - 0.008);
-        var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
-        if (W && H) {
-          if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-          var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-          // a decibel scale on the left (-50 dB at the bottom up to -6 dB), gridlines across, bars standing on the floor
-          var L = 26, R = 4, T = 14, B = 4, PW = W - L - R, PH = H - T - B, yOf = function (db) { return T + PH * (1 - (db + 50) / 44); };
-          g.font = "9px system-ui, sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
-          [-10, -20, -30, -40].forEach(function (db) {
-            var gy = Math.round(yOf(db)) + 0.5;
-            g.fillStyle = "rgba(255,255,255,.14)"; g.fillRect(L, gy, PW, 1);
-            g.fillStyle = "rgba(255,255,255,.6)"; g.fillText(String(db), L - 4, gy);
-          });
-          var BW = 3, GAP = 1, n = Math.floor(PW / (BW + GAP));
-          if (hist.length > n) hist.splice(0, hist.length - n);
-          for (var b = 0; b < hist.length; b++) {
-            var h = hist[b], bh = Math.max(2, h * PH);
-            g.fillStyle = quiet ? "#d93a3a" : h > 0.85 ? "#e03131" : h > 0.6 ? "#f0b429" : "#2f9e44";
-            g.globalAlpha = 0.45 + 0.55 * (b / Math.max(1, hist.length - 1));   // older bars fade
-            g.fillRect(L + (n - hist.length + b) * (BW + GAP), T + PH - bh, BW, bh);
-          }
-          g.globalAlpha = 1;
-          if (!quiet && peak > 0) { g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(L, Math.round(T + PH * (1 - peak)), PW, 1); }
-          // readouts along the top: now and the peak, in dB
-          var dbNow = rms > 0 ? Math.max(-60, Math.round(20 * Math.log10(rms))) : -60, dbPk = Math.round(peak * 44 - 50);
-          g.textBaseline = "top"; g.font = "600 10px system-ui, sans-serif";
-          g.textAlign = "left"; g.fillStyle = "#fff"; g.fillText((dbNow <= -60 ? "-∞" : dbNow) + " dB", L, 1);
-          g.textAlign = "right"; g.fillStyle = "rgba(255,255,255,.7)"; g.fillText("peak " + (peak > 0 ? dbPk : "-∞") + " dB", W - R, 1);
-          g.textAlign = "left"; g.fillStyle = "rgba(255,255,255,.45)"; g.font = "9px system-ui, sans-serif"; g.fillText("dB", 3, 1);
-        }
-        box.dataset.level = Math.round(lvl * 100);
-        requestAnimationFrame(tick);
-      })();
-    } catch (e) {}
+    var mine = rec, box = $("micMeter"), warn = $("micWarn"), draw = SoilMic.meter(box.querySelector("canvas"));
+    box.hidden = false; warn.hidden = true;
+    mine.ear = SoilMic.listen(stream, function (h) {
+      if (rec !== mine || mine.stopped) return;
+      if (h.state === "ended") { cutShort(); return; }
+      var w = SoilMic.warning(h), lvl = draw(h, !!w);
+      box.classList.toggle("quiet", !!w); box.dataset.level = Math.round(lvl * 100); box.dataset.state = h.state;
+      warn.hidden = !w; if (w && warn.textContent !== w) warn.textContent = w;
+    });
   }
   function stopMeter() {
-    if (rec && rec.meter) { try { rec.meter.close(); } catch (e) {} rec.meter = null; }
+    if (rec && rec.ear) { rec.ear.stop(); rec.ear = null; }
     $("micMeter").hidden = true; $("micWarn").hidden = true;
     $("speakTools").classList.remove("recording");
   }
@@ -871,19 +865,23 @@
   // the recording box has no picture-in-picture bar: just the Start button, then the level meter in its place
   var speakPip = { set: function () {}, state: function () { return "normal"; } };
   var memoPip = makePip($("memoCard"), "wave", "memo player");
+  // unplugged in the middle of a take: it ends there, and what was recorded is passed on
+  function cutShort() { say("Your microphone was disconnected. What you recorded so far is passed on."); stopRecording(); }
   function stopRecording() {
     if (!rec || rec.stopped) return;
     stopMeter();
     rec.stopped = true; clearInterval(rec.timer); rec.dur = (performance.now() - rec.t0) / 1000;
     if (rec.recog) { try { rec.recog.stop(); } catch (e) {} }
     try { rec.mr.stop(); } catch (e) {}
-    rec.stream.getTracks().forEach(function (t) { t.stop(); });
+    SoilMic.close(rec.stream);
   }
   $("recstop").addEventListener("click", stopRecording);
   // the take is over (its time, or the round's, ran out): it's passed on straight away, no preview and no button
-  function finishRecording(blob) {
-    var r = rec;
-    var memo = { durMs: Math.round(Math.min(party.settings.speakTime + 1, r.dur) * 1000), transcript: r.segs, transcribed: !!SR };
+  function finishRecording(r, blob) {
+    if (!party || party.phase !== "speak") return;
+    // nothing in it at all: a blank memo, so the listener isn't left with a player that can't play
+    if (blob.size < 100) { say("Nothing was recorded: your microphone gave no sound."); send("party:memo", { memo: { empty: true } }); return; }
+    var memo = { durMs: Math.round(Math.min(party.settings.speakTime + 1, r.dur) * 1000), transcript: r.segs, transcribed: !!r.segs.length || !!(r.SR && !r.noText) };
     var url = URL.createObjectURL(blob);
     (function passOn(tries) {
       deliver(blob, url, memo).then(function (ok) { if (!ok && tries < 3 && party && party.phase === "speak") setTimeout(function () { passOn(tries + 1); }, 1500); });
@@ -1389,6 +1387,7 @@
     if (isHost()) a.appendChild(button("Play again", "", function (b) { b.disabled = true; send("party:toLobby").then(function () { b.disabled = false; }); }));
   }
 
+  SoilMic.test($("micTest"));
   window.__vm = { state: function () { return party; }, map: function () { return map; }, mode: function () { return mode; } };
   document.title = KIND_NAME + " · Soilguessr";
   startParty();

@@ -22,6 +22,10 @@
   :root[data-theme="dark"] input { background: rgba(0,0,0,0.25); }
   input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   #sub { font-weight: 700; letter-spacing: 0.06em; }
+  #code { text-transform: uppercase; text-align: center; font: 800 1.6rem ui-monospace, Consolas, monospace; letter-spacing: 0.3em; padding-left: calc(14px + 0.3em); }
+  #code::placeholder { opacity: 0.35; }
+  [hidden] { display: none !important; }
+  button.alt { margin-top: 10px; color: var(--fg); background: none; border: 1px solid var(--line); }
   button { width: 100%; margin: 20px 0 0; font: inherit; font-weight: 700; color: var(--accent-fg); background: var(--accent); border: 0; border-radius: 14px; padding: 11px; cursor: pointer; }
   button:disabled { opacity: 0.6; cursor: default; }
   .msg { margin: 12px 0 0; font-size: 0.9rem; text-align: center; color: var(--muted); }
@@ -37,9 +41,10 @@
   <h1>Join a friend's game</h1>
   <p class="msg" id="sub"></p>
   <form id="f" autocomplete="off">
-    <input type="hidden" id="code">
-    <label for="name">Your name</label>
-    <input id="name" maxlength="24" placeholder="What should the others call you?">
+    <div id="codeRow" hidden><label for="code">The host's party code</label>
+    <input id="code" maxlength="3" placeholder="ABC" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
+    <div id="nameRow"><label for="name">Your name</label>
+    <input id="name" maxlength="24" placeholder="What should the others call you?"></div>
     <button type="submit" id="go">Join</button>
   </form>
   <p class="msg" id="msg" role="status"></p>
@@ -49,59 +54,87 @@
 <script src="js/brobro.js"></script>
 <script src="js/soil-host.js"></script>
 <script>
-// Joining with a party code: 3 letters (any case) and a name. You're a guest in the host's game: it runs in their
-// browser, yours connects to it directly (PeerJS). Then you're taken to the game's page and follow the host from there.
+// Joining with a party code: 3 letters (any case), from the host's link (/#join/abc) or typed in here. Logged in with BroBro
+// you join as yourself, at once; anyone else gives a name and is a guest. The game runs in the host's browser, yours
+// connects to it directly (PeerJS). Then you're taken to the game's page and follow the host from there.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  // the code comes in the host's link (/#join/abc): nothing to type but a name
-  var m = location.hash.match(/^#join\/([A-Za-z]{3})$/);
-  if (m) { $("code").value = m[1].toLowerCase(); $("sub").textContent = "Game " + m[1].toUpperCase(); }
-  else { $("f").hidden = true; $("sub").textContent = "Ask the host for their party link, then open it here."; }
-  var g = window.SoilGuest && SoilGuest.me(), u = window.BroBro && BroBro.cachedUser && BroBro.cachedUser();
-  // logged in with BroBro: you join as yourself, no name needed
+  var KEEP = "soilguessr-join";                          // the code, kept while you log in with BroBro (login.html comes back here)
+  var PAGE = { "soil-classic": "game", "soil-satellite": "satsoil", "soil-voicememo": "voicememo", "soil-sentinel": "sentinel", "soil-wikirace": "wikirace" };
+  try { sessionStorage.removeItem(KEEP); } catch (e) {}
+  var u = window.BroBro && BroBro.hasToken && BroBro.hasToken() && BroBro.cachedUser() || null;
+  if (u && window.SoilGuest) SoilGuest.clear();          // a guest who has logged in since: they play as themselves now
+  var g = !u && window.SoilGuest && SoilGuest.me(), wanted = 0;
   // a guest's name starts as a gemstone (keep it, or type your own)
   var GEMS = ["Amethyst", "Sapphire", "Emerald", "Ruby", "Topaz", "Opal", "Garnet", "Jade", "Onyx", "Peridot", "Citrine", "Aquamarine", "Tourmaline", "Tanzanite", "Moonstone", "Lapis", "Turquoise", "Agate", "Jasper", "Obsidian", "Spinel", "Zircon", "Malachite", "Amber", "Quartz", "Beryl", "Alexandrite", "Carnelian", "Sunstone", "Iolite"];
   var gem = function () { return GEMS[Math.floor(Math.random() * GEMS.length)]; };
-  // logged in with BroBro: join your friend from the Friends list instead (you'll see their guests there too)
-  if (u) {
-    $("f").hidden = true; $("login").parentNode.hidden = true;
-    $("sub").textContent = "You're logged in with BroBro: join your friend from the Friends list.";
-    var home = document.createElement("button"); home.type = "button"; home.textContent = "Go to the Friends list";
-    home.addEventListener("click", function () { if (window.SoilRoute) SoilRoute.go("landing"); else location.href = "/"; });
-    $("sub").after(home);
-    return;
+  function say(t, err) { if ($("msg").textContent === (t || "") && !err) return; $("msg").textContent = t || ""; $("msg").className = "msg" + (err ? " err" : ""); }
+  function to(page) { if (window.SoilRoute) SoilRoute.go(page); else location.href = "/"; }
+  function button(text, fn, cls) { var b = document.createElement("button"); b.type = "button"; b.textContent = text; if (cls) b.className = cls; b.addEventListener("click", fn); return b; }
+  function clear() { document.querySelectorAll("button.more").forEach(function (b) { b.remove(); }); }
+  function more(text, fn) { $("msg").after(button(text, fn, "alt more")); }
+  // the form: ask for the code (none in the link, or a wrong one), or just the name
+  function form(askCode) {
+    $("f").hidden = false; $("codeRow").hidden = !askCode; $("nameRow").hidden = !!u; $("go").disabled = false;
+    $("sub").textContent = u ? "You join as " + u.username : askCode ? "" : "Game " + $("code").value.toUpperCase();
+    (askCode ? $("code") : $("name")).focus();
   }
-  $("name").value = g && g.username ? g.username : gem();
-  if (m) $("name").focus();
-  function say(t, err) { $("msg").textContent = t || ""; $("msg").className = "msg" + (err ? " err" : ""); }
-  $("f").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var code = $("code").value.trim().toLowerCase(), name = $("name").value.replace(/\s+/g, " ").trim().slice(0, 24);
-    if (!/^[a-z]{3}$/.test(code)) { say("Open the host's party link to join.", true); return; }
-    if (!name) { name = gem(); $("name").value = name; }
-    var me;
-    if (u) me = { id: u.id, username: u.username, avatar: u.avatar || null };
+  function join(sure) {
+    var code = $("code").value.trim().toLowerCase();
+    clear();
+    if (!/^[a-z]{3}$/.test(code)) { form(true); say("A party code is 3 letters. The host sees it in the game's lobby.", true); return; }
+    // the game this tab is in already, or your own: straight to it. Your own with others in it closes when you join another
+    var s = window.SoilHost && SoilHost.session(), c = s && s.current && s.current(), n = c ? (c.members || []).filter(function (m) { return !m.left; }).length - 1 : 0;
+    if (c && c.code === code && c.phase !== "final" && PAGE[c.kind]) { to(PAGE[c.kind]); return; }
+    if (c && !sure && s.invite && !s.direct && n > 0 && c.phase !== "final") {
+      $("f").hidden = true; $("sub").textContent = "Game " + code.toUpperCase();
+      say("You're running a game with " + (n === 1 ? "1 other player" : n + " others") + " in it. Joining this one closes yours.");
+      more("Back to my game", function () { to(PAGE[c.kind] || "landing"); }); more("Close mine and join", function () { join(true); });
+      return;
+    }
+    var name = $("name").value.replace(/\s+/g, " ").trim().slice(0, 24), me;
+    if (u) me = { id: u.id, username: u.username, avatar: u.avatarUrl || u.avatar || null };
     else {
+      if (!name) { name = gem(); $("name").value = name; }
       var id = g && g.id ? g.id : "guest-" + Math.random().toString(36).slice(2, 12);
-      SoilGuest.set({ id: id, username: name, code: code });
+      g = { id: id, username: name, code: code }; SoilGuest.set(g);
       me = { id: id, username: name, avatar: null };
     }
-    $("go").disabled = true; say("Looking for the game " + code.toUpperCase() + "…");
-    // the host's tab may be away or reconnecting: say so, and keep trying
-    var waitMsg = setTimeout(function () { say("Waiting for the host's connection… (still trying; keep this page open)"); }, 6000);
-    SoilHost.joinCode(code, me).then(function (st) {
-      clearTimeout(waitMsg);
-      say("You're in. Taking you to the game…");
+    history.replaceState(null, "", "/#join/" + code);     // a refresh tries the same code
+    $("go").disabled = true; if (u) $("f").hidden = true;
+    $("sub").textContent = u ? "Game " + code.toUpperCase() + ", as " + u.username : "Game " + code.toUpperCase();
+    say("Looking for the game " + code.toUpperCase() + "…");
+    var mine = ++wanted, t0 = Date.now(), offered = false;
+    SoilHost.joinCode(code, me, function (news) {
+      if (mine !== wanted) return;
+      if (news.note) say(news.note);                      // the host has you, but the game can't take you in just now
+      else if (news.misses > 1) {                         // called twice, and nobody picked up
+        say("No game has the code " + code.toUpperCase() + " right now. Check the letters with the host. If it's right, keep this page open: you're in as soon as their game is back.");
+        if (!offered) { offered = true; more("Type another code", function () { wanted++; clear(); say(""); $("code").value = ""; form(true); }); }
+      } else if (Date.now() - t0 > 6000) say("Still connecting to the host… keep this page open.");
+    }).then(function (st) {
+      if (mine !== wanted) return;
+      clear(); say("You're in. Taking you to the game…");
       // the game's page (SoilHost follows the host from here on)
-      var page = { "soil-classic": "game", "soil-satellite": "satsoil", "soil-voicememo": "voicememo", "soil-sentinel": "sentinel", "soil-wikirace": "wikirace" }[st.kind];
-      if (page && window.SoilRoute && SoilRoute.current() !== page) SoilRoute.go(page);
+      if (PAGE[st.kind] && SoilRoute.current() !== PAGE[st.kind]) SoilRoute.go(PAGE[st.kind]);
     }, function (err) {
-      clearTimeout(waitMsg);
-      if (!u) { var keep = SoilGuest.me(); if (keep) SoilGuest.set({ id: keep.id, username: keep.username }); } // no code: not in a game
-      $("go").disabled = false; say(err.message || "Couldn't join.", true);
+      if (mine !== wanted) return;                        // another code was typed meanwhile
+      if (!u && g) { g = { id: g.id, username: g.username }; SoilGuest.set(g); } // no code: not in a game
+      clear(); form(true); say(err.message || "Couldn't join.", true);
     });
+  }
+  $("f").addEventListener("submit", function (e) { e.preventDefault(); join(); });
+  $("login").addEventListener("click", function (e) {
+    e.preventDefault();
+    var code = $("code").value.trim().toLowerCase();
+    if (/^[a-z]{3}$/.test(code)) try { sessionStorage.setItem(KEEP, JSON.stringify({ code: code, at: Date.now() })); } catch (x) {}
+    if (window.BroBro && BroBro.logIn) BroBro.logIn();
   });
-  $("login").addEventListener("click", function (e) { e.preventDefault(); if (window.BroBro && BroBro.logIn) BroBro.logIn(); });
+  var m = location.hash.match(/^#join\/([A-Za-z]{3})$/);
+  if (m) $("code").value = m[1].toUpperCase();
+  if (u) $("login").parentNode.hidden = true;
+  $("name").value = g && g.username ? g.username : gem();
+  if (m && (u || (g && g.code === m[1].toLowerCase()))) join(); else form(!m);   // a guest refreshing the page goes on as they were
 })();
 </script>
 </body>

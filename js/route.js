@@ -65,6 +65,7 @@ window.SoilGuest = window.SoilGuest || {
     }).then(function (html) {
       if (!latest()) return; // a newer navigation has started: let it write
       stopTimers();
+      try { if (window.SoilMic) SoilMic.closeAll(); } catch (e) {}   // a microphone left open by the last page
       window.__soilRoute = name;
       document.open();
       document.write(html);
